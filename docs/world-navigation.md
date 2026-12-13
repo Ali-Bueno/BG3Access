@@ -897,6 +897,21 @@ per place took 770 ms; its answers match the old router on 12,380 routes. The sa
 that a region asked right after a level change was read from the previous level's portals; fixed
 in `portalPoints`.
 
+The door the party came in by is kept as the way back of the island it arrived on, listed among
+the exits wherever the cursor is while the party stands on that island ("the way you came in";
+`h.noteJump`, `h.portalExits`). Until 2026-12-13 one way back was kept per level. A cave is
+often only an island of the level outside it: the Blighted Village's cave entrance carries the
+party 700 m within WLD_Main_A. Leaving the cave made the door outside the level's way back, and
+a save loaded in the cave then listed none, with the cave's one way out to be found again by
+ear. It is now kept per island, and per playthrough in `A11y/way-back-<avatar>.json`, named as
+the seen list is. The old shared `way-back.json`, which gave every save the last door of any
+game, is taken over once into the first playthrough file written after the update, each door
+under the island it records, and then emptied, so a player who updates keeps the ways back the
+mod knew; each is still checked against the level's portals before it is offered. A way back
+noted before the avatar is known (a load in progress) is written as soon as it is. On a large
+open island the way back can be a door used long ago; that
+is left as it is until play says otherwise.
+
 ## Ladders and quest targets (2026-11-27)
 
 **Ladders.** `Ext.Level.BeginPathfindingImmediate` leaves `CanUseLadders` off, while the

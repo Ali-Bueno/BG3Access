@@ -2774,15 +2774,56 @@ function M.new()
     -- (live 2026-12-01: a door by the village led into a cave 600 m off; its way back was a
     -- stone door 8 m from the arrival, lost from the scanner once the party moved on).
     -- A jump of the character onto a portal's far end is that portal taken: the portal from the
-    -- arrival's island whose far end is where the party stood is the way back, kept per level
-    -- (A11y/way-back.json) so a save loaded inside still knows it.
-    local WAY_BACK="A11y/way-back.json"
+    -- arrival's island whose far end is where the party stood is the way back, kept so a save
+    -- loaded inside still knows it.
+    -- Kept per island, not per level: a cave is often an island of the level outside it. Until
+    -- 2026-12-13 one way back per level was kept, so leaving the Blighted Village's cave through
+    -- its entrance made the outside island's door the level's way back; a save loaded in the
+    -- cave then had none, and the cave's one way out was lost from the exits. And per
+    -- playthrough, named by the party's avatar as the seen list is (A11y/way-back-<avatar>.json):
+    -- one file for every save had another game's door as this one's way back. The old shared
+    -- A11y/way-back.json (one door per level, with its island) is taken over once, into the
+    -- first playthrough file written after it, and then emptied: its doors may be another
+    -- game's, but each is checked against the level's portals before it is offered, and a
+    -- player who updates would otherwise lose every way back at once.
+    -- rows[level][island]={row=portal row,source=its door end}, the island as a string key.
+    local OLD_WAY_BACK="A11y/way-back.json"
+    local function saveWayBack(s)
+        if s.file then soft(function() Ext.IO.SaveFile(s.file,Ext.Json.Stringify(s.rows)) end) end
+    end
     local function wayBack()
-        if h.wayBackRows==nil then
-            local saved=soft(function() return Ext.Json.Parse(Ext.IO.LoadFile(WAY_BACK)) end)
-            h.wayBackRows=type(saved)=="table" and saved or {}
+        local s=h.wayBackStore
+        if s and s.scene==h.scene and s.key then return s.rows end
+        local key=avatarKey()
+        if s and s.key==key then s.scene=h.scene; return s.rows end
+        -- No avatar yet (a load in progress): kept in memory only, asked again later.
+        local file=key and ("A11y/way-back-"..key..".json") or nil
+        local saved=file and soft(function() return Ext.Json.Parse(Ext.IO.LoadFile(file)) end)
+        local rows=type(saved)=="table" and saved or {}
+        local store={file=file,key=key,scene=h.scene,rows=rows}
+        local changed=false
+        if file then
+            local old=soft(function() return Ext.Json.Parse(Ext.IO.LoadFile(OLD_WAY_BACK)) end)
+            for level,back in pairs(type(old)=="table" and old or {}) do
+                if type(back)=="table" and back.region~=nil and type(back.row)=="number" then
+                    rows[level]=rows[level] or {}
+                    local island=tostring(back.region)
+                    if rows[level][island]==nil then rows[level][island]={row=back.row,source=back.source}; changed=true end
+                end
+            end
+            if type(old)=="table" and next(old)~=nil then soft(function() Ext.IO.SaveFile(OLD_WAY_BACK,"{}") end) end
         end
-        return h.wayBackRows
+        -- What was noted before the avatar was known goes into the file now, not only at the
+        -- next jump.
+        if s and not s.key then
+            for level,islands in pairs(s.rows) do
+                rows[level]=rows[level] or {}
+                for island,back in pairs(islands) do rows[level][island]=back; changed=true end
+            end
+        end
+        h.wayBackStore=store
+        if changed then saveWayBack(store) end
+        return rows
     end
     function h.noteJump(from,to)
         local rows=_G.Nav and _G.Nav.portalTables and _G.Nav.portalTables()
@@ -2801,11 +2842,14 @@ function M.new()
                 if d<=15 and (not bd or d<bd) then back,bd=i,d end
             end
         end
-        if not back then return end
+        -- An arrival on no known island keeps no way back: there is no island to keep it for.
+        if not back or a[8]==nil then return end
         local level=roomLevel()
-        wayBack()[level]={row=back,region=a[8],source={rows[back][1],rows[back][2],rows[back][3]}}
-        h.diagnostic("way-back",{level=level,row=back,region=a[8],from=copy(from),to=copy(to)})
-        soft(function() Ext.IO.SaveFile(WAY_BACK,Ext.Json.Stringify(h.wayBackRows)) end)
+        local all=wayBack()
+        all[level]=all[level] or {}
+        all[level][tostring(a[8])]={row=back,source={rows[back][1],rows[back][2],rows[back][3]}}
+        h.diagnostic("way-back",{level=level,row=back,region=a[8],from=copy(from),to=copy(to),file=h.wayBackStore.file})
+        saveWayBack(h.wayBackStore)
     end
     -- Ways off the character's island, listed among the exits wherever the cursor is: the way
     -- back always while on that island, and any other portal whose door or ladder the party
@@ -2927,8 +2971,9 @@ function M.new()
         local here=nav.regionOf(actor.position)
         if not here then return end
         local level=roomLevel()
-        local back=wayBack()[level]
-        local backRow=type(back)=="table" and back.region==here and rows[back.row]
+        local islands=wayBack()[level]
+        local back=type(islands)=="table" and islands[tostring(here)]
+        local backRow=type(back)=="table" and type(back.row)=="number" and rows[back.row]
             and back.source and distance(back.source,{rows[back.row][1],rows[back.row][2],rows[back.row][3]})<1
             and back.row or nil
         local byId={}

@@ -1010,14 +1010,55 @@ do
         regionOf=function(p) return p[1]<50 and 2 or 1 end,
         levelIndex=function() return {door={x=1,y=0,z=0},hatch={x=5,y=0,z=5}} end},{__index=nav})
     h.noteJump({100,0,101},{0,0,1})
-    check(reports["A11y/way-back.json"],"the way back is saved")
-    local back,hatch
-    for _,entry in ipairs(h.scan({40,0,40},10,actor,{})) do
-        if entry.id=="door" then back=entry end
-        if entry.id=="hatch" then hatch=entry end
+    local saved=reports["A11y/way-back-hero.json"]
+    check(saved and saved.A and saved.A["2"] and saved.A["2"].row==2,"the way back is saved per playthrough, for the island arrived on")
+    local function wayBackRow()
+        local back,hatch
+        for _,entry in ipairs(h.scan({40,0,40},10,actor,{})) do
+            if entry.id=="door" and entry.leads=="the way you came in" then back=entry end
+            if entry.id=="hatch" then hatch=entry end
+        end
+        return back,hatch
     end
-    check(back and back.roomExit and back.leads=="the way you came in","the way back is an exit wherever the cursor is: "..tostring(back and back.leads))
+    local back,hatch=wayBackRow()
+    check(back and back.roomExit,"the way back is an exit wherever the cursor is")
     check(not hatch,"an unseen portal door is not listed")
+    -- Out of the cave through its entrance: the island outside has its own way back now, and
+    -- the cave keeps its own (2026-12-13: one per level, and a save loaded in the cave had none).
+    h.noteJump({1,0,1},{100,0,99})
+    check(saved.A["1"] and saved.A["1"].row==1 and saved.A["2"].row==2,"leaving the cave leaves the cave's way back alone")
+    local load=Ext.IO.LoadFile
+    Ext.IO.LoadFile=function(name) if name:find("way-back",1,true) then return reports[name] end return load(name) end
+    h.wayBackStore=nil
+    check(wayBackRow(),"a save loaded in the cave lists its way back")
+    -- Another hero (a new game) has none of the first one's.
+    avatars={{Uuid={EntityUuid="otherhero"}}}; h.wayBackStore.scene=nil
+    check(not wayBackRow(),"another playthrough has no way back of the first one's")
+    -- The old shared file (one door per level, with its island) is taken over once by the next
+    -- playthrough file written, and emptied; a door the file already has wins.
+    reports["A11y/way-back.json"]={A={row=2,region=2,source={1,0,0}},B={row=7}}
+    avatars={{Uuid={EntityUuid="thirdhero"}}}; h.wayBackStore.scene=nil
+    check(wayBackRow(),"an old way back is taken over into the playthrough")
+    local third=reports["A11y/way-back-thirdhero.json"]
+    check(third and third.A["2"].row==2 and not third.B and reports["A11y/way-back.json"]=="{}",
+        "it is saved at once, a row without its island is left, and the old file is emptied")
+    -- Noted before the avatar is known: kept in memory, and written as soon as it is.
+    avatars={}; h.wayBackStore=nil
+    h.noteJump({100,0,101},{0,0,1})
+    check(not reports["A11y/way-back-.json"],"no file without an avatar")
+    avatars={{Uuid={EntityUuid="fourthhero"}}}; h.wayBackStore.scene=nil
+    wayBackRow()
+    local fourth=reports["A11y/way-back-fourthhero.json"]
+    check(fourth and fourth.A and fourth.A["2"] and fourth.A["2"].row==2,"a way back noted before the avatar is saved once it is known")
+    -- An arrival on no known island keeps none.
+    local regionless=_G.Nav
+    _G.Nav=setmetatable({portalTables=function() return {{100,0,100,0,0,0,1,nil},{1,0,0,100,0,100,nil,1}} end},{__index=regionless})
+    local before=fourth.A["nil"]
+    h.noteJump({100,0,101},{0,0,1})
+    check(before==nil and fourth.A["nil"]==nil,"an arrival on no island keeps no way back")
+    _G.Nav=regionless
+    avatars={{Uuid={EntityUuid="hero"}}}; h.wayBackStore=nil
+    Ext.IO.LoadFile=load
     _G.Nav=nav
 end
 entities.chest=nil
