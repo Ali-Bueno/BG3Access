@@ -1218,6 +1218,21 @@ function M.new()
             end
             return flags[k]
         end
+        -- Something solid between takeoff and landing, by the game's physics ray 1.5 m above
+        -- both (chest high; the jump's arc runs higher), with the mask the wall trace uses.
+        function grid.wall(a,b)
+            local from={a[1],a[2]+1.5,a[3]}
+            local hits=soft(function()
+                local all=Ext.Level.RaycastAll(from,{b[1],b[2]+1.5,b[3]},5,0xC10,0,0)
+                local out={}
+                for i=1,#all.Positions do
+                    local p,n=all.Positions[i],all.Normals[i]
+                    out[i]={position={p[1],p[2],p[3]},normal={n[1],n[2],n[3]}}
+                end
+                return out
+            end)
+            return J.wallAcross(hits,from)~=nil
+        end
         local began=now
         local nav={}
         function nav.exhausted() return h.time()-began>0.6 end
@@ -1227,9 +1242,10 @@ function M.new()
             return r
         end
         function nav.to(point) return h.path(from,point,entity,nil,1) end
-        local jump,candidates,tried=J.find(grid,nav,from,goal,
+        local jump,candidates,tried,walled=J.find(grid,nav,from,goal,
             {gapMax=math.max(4,math.min(8,math.floor(jumpStats.radius+1.5))),up=jumpStats.ceiling})
         h.diagnostic("route-jump",{to=copy(goal),candidates=candidates,tried=tried or (jump and jump.tried),
+            walled=walled or (jump and jump.walled),
             gap=jump and jump.gap,takeoff=jump and jump.takeoff,landing=jump and jump.landing,ms=(h.time()-began)*1000})
         h.jumpRoutes[key]={jump=jump or false,from=copy(from),due=now+ROUTE_FOR}
         return jump

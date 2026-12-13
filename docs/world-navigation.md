@@ -818,8 +818,20 @@ heard in play. Note: h.path starts at the entity's own position whatever `from` 
 a route "from" 3.3,33.8,481.0 began where Tav stood, 100 m away). Logged as `route-jump` (candidates, tried, time).
 One jump per walk: a second gap beyond the first is found from the landing on the next press.
 
-Not done yet from the ideas: Enhanced Leap and Misty Step, jumps in the
-scanner and the exits list (V), and saying who of the party stayed behind after a jump.
+First heard in play on 2026-12-13, in the Blighted Village, and wrong: the walk offered a 3 m
+jump whose landing lay behind a rock face 0.64 m from the takeoff and more than 3 m high. The
+grid knows floors, not walls, and the rock's top, 1.6 m above the takeoff, had read as no
+ground near its height: a hole. The game's preview said "Path is interrupted!", and Enter did
+nothing four times. A probe of the spot cast the game's physics rays along the jump: every one
+from 0.3 m to 3 m up struck the face at 0.64 m. So a candidate is now dropped when the game's
+ray 1.5 m above takeoff and landing (`Ext.Level.RaycastAll`, the wall trace's mask) strikes an
+upright face on the way (`M.wallAcross`, which passes over floors and the ray's own start inside
+a shape: the probe's rays all struck one right where they began, wherever that was put), and
+the dropped ones are logged as `walled` in `route-jump`. The recorded hits are the test's case.
+A real gap the game jumps has not been probed yet; the windmill's is the one to walk.
+
+Not done yet from the ideas: Enhanced Leap and Misty Step, jumps in the scanner and the exits
+list (V), and saying who of the party stayed behind after a jump.
 
 ## Routes off dangerous surfaces (2026-12-12)
 

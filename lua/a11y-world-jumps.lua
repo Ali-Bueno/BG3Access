@@ -13,8 +13,15 @@
 -- the takeoff's height, not a wall) and outside the flooded ground. Landings nearer the target
 -- than their takeoff are grouped (`group` m) and tried cheapest first: walk to the takeoff,
 -- the jump, and the straight line on from the landing. A jump is kept when the game routes from
--- its landing to the target, and to its takeoff from the character. The game's own preview of
--- the Jump decides at the edge whether the character can make it.
+-- its landing to the target, and to its takeoff from the character, and nothing solid stands
+-- between takeoff and landing (grid.wall). The game's own preview of the Jump decides at the
+-- edge whether the character can make it.
+--
+-- The grid knows floors, not walls: a wall's top far above the takeoff reads as no ground near
+-- its height, a hole. On 2026-12-13 the walk sent the player to a 3 m "gap" in the Blighted
+-- Village whose far side stood behind a rock face 0.64 m from the takeoff, higher than 3 m; the
+-- game's preview said "Path is interrupted!" and four clicks did nothing. The game's physics ray
+-- along the jump found that face at once (M.wallAcross), so a landing behind one is dropped.
 --
 -- Game queries are injected, as in a11y-world-radar.lua:
 --   grid.heights(x,z)   -> floor heights in that column, or nil
@@ -22,6 +29,7 @@
 --   nav.from(point,goal) -> the game's route from a point to the goal, {reached=true,...} or nil
 --   nav.to(point)       -> the game's route from the character to a point, {reached=true,...}
 --   nav.exhausted()     -> optional: true once the search's time is spent
+--   grid.wall(from,to)  -> optional: true where something solid stands between the two points
 local M={}
 M.defaults={
     cell=1,        -- flood step, metres
@@ -35,7 +43,26 @@ M.defaults={
     dirs=16,
     group=3,       -- landings this near count as one
     tries=8,       -- landings checked with the game's routes
+    walls=24,      -- physics rays asked for walls in one search; one each costs a ray
+    wallSame=1,    -- a jump whose takeoff and landing both lie this near a walled one is walled too
 }
+
+-- Which of the game's physics hits on a ray from `from` (RaycastAll: positions and normals, in
+-- no order) is a wall, and how far out: the nearest whose face stands upright (a floor or a
+-- slope underfoot is no wall), past the ray's own start. A ray that starts inside a shape hits
+-- it right there, facing back along the ray, wherever the start is put (the 2026-12-13 probe:
+-- at 0.0, 0.3 and 0.6 m along, at every height); that is no wall either.
+M.WALL_UPRIGHT=0.7
+M.WALL_START=0.05
+function M.wallAcross(hits,from)
+    local best
+    for _,hit in ipairs(hits or {}) do
+        local p,n=hit.position,hit.normal
+        local d=math.sqrt((p[1]-from[1])^2+(p[3]-from[3])^2)
+        if d>M.WALL_START and math.abs(n[2])<M.WALL_UPRIGHT and (not best or d<best) then best=d end
+    end
+    return best
+end
 
 local function distance(a,b) return math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2+(a[3]-b[3])^2) end
 local function flat(a,b) return math.sqrt((a[1]-b[1])^2+(a[3]-b[3])^2) end
@@ -126,10 +153,27 @@ function M.find(grid,nav,from,goal,options)
         end
     end
     table.sort(found,function(a,b) if a.score~=b.score then return a.score<b.score end return a.gap<b.gap end)
-    local kept,tried={},0
+    local kept,tried,walled,rays,walls={},0,0,0,{}
     for _,j in ipairs(found) do
         local near=false
         for _,k in ipairs(kept) do if distance(k.landing,j.landing)<o.group then near=true; break end end
+        -- A landing behind a wall is no landing, and does not stand in for the ones near it. Each
+        -- ray is a physics query: on a cliff or a cave rim every candidate can be walled (189 in
+        -- one search, review of 2026-12-18), so the rays share the search's time and a cap, and
+        -- a jump beside one already walled (takeoff and landing both within wallSame) is taken
+        -- as walled without another ray.
+        if not near and grid.wall then
+            for _,w in ipairs(walls) do
+                if distance(w.takeoff,j.takeoff)<o.wallSame and distance(w.landing,j.landing)<o.wallSame then
+                    walled=walled+1; near=true; break
+                end
+            end
+            if not near then
+                if rays>=o.walls or (nav.exhausted and nav.exhausted()) then break end
+                rays=rays+1
+                if grid.wall(j.takeoff,j.landing) then walled=walled+1; near=true; walls[#walls+1]=j end
+            end
+        end
         if not near then
             kept[#kept+1]=j
             if tried>=o.tries or (nav.exhausted and nav.exhausted()) then break end
@@ -138,13 +182,13 @@ function M.find(grid,nav,from,goal,options)
             if after and after.reached then
                 local walk=nav.to(j.takeoff)
                 if walk and walk.reached then
-                    j.after,j.walk,j.tried=after,walk,tried
+                    j.after,j.walk,j.tried,j.walled=after,walk,tried,walled
                     return j,#found
                 end
             end
         end
     end
-    return nil,#found,tried
+    return nil,#found,tried,walled,rays
 end
 
 return M
