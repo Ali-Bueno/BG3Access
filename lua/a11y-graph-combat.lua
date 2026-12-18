@@ -123,6 +123,13 @@ function M.new(ui)
         if SELF[kind] then return T("CombatTargetsSelf", "self") end
         if AREA[kind] then return T("CombatTargetsArea", "area") end
         if POINT[kind] then return T("CombatTargetsPoint", "targets a point") end
+        -- An action the game lets aim at the ground only (its SpellFlags bar characters and items,
+        -- the combat host's groundOnly, which aiming already follows) targets a point whatever its
+        -- kind: Jump's kind is not a point's, and it was read as "targets a creature" (2026-12-18).
+        local host = _G.WorldUI and _G.WorldUI.combatHost
+        if host and host.groundOnly and host.groundOnly(tostring(read(content, "PrototypeID") or "")) then
+            return T("CombatTargetsPoint", "targets a point")
+        end
         return T("CombatTargetsCreature", "targets a creature")
     end
     -- What the slot lacks, from its own cost list: Value is what is left, MaxValue the cost.

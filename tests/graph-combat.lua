@@ -109,6 +109,24 @@ check(jump.region == "zone/CommonHotBar" and flame.region == "zone/ClassHotBar",
 check(snapshot.regionTitles["zone/CommonHotBar"] == "tr:haf48b625" and snapshot.regionTitles["zone/ClassHotBar"] == "Cleric",
     "zone titles are the game's tab names (class tab = class name)")
 check(jump.label == "Jump, bonus action, key CTRL + Z", "slot label with the game's key: " .. jump.label)
+-- An action aimed at the ground only (the combat host's groundOnly, from its SpellFlags) targets
+-- a point whatever its kind; another of the same kind still targets a creature (2026-12-18: Jump
+-- was read as "targets a creature").
+do
+    local bar = pcp.KeyboardHotBars[1].SlotList
+    local saved = bar[1]
+    bar[1] = slot("Jump", { id = "Projectile_Jump", cost = "BonusAction", target = "Projectile" })
+    bar[2] = slot("Fire Bolt", { id = "Projectile_FireBolt", cost = "Action", target = "Projectile" })
+    _G.WorldUI = { combatHost = { groundOnly = function(spell) return spell == "Projectile_Jump" end } }
+    local labels = {}
+    for _, e in ipairs(G.inspect(widget).entries) do labels[e.key] = e.label end
+    _G.WorldUI = nil
+    bar[1], bar[2] = saved, nil
+    check(labels["slot/CommonHotBar/Projectile_Jump"] == "Jump, bonus action, targets a point",
+        "a ground-only action targets a point: " .. tostring(labels["slot/CommonHotBar/Projectile_Jump"]))
+    check(labels["slot/CommonHotBar/Projectile_FireBolt"] == "Fire Bolt, action, targets a creature",
+        "its kind alone still targets a creature: " .. tostring(labels["slot/CommonHotBar/Projectile_FireBolt"]))
+end
 check(byKey["slot/CustomHotBar/empty"] and byKey["slot/CustomHotBar/empty"].region == "zone/CustomHotBar",
     "the empty Custom bar is still a zone")
 check(snapshot.initialKey == "slot/CommonHotBar/Jump", "focus starts on the first action")
