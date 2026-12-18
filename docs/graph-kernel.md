@@ -963,17 +963,28 @@ mode, the rest's name, the victim's, the quest's, "Choose a reaction"). A new `t
 - Reward: the quest's sentence and the receiver open it; the receiver heads what is given.
 - Conversation: the line is the row above the replies, in their stop, and is not counted among
   them. With no reply to give, it stays the one place the cursor has, where Space is the
-  game's skip.
-- Skill check: the check, its difficulty class and its result are the rows above its buttons.
+  game's skip. With subtitles off there is no line, and no row: it held the screen's name
+  alone, "Dialogue", above every list of replies. The history, trade and attack are the rows
+  under the last reply, not counted either. The game menu's button is no entry: Escape opens
+  the menu, as everywhere.
+- Skill check: the check, its difficulty class, the roll's own modifiers and its result are
+  the rows above its buttons.
+- Difficulty presets: what the preset means is the row above the buttons that act on it.
+- Save list: New save is the first row of the list of saves, where the screen opens.
 - Tutorial popup: its text is the row above its buttons, as in the modal tutorial.
 
 Kept, because Tab there goes from a list to what the list's selection is about: the
-description and sheet in character creation, the description on the appearance pages and the
-difficulty presets, the journal's objectives. Kept as lists worth walking: the roll's
-modifiers, the action bar's resources and turn order, a generic panel's description, the
-reward's given items. The main menu is left as it is. Not heard in the game.
-None of this has been heard in the game. Not known from the offline tests: whether the
-game shows Continue on the frame the result is ready, or a moment later.
+description and sheet in character creation, the description on the appearance pages, the
+journal's objectives. Kept as lists worth walking: the action bar's resources and turn
+order, a generic panel's description, the reward's given items. The main menu is left as it
+is.
+
+The first shape was played on 2026-12-18, through difficulty, character creation, a
+conversation with a check, and a save. What came of it is in the list above: the difficulty's
+description and the roll's modifiers had kept stops of their own and were each one Tab too
+many, the conversation's row said only "Dialogue" with subtitles off, the game menu's button
+stood beside a key that already opens it, and the save screen opened on a stop holding one
+button. These second shapes have not been heard yet.
 
 ## Donor and permitted differences
 

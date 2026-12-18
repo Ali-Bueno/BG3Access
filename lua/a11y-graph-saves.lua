@@ -228,7 +228,7 @@ function M.new(host)
                 saves = host.translate("SaveList", "Saves") },
             -- Selection, scrolling and expansion change the tree, not the screen.
             context = widget.name .. ":" .. id(root) .. ":" .. id(model) }
-        local bindings, actionButton, firstHeader = {}, nil, nil
+        local bindings, actionButton, firstHeader, newInList = {}, nil, nil, false
         -- On a controller twin the game's cursor: a character while SelectedPlaythrough is set,
         -- else the selected save.
         local followed = { playthrough = controller and read(model, "SelectedPlaythrough") or nil }
@@ -243,10 +243,13 @@ function M.new(host)
         end
         for _, button in ipairs(buttons) do
             if button.name == "NewSaveBtn" then
+                -- The keyboard's New save is the first row of the list of saves, where the
+                -- screen opens: no stop holds the one button alone (2026-12-18).
                 add({ key = "button/NewSaveBtn", label = host.label(button.object) or text(NEW_SAVE) or "New save",
-                    stop = "new", activate = true, enabled = read(button.object, "IsEnabled") ~= false },
+                    stop = "saves", speechPosition = false, activate = true,
+                    enabled = read(button.object, "IsEnabled") ~= false },
                     { control = button.object })
-                snapshot.stopTitles.new = text(NEW_SAVE)
+                newInList = true
             end
         end
         if newSave then
@@ -266,7 +269,9 @@ function M.new(host)
             local expanded = header.expander ~= nil and read(header.expander, "IsExpanded") == true
             local headerKey = "playthrough/" .. ident
             add({ key = headerKey, label = name, stop = "saves", region = region, expandable = true,
-                expanded = expanded, activate = header.button ~= nil },
+                expanded = expanded, activate = header.button ~= nil,
+                -- Counted among the characters, not with the New save row above them.
+                position = newInList and { index = p, count = #playthroughs } or nil },
                 { header = true, playthrough = playthrough, owner = model, expander = header.expander,
                   toggle = header.toggle, control = header.button, list = holder })
             firstHeader = firstHeader or headerKey

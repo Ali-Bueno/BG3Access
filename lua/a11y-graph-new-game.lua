@@ -308,8 +308,11 @@ function M.new(host)
                     { control = presetList, description = description })
             end
             if description and not controller then
-                add({ key = "preset/description", label = description, stop = "description" },
+                -- What the preset means is the row above the buttons that act on it, in their
+                -- stop: no stop holds it alone (2026-12-18). The buttons keep their own count.
+                add({ key = "preset/description", label = description, stop = "actions", speechPosition = false },
                     { passive = true, control = presetList, description = description })
+                for i, button in ipairs(buttons) do button.entry.position = { index = i, count = #buttons } end
             end
         end
         for _, button in ipairs(buttons) do add(button.entry, button.binding) end

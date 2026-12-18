@@ -105,6 +105,7 @@ local fourth, fourthModel = reply(3, "Continue.")
 answerList.children = { fourth, hidden, blank, first }
 local historyButton = button("btnHistory", "Dialogue History")
 widget.children[#widget.children + 1] = historyButton
+widget.children[#widget.children + 1] = button("btnMenu", "Game menu")
 local hotbar = node("ls.UIWidget", { Name = "HotBar" }, { button("unrelated", "Attack") })
 canvas.children = { hotbar, widget }
 local snapshot = assert(Host.snapshot())
@@ -124,6 +125,10 @@ check(snapshot.entries[2].key == "reply/0" and snapshot.entries[3].key == "reply
 check(entry(snapshot, "line").stop == "replies" and snapshot.entries[1].key == "line" and entry(snapshot, "reply/3").position.index == 2
     and entry(snapshot, "reply/3").position.count == 2 and snapshot.initialKey == "reply/0",
     "the line is the row above the replies, in their stop, and is not counted among them")
+check(entry(snapshot, "action/btnHistory").stop == "replies" and snapshot.entries[#snapshot.entries].key == "action/btnHistory"
+    and entry(snapshot, "action/btnHistory").speechPosition == false,
+    "the history is the row under the last reply, not counted among the replies")
+check(not entry(snapshot, "action/btnMenu"), "the game menu is on Escape and is no entry on the keyboard")
 check(not contains(entry(snapshot, "line").label, "internal") and not contains(entry(snapshot, "line").label, "old reply"), "debug and selected-answer echo excluded")
 check(Host.perform(snapshot.context, "reply/3", "focus") and highlighted == fourthModel, "focus highlights the real reply")
 check(chosen == nil and selections == 0, "browsing does not commit or select a reply")
@@ -265,8 +270,14 @@ snapshot = assert(Host.snapshot())
 local function rowWith(s, word)
     for _, row in ipairs(s.entries) do if contains(row.label, word) then return row end end
 end
-check(rowWith(snapshot, "Wisdom").stop == "modifiers" and not rowWith(snapshot, "Wisdom").activate,
-    "the roll's own modifier is its own group, only to read")
+check(rowWith(snapshot, "Wisdom").stop == "actions" and not rowWith(snapshot, "Wisdom").activate,
+    "the roll's own modifier is a row above Roll Dice, only to read")
+do
+    local at = {}
+    for i, row in ipairs(snapshot.entries) do at[row.key] = i end
+    check(at.target < at["modifier/1"] and at["modifier/1"] < at.roll,
+        "the modifier stands between the difficulty class and Roll Dice")
+end
 check(rowWith(snapshot, "Guidance").stop == "available" and rowWith(snapshot, "Guidance").label == "Guidance. +1d4, from Shadowheart",
     "an available bonus says who gives it: " .. tostring(rowWith(snapshot, "Guidance").label))
 check(contains(rowWith(snapshot, "Bless").label, "from Astarion"), "else the party member whose list it is in")
@@ -331,7 +342,8 @@ Lang = nil; Ext.Loca.GetTranslatedString = function(handle) return handle end
 canvas.children = { widget }
 body.props.IsVisible = false
 snapshot = assert(Host.snapshot())
-check(not snapshot.passiveSpeech and entry(snapshot, "line").label == "Dialogue", "hidden subtitle is not spoken")
+check(not snapshot.passiveSpeech and not entry(snapshot, "line") and snapshot.entries[1].key == "reply/0",
+    "a hidden subtitle is not spoken, and no row of the screen's name alone stands above the replies")
 body.props.IsVisible = true
 widget.children[#widget.children + 1] = node("TextBox", { IsKeyboardFocused = true })
 check(Host.snapshot() == nil, "native text editing keeps input")

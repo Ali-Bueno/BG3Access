@@ -291,6 +291,14 @@ function M.new(ui)
             -- On the keyboard the line is the row above the replies, in their stop: Up from the
             -- first reply reads it again, and no stop holds it alone (2026-12-18). The replies
             -- keep their own count. With no reply to give it stays the one place the cursor has.
+            -- With subtitles off there is no line: the row would hold only the screen's name,
+            -- a word above the replies that says nothing (heard 2026-12-18), and is left out.
+            if not controller and replyCount > 0 and lineRow and not line then
+                for i, row in ipairs(snapshot.entries) do
+                    if row == lineRow then table.remove(snapshot.entries, i) break end
+                end
+                bindings.line, lineRow = nil, nil
+            end
             if not controller and replyCount > 0 and lineRow then
                 lineRow.stop, lineRow.speechPosition = "replies", false
                 local n = 0
@@ -315,10 +323,17 @@ function M.new(ui)
                 btnStopListening = { "h300e48e5g689dg4133gbf34gd245a53eac06", "Stop Listening" },
                 StopListeningButton_Main = { "h300e48e5g689dg4133gbf34gd245a53eac06", "Stop Listening" },
             }
+            -- On the keyboard Escape opens the game menu, as everywhere: its button is no entry.
+            -- What else can be done (the history, trade, attack) are the rows under the last
+            -- reply, in the replies' stop, which keep their own count (2026-12-18).
+            if not controller then actions.btnMenu = nil end
+            local under = not controller and replyCount > 0
             for _, object in ipairs(buttons) do
                 local name, action = read(object, "Name"), actions[read(object, "Name")]
                 if action then
-                    local row = button("action/" .. name, object, clean(ui.label(object)) or ui.translate(action[1], action[2]))
+                    local row = button("action/" .. name, object, clean(ui.label(object)) or ui.translate(action[1], action[2]),
+                        under and "replies" or nil)
+                    if row and under then row.speechPosition = false end
                     if row and controller then
                         -- Attack is the trade button held (ControllerHoldButtonStyle).
                         row.value = ui.promptValue(object, name == "AttackButton" or nil)
@@ -533,10 +548,14 @@ function M.new(ui)
         -- The keyboard's check opens on Roll Dice: its buttons come after the check's own lines,
         -- and the bonuses still to add are the next Tab from them.
         if roll and not controller then
-            rank = { line = 1, actions = 2, available = 3, added = 4, modifiers = 5 }
             -- The check, its difficulty class and its result are the rows above its buttons: no
-            -- stop holds them alone (2026-12-18).
-            for _, row in ipairs(snapshot.entries) do if row.stop == "line" then row.stop, row.sub = "actions", 0 end end
+            -- stop holds them alone (2026-12-18). The roll's own modifiers follow them, above Roll
+            -- Dice: they only inform. So the check's lines and modifiers rank as its actions.
+            rank = { actions = 1, available = 2, added = 3 }
+            for _, row in ipairs(snapshot.entries) do
+                if row.stop == "line" then row.stop, row.sub = "actions", 0
+                elseif row.stop == "modifiers" then row.stop, row.sub = "actions", 0.5 end
+            end
         end
         for i, row in ipairs(snapshot.entries) do row.order = i end
         table.sort(snapshot.entries, function(a, b)

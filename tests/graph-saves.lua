@@ -236,6 +236,15 @@ setExpanded(expanders[mira], true)
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "SaveGame" and snapshot.initialKey == "button/NewSaveBtn", "saving starts on New save")
 check(snapshot.entries[1].key == "button/NewSaveBtn", "New save comes before the list")
+do
+    -- New save heads the list; the characters are counted among themselves, not with it.
+    local heads = {}
+    for _, e in ipairs(snapshot.entries) do if e.key:find("^playthrough/") then heads[#heads + 1] = e end end
+    local counted = #heads > 0
+    for i, e in ipairs(heads) do counted = counted and e.position and e.position.index == i and e.position.count == #heads end
+    check(counted and entry(snapshot, "button/NewSaveBtn").speechPosition == false,
+        "each character says its place among the characters, New save none")
+end
 check(not entry(snapshot, oldKey).reason, "validity is a load concern only")
 check(Host.perform(snapshot.context, "button/NewSaveBtn", "activate") and activated[#activated] == newSave,
     "New save presses the game's button")
