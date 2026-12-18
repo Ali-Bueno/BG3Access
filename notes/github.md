@@ -186,3 +186,41 @@ Moved word for word from NOTEBOOK.md on 2026-12-16 (the notebook split); the dat
   I's path, Sleep's pool not confirmed live, smaller points, plus a separate commit aiming a
   thrown item at creatures that we may drop); #51 (JeanStiletto, for #50) not yet reviewed.
   None of the new commits reviewed yet.
+- 2026-12-18, review of the new commits (subagents, key points checked here) and merge. Test
+  branch `test/incoming-prs-4` (local) = main + #48 + #47 + #49 + #51, clean merges; 48 tests,
+  check-lua 83, check-lang pass (French lacks 14 handles of #49 and #51, English until
+  translated). On the player's word ("tests, and the testers check the gameplay") #48, #47,
+  #49 merged into glos-access main (b2325d0, c769a41, ea5a0ca; same tree as the tested one,
+  tests re-run) and closed on blindadventurer with thanks and a link. Not played.
+  - #49: review points addressed (Enter shares useTarget with I, Sleep's shrinking list not a
+    refusal, smaller points, tonumber(nil) in h.targeting fixed, NOTEBOOK.md untouched).
+    Follow-up, checked in code: a second Enter (or I) within the first second after Enter on a
+    new target clicks at once (a11y-combat.lua, interactCursor: c.aim.id == under.id ->
+    useTarget; useTarget clears c.pending.use), before this target's preview came, so the
+    refusal check may read no preview or the previous one; one click, on the right entity.
+    Suggested fix: in useTarget, if c.pending is this target's, set c.pending.use and return.
+    Nits: Sleep's early cast is confirmed by nothing; followTargets still per frame; no pad key
+    for castNow; previewSpellFor unchanged. ca3574e (thrown item at creatures) kept: small, flagged by
+    TargetingType "Throw", tested; Throw from the bar's first step not heard since.
+  - #47: points 1-4 addressed (LANDMARK_EXCLUDED fr "Porte de Baldur", caractère, "m plus
+    près/loin", "Changement de classe"); Text1fMillion has no caller. Follow-ups: keyboard layout
+    (0686840) names keys as printed (auto = AZERTY for French, QWERTZ for German, by the game's
+    language, not Windows'), but message texts still carry QWERTY letters (French and German
+    "Ctrl+Z ... saut/Sprung", "M la sélectionne", "Ctrl+M"), so one key gets two names; better
+    as an argument from Keys.label. QWERTZ for German was not heard live (AZERTY was). Key maps
+    incomplete (AZERTY "-", "\\"; QWERTZ "/", "]", "\\", "="). Lang.layout resets on hot
+    reload of a11y-lang. End turn / Leave turn-based mode use mod words when the game gives
+    no caption (AGENTS.md prefers game handles). Grouped unexplored-places row takes the first
+    place's id, so it changes once that place is explored.
+  - #51 held, not merged. Bug, checked in code: the world menu's keys page swaps its row list
+    with padMode() on every key (a11y-world.lua settings.rows("keys")), but the menu keeps an
+    index: 69 keyboard rows vs 35 pad rows, so a device switch on a high row gives "attempt to
+    index a nil value (local 'row')" (the subagent ran it). Risk: inspect() now raises whenever
+    the interface was busy (a11y-graph-host.lua, interfaceBusy -> error) on every screen, with
+    no limit, so a screen that stays busy is never read, and a key press on a reused snapshot
+    is dropped silently; clearTooltips loses its record. Others: on the BG3Access tab only X
+    and Y are held, the stick/LT/RT/Start/L3/R3 may still move the game's hidden Options page;
+    A on another game tab while on the mod tab returns nil ("Action unavailable"); RB on the
+    last tab always taken (loses the game's wrap if it has one); inspect before the action
+    filter; PadBindingHelp says Escape and is heard only on Space. Review comment not posted
+    yet (needs the player's word).
