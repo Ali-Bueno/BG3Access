@@ -179,6 +179,22 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   That is where "Not enough movement" on a ranged attack comes from: the shot is blocked from
   here and the nearest free spot is beyond the movement left.
 - I uses the action on the selected creature; Enter uses it at the cursor; Backspace cancels.
+- An object with hit points that the game lets be targeted (the scanner item's `targetable`:
+  `Health` and `CanBeTargeted`, a barrel that opens too) is aimed at like a creature while an
+  action is readied, and the game's preview answers for it. Enter with the cursor on a creature
+  or such an object uses the action on it, not on the ground under it; an area or a ground-only
+  action keeps the cursor's point. Enter goes the way I does (`useTarget`): a target not aimed
+  at yet is aimed at first, and once the game's preview on it has come the action is used, or
+  the game's refusal or "The game has not readied ..." is said and nothing is clicked (review
+  of #49, 2026-12-16). A second Enter, or an I, while that preview is waited for uses the
+  target once, not again when the preview comes; a preview that never comes for the target
+  says "No preview for this target" and clicks nothing. Until 2026-12-15 I on an oil barrel
+  said "No target" and Enter cast Fire Bolt at the ground. With nothing readied nothing
+  changes: I on a barrel is still the world's interaction (`breakable` is as it was). Played
+  on 2026-12-17 with Main Hand Attack: Enter on a Wooden Chest the scanner was on, and Enter
+  on a Wicker Basket while the scanner was on a Vase (the aim moved, the click followed 38 ms
+  later, the Vase was not touched). The refusal, "The game has not readied ...", the second
+  press and the preview that never comes are tested offline only.
 - An action used at the ground only, whose SpellFlags say it cannot target a character or an
   item (Jump), takes no creature as its target, and where the cursor rests is where it goes:
   no walking route and no planned spot there, but the game's own answer for that point once
@@ -203,7 +219,78 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   the spot the game's own preview would attack from.
 - Out of a fight, the outcome of a party member's own action is read from the log as in a fight
   (hit, damage, miss, resisted); another's action out of a fight stays unsaid.
-- Several targets: "Target 2 of 3 chosen", and a way to cast with fewer.
+- Several targets (Magic Missile's three darts) and a pool of hit points (Sleep's 24), read live
+  on 2026-12-15 with `probes/probe-multi.lua`:
+  - The readied slot's `MaxTargets` and `MaxTargetingHP` (0 without a pool). Readying says
+    "Aiming Magic Missile, targets: 3" or "Aiming Sleep, targets: up to 6, hit points: 24".
+  - The targets taken so far are the cast's own `ClientSpellCastTargeting.Targets`, one more
+    after each click (`SpellTargetingState` stayed 1 throughout). Each one taken is said from
+    that list, not from the key press: "Barton, target 1 of 3", with "hit points left: 22" for
+    a pool. A click that only takes one target says no "Magic Missile on Barton"; the click
+    that takes the last one is the cast and says it. A click the list does not grow after
+    within two seconds says "The game refused the action", unless the list has shrunk or a
+    cast is under way (`h.casting`): the game casting by itself once Sleep's pool is used up
+    empties the list (review of #49; not seen live, where one target of 6 hit points left the
+    pool at 18 and Shift+Enter cast). A target the game gives no name is said by its count,
+    "targets chosen: 2 of 6".
+  - The pool left is the limit less the current hit points of the targets taken. The task's
+    own `HPTargetValues` and `TargetValues` (`CurrentSelection`, `CurrentValue`, `MaxValue`,
+    `Remaining`) count the hovered target in and keep a stale value off a valid target (Sleep's
+    numbers were still there with Magic Missile readied), so they are not used.
+  - A target over the pool is the game's own refusal, "Too many Hit Points", said as any other.
+  - Shift+Enter casts with the targets taken so far: the bar's `ForceCastCommand`, which the
+    task's `CanForceCast` allows from the first target on. O adds "targets chosen: 1 of 3" and
+    the pool left. With an action of one target it casts nothing and says "Fire Bolt takes
+    only one target" (heard 2026-12-18); with a choice from the bar the game has not readied, "The game has not
+    readied ...".
+  - The targeting is read once a frame for all of this (`h.targeting`), and the answer said is
+    checked against the game's on the 0.2 s poll.
+  - The game can change its answer after it was said: Magic Missile on a creature 19.3 m off
+    (range 18 m) was "100% to hit" 27 ms after the aim, and "Cannot Find Path" seconds later,
+    once the game had looked for a way into range from a ledge. Every I then said only
+    "Cannot Find Path" and clicked nothing (2026-12-15). The answer said is remembered, and one
+    that differs and has held for 0.6 s is said in its place while the aim stands and nothing
+    has been clicked (`followAnswer`); a preview that flickers never holds that long.
+  - A second step after the target, seen live on 2026-12-15 with a Scroll of Revivify
+    (`Teleportation_Revivify_Scroll`): the click on the body makes it the one target's
+    `Target2` and turns `SpellTargetingState` to 2, and the task's Info then holds the game's
+    prompt "Choose destination." (h23ecb62d...) beside its reason for the hovered place
+    ("Target is blocked!" on the body itself, "Target can't be a creature."). Before it the
+    Info holds "Choose target to resurrect." (h661a179b...) and the reason for each creature
+    ("Target must be Dead.", "Can't target self."). Both prompts are said once, when their step
+    begins, and left out of every answer. In the second step the aim on the body is let go and
+    the action is aimed at the ground as Jump is (`c.destination`, `c.aimsAtGround`): the
+    cursor's rest says the game's answer for the place, Enter uses it there, a place the game
+    refuses is not clicked, and I says the prompt.
+  - An item's slot (a scroll) has no `PrototypeID`: the readied spell is read from the cast
+    (`ClientSpellCastState.Spell.Prototype`). Until then the scroll's name stood in for it, no
+    preview ever matched, and every target said "No preview for this target".
+  - Heard the same day: the scroll raised Shaladoor ("Choose destination.", "can be used
+    here", then the cast). Two things were still wrong on the way. The task's `RootCastSpell`
+    was not the cast's spell, so each answer was thrown away as another spell's ("No preview
+    for this target"): with an item's slot that check is skipped. And a teleport's
+    `AreaRadius` made it an area spell, its outline of the bodies it could raise said as
+    "hits allies: Shaladoor, Gale": `h.areaKind` gives a Teleportation none.
+  - An item thrown from its own slot (Caustic Bulb, 2026-12-17) is the game's `Throw_Throw`
+    at `SpellTargetingState` 2 from the start, the item already its one target's `Target2`,
+    that target's `TargetingType` "Throw". Taken for a second step it was aimed at the ground
+    only: the scanner said nothing on any creature, and the cursor on a creature's own place
+    was "Path is interrupted!". `h.targeting` marks it (`throw`) and it is aimed like any
+    action: "49% to hit, Disadvantage, hits allies: Wyll" on a creature, and I threw it. The
+    cursor's rest on open ground still says what the throw would catch there ("catches Wicker
+    Basket", 2026-12-18). Enter at a place the game refuses says the reason and throws
+    nothing, as in a second step (`c.thrown`), but for a refusal the click walks past
+    (`walksFirst`): out of a fight the character walks into range and throws, so no refused
+    place was found to hear it, and it is tested offline only. Seen with that one item; Throw
+    from the bar, whose first step is what to throw, has not been heard since.
+  - An item's slot names no spell for the tooltip either: with a Scroll of Ray of
+    Enfeeblement and with the bulb the task's `RootCastSpell` was empty (2026-12-17), so
+    whether the tooltip is still the last action's cannot be told there. What holds the answer
+    back is the game's preview task naming the readied spell on the target
+    (`h.previewMatches`): from Fire Bolt to the scroll the first answer waited 0.77 s for it.
+  - Not done: taking one chosen target back (Backspace still cancels the whole action; the
+    game's own input for it is not known). The second step is known from that one scroll;
+    Revivify as a spell, and other spells with a second step, have not been seen.
 - Who an area spell catches, from the game's own outline: the fork's
   `ClientSpellPreviewHighlights` on the cast entity (`ecl::spell_preview::HighlightsComponent`),
   a set of entities that the spell preview keeps each frame from the spell's own targeting

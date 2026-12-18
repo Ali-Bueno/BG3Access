@@ -336,7 +336,8 @@ function M.new()
         end
         local content = prop(slot, "Content")
         local name = text(prop(content, "Name")) or h.translate("CombatAction", "action")
-        local id = tostring(prop(content, "PrototypeID") or name)
+        local proto = prop(content, "PrototypeID")
+        local id = tostring(proto or name)
         -- Hovering a creature or a body makes the game preview its default attack in a slot that
         -- is not on any bar (SlotIndex -1, live 2026-11-20). Only a slot the player readied counts.
         -- The pad's radial readies the main-hand and ranged attacks into that same slot (live
@@ -349,7 +350,18 @@ function M.new()
             radialArmed = id
             if picked then radialPick = nil end
         else radialArmed = nil end
-        return { key = id .. "/" .. tostring(prop(content, "SpellSlotLevel") or ""), name = name, spell = id,
+        -- An item's slot (a scroll) names no spell: the spell is the one its cast holds. Until
+        -- 2026-12-15 the scroll's name stood in for it, no preview of the game's ever matched
+        -- ("wanted Scroll of Revivify, the game previews Teleportation_Revivify_Scroll"), and
+        -- every target said "No preview for this target". The key stays the slot's, so the cast
+        -- appearing a moment later is the same readied action.
+        local spell = id
+        if not proto then
+            local _, _, me = selected()
+            local cast = me and soft(function() return me.SpellCastIsCasting.Cast.ClientSpellCastState.Spell.Prototype end)
+            if cast and tostring(cast) ~= "" then spell = tostring(cast) end
+        end
+        return { key = id .. "/" .. tostring(prop(content, "SpellSlotLevel") or ""), name = name, spell = spell,
             targeting = tostring(prop(content, "TargetingType") or "") }
     end
 
@@ -470,6 +482,14 @@ function M.new()
         local r = { preview = h.preview() }
         local task = prop(prop(currentPlayer(), "UIData"), "ActiveTask")
         r.previewSpellFor = sameSpell(prop(prop(task, "RootCastSpell"), "PrototypeID"), spell)
+        -- An item's slot (a scroll) names no spell, and its task's root spell was not the
+        -- cast's (Scroll of Revivify, 2026-12-15: every answer was thrown away as another
+        -- spell's, "No preview for this target"). The preview task itself has matched by then
+        -- (h.previewMatches), so the answer is taken.
+        if r.previewSpellFor == false then
+            local content = prop(prop(prop(currentPlayer(), "UIData"), "ActiveSlot"), "Content")
+            if content and not prop(content, "PrototypeID") then r.previewSpellFor = nil end
+        end
         local cast = soft(function() return me.SpellCastIsCasting.Cast end)
         local targeting = cast and soft(function() return cast.ClientSpellCastTargeting end)
         if targeting then
@@ -600,6 +620,10 @@ function M.new()
                 local kind = tostring(s.SpellType or "")
                 if kind == "Zone" then return "zone" end
                 if kind == "Wall" then return "wall" end
+                -- A teleport's radius is where its target may be put, no blast: Revivify's
+                -- outline held the bodies it could raise, said as "hits allies: Shaladoor,
+                -- Gale" (2026-12-15).
+                if kind == "Teleportation" then return false end
                 if (tonumber(s.AreaRadius) or 0) > 0 or (tonumber(s.ExplodeRadius) or 0) > 0 then return "area" end
                 return false
             end) or false
@@ -1457,6 +1481,62 @@ function M.new()
         return fireOn({ point[1], point[2], point[3] }, true, "Action1", "A", "move")
     end
     function h.cancel() return run(dc("HotBar"), "ActionCancelCommand", nil) end
+    -- A readied action that takes several targets (Magic Missile's three darts) or spends a pool
+    -- of hit points on them (Sleep's 24): { max, pool, chosen, names, left, canForce }, or nil
+    -- when the game shows no readied slot. Seen live 2026-12-15 (probes/probe-multi.lua): the
+    -- slot's MaxTargets and MaxTargetingHP (0 without a pool); the targets taken so far are the
+    -- cast's own ClientSpellCastTargeting.Targets, one more after each click; the task's
+    -- CanForceCast turns true with the first. The task's TargetValues and HPTargetValues count
+    -- the hovered target in and keep a stale value off a target, so the pool left is the limit
+    -- less the hit points of the targets taken.
+    -- step: the cast's SpellTargetingState, 1 while a target is chosen and 2 once a spell with a
+    -- second step has its first (Revivify's scroll, live 2026-12-15: the body became the one
+    -- target's Target2, and the task's Info asked "Choose destination."). An item's slot gives
+    -- no MaxTargets; it counts as one.
+    -- throw: an item thrown from its own slot (Caustic Bulb, live 2026-12-17) is the game's
+    -- Throw with the item already taken as what is thrown: step 2 from the start, its one
+    -- target's TargetingType "Throw" and the item its Target2. What it then asks for may be a
+    -- creature as well as a place.
+    function h.targeting()
+        local player, _, me = selected()
+        local ui = prop(player, "UIData")
+        local content = prop(prop(ui, "ActiveSlot"), "Content")
+        if not content then return nil end
+        local max = tonumber(prop(content, "MaxTargets")) or 1
+        local pool = tonumber(prop(content, "MaxTargetingHP")) or 0
+        local t = { max = max, pool = pool > 0 and pool or nil, chosen = 0, names = {},
+            canForce = prop(prop(ui, "ActiveTask"), "CanForceCast") == true }
+        local targeting = me and soft(function() return me.SpellCastIsCasting.Cast.ClientSpellCastTargeting end)
+        t.step = targeting and tonumber((soft(function() return targeting.SpellTargetingState end))) or nil
+        local targets = targeting and soft(function() return targeting.Targets end)
+        local spent = 0
+        for i = 1, soft(function() return #targets end) or 0 do
+            local e = soft(function() return targets[i].Target end) or soft(function() return targets[i].Target2.Target end)
+            if soft(function() return tostring(targets[i].TargetingType) end) == "Throw" then t.throw = true end
+            t.chosen = i
+            t.names[i] = e and soft(function() return _G.Nav.nameOf(e) end) or ""
+            -- The brackets keep one value: soft gives none for a target without hit points,
+            -- and tonumber() with no argument is an error, which stopped the whole reading.
+            spent = spent + (e and tonumber((soft(function() return e.Health.Hp end))) or 0)
+        end
+        if t.pool then t.left = math.max(0, t.pool - spent) end
+        return t
+    end
+    -- The cast is under way: its phase has left the preparing ones a readied action stays in
+    -- (PrepareStart, PrepareUpdate while aiming; MovementUpdate once Magic Missile's third
+    -- target was taken, live 2026-12-15).
+    function h.casting()
+        local _, _, me = selected()
+        -- A cast with no phase to read is not one under way: tostring(nil) is "nil", no
+        -- preparing phase.
+        local phase = me and soft(function() return me.SpellCastIsCasting.Cast.ClientSpellCastState.CastPhase end)
+        if phase == nil then return false end
+        phase = tostring(phase)
+        return phase ~= "" and not phase:find("^Prepare")
+    end
+    -- Casts with the targets taken so far, fewer than the action allows: the game's own
+    -- "cast anyway" (the bar's ForceCastCommand).
+    function h.forceCast() return run(dc("HotBar"), "ForceCastCommand", nil) end
     -- Readies an action from the keyboard bars as a click on its slot does (the bar's own
     -- UseSlotCommand, as the action bar on Tab runs it): the walk's own jump (a11y-world,
     -- autoJump). Live 2026-12-14: Projectile_Jump is the first slot of CommonHotBar. Nothing is

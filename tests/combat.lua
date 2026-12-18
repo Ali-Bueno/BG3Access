@@ -348,7 +348,23 @@ check(f.combat.action("interactReview", { item = imp2 }) and f.last() == "No tar
 check(f.combat.action("interactCursor", { cursor = { 1, 2, 3 } }) and f.used[2][3] == 3,
     "Enter uses the readied action at the cursor")
 f.combat.review({ id = "door", entity = "DOOR", name = "Door", kind = "doors" })
-check(f.aimed[#f.aimed] == false, "objects are not aimed at")
+check(f.aimed[#f.aimed] == false, "an object without hit points is not aimed at")
+-- An object with hit points the game lets be targeted is aimed at like a creature, by I from the
+-- scanner and by Enter with the cursor on it (Fire Bolt at an oil barrel, 2026-12-15).
+do
+    local barrel = { id = "barrel", entity = "BARREL", name = "Oil Barrel", kind = "items", targetable = true, position = { 4, 0, 4 } }
+    f.combat.review(barrel)
+    check(f.aimed[#f.aimed] == "BARREL" and f.combat.status().aim == "Oil Barrel", "a targetable object is aimed at")
+    local n = #f.used
+    check(f.combat.action("interactReview", { item = barrel }) and f.used[n + 1] == "BARREL"
+        and f.last() == "Main Hand Attack on Oil Barrel", "I uses the readied action on it: " .. f.last())
+    check(f.combat.action("interactCursor", { cursor = { 4, 0, 4 }, under = barrel }) and f.used[n + 2] == "BARREL"
+        and f.last() == "Main Hand Attack on Oil Barrel", "Enter with the cursor on it uses the action on it, not the ground: " .. f.last())
+    local rug = { id = "rug", entity = "RUG", name = "Rug", kind = "items", position = { 4, 0, 4 } }
+    check(f.combat.action("interactCursor", { cursor = { 4, 0, 4 }, under = rug }) and type(f.used[n + 3]) == "table"
+        and f.last() == "Main Hand Attack at the cursor", "Enter on an item that cannot be targeted stays a click on the place: " .. f.last())
+    f.combat.review({ id = "door", entity = "DOOR", name = "Door", kind = "doors" })
+end
 check(f.combat.action("move", {}) and f.cancelled == 1 and f.last() == "Action cancelled", "Backspace cancels the readied action")
 f.tick()
 check(not f.combat.status().armed, "after cancel nothing is readied")
@@ -508,6 +524,9 @@ do
     local crate = { id = "crate", entity = "CRATE", name = "Crate", kind = "objects", position = { 0, 0, 2 } }
     check(b.combat.action("interactReview", { item = crate, from = { 0, 0, 0 } }) == false,
         "an object that cannot be broken stays the world's interaction")
+    local barrel = { id = "barrel", entity = "BARREL", name = "Barrel", kind = "objects", targetable = true, position = { 0, 0, 2 } }
+    check(b.combat.action("interactReview", { item = barrel, from = { 0, 0, 0 } }) == false,
+        "with nothing readied a barrel that can be targeted stays the world's interaction too")
 end
 -- A preview that flickers between yes and no on an enemy the route puts beyond reach (a phase
 -- spider up in its web, 2026-12-10) is not an attack: one no after the yes, and the route stands.
@@ -1008,6 +1027,12 @@ do
     task.RootCastSpell = vm({ PrototypeID = "Target_MainHandAttack" })
     r = h.aimReadings(imp, "Projectile_FireBolt")
     check(r.previewSpellFor == false, "a tooltip still for the last action says so")
+    -- An item's slot (a scroll) names no spell, and its task's root spell is not the cast's:
+    -- the answer is taken all the same (Scroll of Revivify, 2026-12-15).
+    uiProps.ActiveSlot = vm({ Content = vm({ Name = "Scroll of Revivify" }) })
+    r = h.aimReadings(imp, "Projectile_FireBolt")
+    check(r.previewSpellFor == nil, "an item's slot does not throw the answer away")
+    uiProps.ActiveSlot = nil
     targeting.CastStartPosition = { 6, 2, 0 }
     r = h.aimReadings(imp, "Projectile_FireBolt")
     check(r.firing and r.firing.walk == 7 and r.firing.rise == 2, "a firing spot 6 m off, walked 7 m")
@@ -1022,6 +1047,24 @@ do
     preview.TaskType, preview.Spell = "Spell", { Prototype = "Projectile_FireBolt" }
     check(h.previewMatches(imp, "Projectile_FireBolt") == true, "the readied spell's own task is")
     check(h.previewMatches(mari, "Projectile_FireBolt") == false, "but not for another creature")
+    -- A cast with no phase to read is not one under way; a preparing phase is a readied action.
+    check(h.casting() == false, "a cast without a phase is not under way")
+    cast.ClientSpellCastState = { CastPhase = "PrepareUpdate" }
+    check(h.casting() == false, "a preparing phase is an action still readied")
+    cast.ClientSpellCastState.CastPhase = "MovementUpdate"
+    check(h.casting() == true, "a later phase is a cast under way")
+    cast.ClientSpellCastState = nil
+    -- An item thrown from its own slot: the game's Throw at its second step, the item already
+    -- taken as what is thrown (Caustic Bulb, 2026-12-17).
+    uiProps.ActiveSlot = vm({ Content = vm({ Name = "Caustic Bulb" }) })
+    targeting.SpellTargetingState = 2
+    targeting.Targets = { { TargetingType = "Throw", Target2 = { Target = mari } } }
+    local thrown = h.targeting()
+    check(thrown and thrown.throw == true and thrown.step == 2 and thrown.max == 1 and thrown.chosen == 1,
+        "a thrown item's targeting is marked a throw")
+    targeting.Targets = { { TargetingType = "Target", Target = imp } }
+    check(h.targeting().throw == nil, "another action's target is not")
+    uiProps.ActiveSlot = nil; targeting.SpellTargetingState = nil; targeting.Targets = nil
     -- A spell readied at a higher level is previewed under that level's own id (2026-12-09: Cure
     -- Wounds at level 2 had no preview); the stats name the spell it is cast from.
     _G.Ext.Stats.Get = function(id) if id == "Target_CureWounds_2" then return { RootSpellID = "Target_CureWounds" } end end
@@ -1476,6 +1519,309 @@ do
     levels[2].ready = false; g.tick(5)
     levels[2].ready = true; g.tick(5)
     check(g.last() == "Gale can level up" and #g.spoken == before + 1, "the next level is said again: " .. g.last())
+end
+
+-- Several targets (Magic Missile's three darts) and a pool of hit points (Sleep's 24), from the
+-- game's own list of the targets taken (host.targeting; seen live 2026-12-15). Each one taken is
+-- said with its place in the count, the click that takes the last is the cast, and Shift+Enter
+-- casts with fewer.
+do
+    local tg, forced = nil, 0
+    local m = fixture({ targeting = function() return tg end, forceCast = function() forced = forced + 1; return true end })
+    m.tick()
+    tg = { max = 3, chosen = 0, names = {} }
+    m.armed = { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile" }
+    m.tick()
+    check(m.last() == "Aiming Magic Missile, targets: 3", "readying says how many targets: " .. m.last())
+    local barton = { id = "barton", entity = "BARTON", name = "Barton", kind = "enemies", position = { 1, 0, 1 } }
+    local haseid = { id = "haseid", entity = "HASEID", name = "Haseid", kind = "enemies", position = { 2, 0, 1 } }
+    m.combat.review(barton); m.tick(); m.tick()
+    check(m.combat.action("castNow") and m.last() == "No targets chosen yet" and forced == 0,
+        "Shift+Enter with no target taken casts nothing: " .. m.last())
+    local said = #m.spoken
+    check(m.combat.action("interactReview", { item = barton }) and m.used[#m.used] == "BARTON" and #m.spoken == said,
+        "a click that takes one target of several is not called a cast")
+    tg = { max = 3, chosen = 1, names = { "Barton" }, canForce = true }
+    m.tick()
+    check(m.last() == "Barton, target 1 of 3", "the target the game took is said with the count: " .. m.last())
+    check(m.combat.action("aimDetails") and m.last():find("targets chosen: 1 of 3", 1, true), "O says the count: " .. m.last())
+    -- A click the game's list does not grow after was refused.
+    m.combat.review(haseid); m.tick(); m.tick()
+    m.combat.action("interactReview", { item = haseid })
+    said = #m.spoken
+    for _ = 1, 10 do m.tick() end
+    check(m.last() == "The game refused the action" and #m.spoken == said + 1, "a target not taken is said once: " .. m.last())
+    m.combat.action("interactReview", { item = haseid })
+    tg = { max = 3, chosen = 2, names = { "Barton", "Haseid" }, canForce = true }
+    m.tick()
+    check(m.last() == "Haseid, target 2 of 3", "the second: " .. m.last())
+    for _ = 1, 10 do m.tick() end
+    check(m.last() == "Haseid, target 2 of 3", "a target taken is not called refused later: " .. m.last())
+    -- The last one is the cast.
+    m.combat.action("interactReview", { item = haseid })
+    check(m.last() == "Magic Missile on Haseid", "the click that takes the last target is the cast: " .. m.last())
+    tg = { max = 3, chosen = 3, names = { "Barton", "Haseid", "Haseid" }, canForce = true }
+    m.tick()
+    check(m.last() == "Magic Missile on Haseid", "the target that fills the count is not said again: " .. m.last())
+    -- Enter on the creature under the cursor takes a target the same way.
+    tg = { max = 3, chosen = 0, names = {} }
+    m.tick()
+    said = #m.spoken
+    m.combat.action("interactCursor", { cursor = { 1, 0, 1 }, under = barton })
+    check(#m.spoken == said, "Enter that takes one target of several is not called a cast")
+    tg = { max = 3, chosen = 1, names = { "Barton" }, canForce = true }
+    m.tick()
+    check(m.last() == "Barton, target 1 of 3", "and the game's list says it: " .. m.last())
+    check(m.combat.action("castNow") and forced == 1 and m.last() == "Casting Magic Missile, targets: 1",
+        "Shift+Enter casts with the targets taken: " .. m.last())
+    -- Sleep: the pool, and what is left of it after each target.
+    m.armed = nil; tg = nil; m.clock = m.clock + 2; m.tick()
+    tg = { max = 6, pool = 24, left = 24, chosen = 0, names = {} }
+    m.armed = { key = "Target_Sleep/1", name = "Sleep", spell = "Target_Sleep" }
+    m.tick()
+    check(m.last() == "Aiming Sleep, targets: up to 6, hit points: 24", "readying a pool spell says the pool: " .. m.last())
+    m.combat.review(barton); m.tick(); m.tick()
+    m.combat.action("interactReview", { item = barton })
+    tg = { max = 6, pool = 24, left = 22, chosen = 1, names = { "Barton" }, canForce = true }
+    m.tick()
+    check(m.last() == "Barton, target 1 of 6, hit points left: 22", "a pool target says what is left: " .. m.last())
+    check(m.combat.action("aimDetails") and m.last():find("targets chosen: 1 of 6, hit points left: 22", 1, true),
+        "O says the pool left: " .. m.last())
+    -- A target the game names nothing for is said by the count alone.
+    m.combat.action("interactReview", { item = barton })
+    tg = { max = 6, pool = 24, left = 20, chosen = 2, names = { "Barton", "" }, canForce = true }
+    m.tick()
+    check(m.last() == "targets chosen: 2 of 6, hit points left: 20", "a target without a name is said by its count: " .. m.last())
+    -- The game casting by itself before the count is reached empties its list: no refusal.
+    m.combat.action("interactReview", { item = barton })
+    tg = { max = 6, pool = 24, left = 24, chosen = 0, names = {} }
+    said = #m.spoken
+    for _ = 1, 10 do m.tick() end
+    check(#m.spoken == said, "a list emptied after a click is not called a refusal: " .. m.last())
+    -- An action with one target says nothing new.
+    m.armed = nil; tg = nil; m.clock = m.clock + 2; m.tick()
+    tg = { max = 1, chosen = 0, names = {} }
+    m.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }
+    m.tick()
+    check(m.last() == "Aiming Fire Bolt", "one target is aimed as before: " .. m.last())
+    check(m.combat.action("castNow") and forced == 1 and m.last() == "Fire Bolt takes only one target",
+        "Shift+Enter with a one-target action casts nothing and says why: " .. m.last())
+    -- A choice from the bar the game has not readied has no count to read: that is said.
+    m.armed = nil; tg = nil; m.clock = m.clock + 2; m.tick()
+    m.combat.chose("Projectile_MagicMissile", "Magic Missile"); m.tick()
+    check(m.combat.action("castNow") and forced == 1 and m.last() == "The game has not readied Magic Missile",
+        "Shift+Enter on a choice the game has not readied says so: " .. m.last())
+end
+
+-- An item thrown from its own slot is at the cast's second step from the start, but takes a
+-- creature as well as a place: it is aimed at creatures like any action, with no prompt for a
+-- destination (Caustic Bulb, 2026-12-17).
+do
+    local tg = { max = 1, chosen = 1, names = { "Caustic Bulb" }, step = 2, throw = true }
+    local b = fixture({ targeting = function() return tg end })
+    b.tick()
+    b.armed = { key = "Caustic Bulb/", name = "Caustic Bulb", spell = "Throw_Throw" }
+    b.tick(); b.tick()
+    check(b.last() == "Aiming Caustic Bulb", "a thrown item is not asked for a destination: " .. b.last())
+    local bird = { id = "bird", entity = "BIRD", name = "Exhausted Bird", kind = "neutrals", position = { 2, 0, 2 } }
+    b.preview = { canExecute = true, hit = 65, info = {} }
+    b.combat.review(bird); b.tick(); b.tick()
+    check(b.aimed[#b.aimed] == "BIRD" and b.last():find("65%% to hit"), "a creature is aimed at with a thrown item readied: " .. b.last())
+    check(b.combat.action("interactReview", { item = bird }) and b.used[#b.used] == "BIRD" and b.last() == "Caustic Bulb on Exhausted Bird",
+        "and I throws it at the creature: " .. b.last())
+    -- At a place the game refuses, Enter says why and throws nothing; at one it takes, it throws.
+    local used = #b.used
+    b.preview = { canExecute = false, info = { "Too heavy to Throw." } }
+    b.combat.action("interactCursor", { cursor = { 9, 0, 9 } })
+    check(#b.used == used and b.last() == "Too heavy to Throw.", "a thrown item is not thrown at a place the game refuses: " .. b.last())
+    -- A refusal the game's click walks past (too far, out of a fight) is no ground to hold it.
+    b.preview = { canExecute = false, info = { "Target is too far!" } }
+    b.combat.action("interactCursor", { cursor = { 9, 0, 9 } })
+    check(#b.used == used + 1 and b.last() == "Caustic Bulb at the cursor", "one the click walks past is thrown: " .. b.last())
+    b.preview = { canExecute = true, info = {} }
+    b.combat.action("interactCursor", { cursor = { 3, 0, 3 } })
+    check(#b.used == used + 2 and b.last() == "Caustic Bulb at the cursor", "and it is thrown at a place the game takes: " .. b.last())
+end
+
+-- Enter on what the cursor stands on is held to what I is (review of #49, 2026-12-16): the
+-- target is aimed at first, and the click waits for the game's preview on it.
+do
+    -- A choice from the bar the game has not readied is not clicked: the click would be the
+    -- ordinary interaction (Main Hand Attack opened a chest as "Main Hand Attack on Chest").
+    local k = fixture()
+    k.tick(1)
+    k.combat.chose("Target_MainHandAttack", "Main Hand Attack"); k.tick(0.25)
+    local chest = { id = "chest", entity = "CHEST", name = "Chest", kind = "containers", targetable = true, position = { 2, 0, 2 } }
+    k.taskMatch = false
+    check(k.combat.action("interactCursor", { cursor = { 2, 0, 2 }, under = chest }) and #k.used == 0
+        and k.aimed[#k.aimed] == "CHEST", "Enter on an object aims at it first")
+    for _ = 1, 6 do k.tick(0.25) end
+    check(#k.used == 0 and k.last() == "The game has not readied Main Hand Attack",
+        "Enter with a choice the game has not readied clicks nothing: " .. k.last())
+    -- The game's refusal is said, and nothing is clicked.
+    local e = fixture()
+    e.tick()
+    e.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; e.tick()
+    local barrel = { id = "barrel", entity = "BARREL", name = "Oil Barrel", kind = "items", targetable = true, position = { 4, 0, 4 } }
+    e.preview = { canExecute = false, info = { "Target is blocked!" } }
+    e.combat.action("interactCursor", { cursor = { 4, 0, 4 }, under = barrel })
+    for _ = 1, 3 do e.tick() end
+    check(#e.used == 0 and e.last() == "Target is blocked!", "Enter on a target the game refuses says why: " .. e.last())
+    -- One the game takes is clicked once its preview has come, and said as used.
+    e.preview = { canExecute = true, hit = 90, info = {} }
+    local crate = { id = "crate", entity = "CRATE", name = "Crate", kind = "items", targetable = true, position = { 5, 0, 4 } }
+    local said = #e.spoken
+    e.combat.action("interactCursor", { cursor = { 5, 0, 4 }, under = crate })
+    check(#e.used == 0, "the click waits for the game's preview on the target")
+    for _ = 1, 3 do e.tick() end
+    check(#e.used == 1 and e.used[1] == "CRATE" and e.last() == "Fire Bolt on Crate" and #e.spoken == said + 1,
+        "then the action is used on it, said once: " .. e.last())
+    -- A second Enter, or an I, before the preview has come uses it once, not again when it comes.
+    local vase = { id = "vase", entity = "VASE", name = "Vase", kind = "items", targetable = true, position = { 6, 0, 4 } }
+    e.combat.action("interactCursor", { cursor = { 6, 0, 4 }, under = vase })
+    e.combat.action("interactCursor", { cursor = { 6, 0, 4 }, under = vase })
+    for _ = 1, 4 do e.tick() end
+    check(#e.used == 2 and e.used[2] == "VASE", "Enter pressed twice on a target clicks it once: " .. #e.used)
+    e.combat.action("interactCursor", { cursor = { 5, 0, 4 }, under = crate })
+    e.combat.action("interactReview", { item = crate })
+    for _ = 1, 4 do e.tick() end
+    check(#e.used == 3 and e.used[3] == "CRATE", "Enter and then I on it clicks it once: " .. #e.used)
+    -- A preview that never comes for the target is said, and nothing is clicked.
+    e.taskMatch = false
+    e.combat.action("interactCursor", { cursor = { 6, 0, 4 }, under = vase })
+    for _ = 1, 8 do e.tick() end
+    check(#e.used == 3 and e.last() == "No preview for this target", "Enter with no preview for the target clicks nothing: " .. e.last())
+end
+
+-- The game's answer can change after it was said (Magic Missile 19.3 m off: "100% to hit", then
+-- "Cannot Find Path" once the game had looked for a way into range, 2026-12-15). The new answer
+-- is said once it has held; one that flickers is not.
+do
+    local v = fixture()
+    v.tick()
+    v.armed = { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile" }
+    v.tick()
+    v.preview = { canExecute = true, hit = 100, info = {} }
+    local far = { id = "far", entity = "FAR", name = "Haseid", kind = "enemies", position = { 0, 0, 19 } }
+    v.combat.review(far); v.tick(); v.tick()
+    check(v.last() == "100% to hit", "the first answer: " .. v.last())
+    local said = #v.spoken
+    v.preview = { canExecute = false, hit = 100, info = { "Cannot Find Path" } }
+    v.tick()
+    check(#v.spoken == said, "a changed answer waits until it has held")
+    for _ = 1, 4 do v.tick() end
+    check(v.last() == "Cannot Find Path" and #v.spoken == said + 1, "the game's later refusal is said once: " .. v.last())
+    for _ = 1, 8 do v.tick() end
+    check(#v.spoken == said + 1, "and not again")
+    v.preview = { canExecute = true, hit = 100, info = {} }
+    for _ = 1, 5 do v.tick() end
+    check(v.last() == "100% to hit" and #v.spoken == said + 2, "an answer turned good again is said too: " .. v.last())
+    -- Flickering every poll never holds.
+    for i = 1, 12 do
+        v.preview = i % 2 == 0 and { canExecute = true, hit = 100, info = {} } or { canExecute = false, hit = 100, info = { "Cannot Find Path" } }
+        v.tick()
+    end
+    v.preview = { canExecute = true, hit = 100, info = {} }
+    for _ = 1, 5 do v.tick() end
+    check(#v.spoken == said + 2, "a flickering answer is not said")
+end
+
+-- The game keeps showing a cancelled action as readied for a moment; it is not said as aimed
+-- anew ("Action cancelled", then "Aiming Healing Word" 17 ms later, 2026-12-15).
+do
+    local held
+    local k = fixture({ cancel = function() held = true; return true end })
+    k.tick()
+    k.armed = { key = "Target_HealingWord/1", name = "Healing Word", spell = "Target_HealingWord" }
+    k.tick()
+    check(k.last() == "Aiming Healing Word", "readied: " .. k.last())
+    check(k.combat.action("move", {}) and held and k.last() == "Action cancelled", "cancelled: " .. k.last())
+    local said = #k.spoken
+    k.tick(0.05); k.tick(0.25)
+    check(#k.spoken == said, "the slot the game has not dropped yet is not aimed again: " .. k.last())
+    k.armed = nil; k.tick()
+    k.armed = { key = "Target_HealingWord/1", name = "Healing Word", spell = "Target_HealingWord" }
+    k.clock = k.clock + 2; k.tick()
+    check(k.last() == "Aiming Healing Word" and #k.spoken == said + 1, "readied again later, it is said: " .. k.last())
+end
+
+-- A cast under way has happened, whatever the log shows yet: Magic Missile's line came 2.8 s
+-- after its last click, and "Nothing happened" was said in between (2026-12-15).
+do
+    local traced, spot, casting = {}, { 0, 0, 30 }, true
+    local a = fixture({ trace = function(line) traced[#traced + 1] = line end, firingSpot = function() return spot end,
+        casting = function() return casting end })
+    a.tick(1)
+    a.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; a.tick()
+    local imp = { id = "imp", entity = "IMP", name = "Imp", kind = "enemies", position = { 0, 0, 38 } }
+    a.combat.review(imp); a.tick(0.2); a.tick(0.02)
+    a.preview = { canExecute = true, hit = 100, info = {} }
+    a.position = { 0, 0, 0 }; a.lines = { "earlier" }
+    a.combat.action("interactReview", { item = imp })
+    a.tick(1.1)
+    check(a.last() == "Fire Bolt on Imp", "a cast under way is not called nothing: " .. a.last())
+end
+-- A choice from the bar is said before the game shows it readied, so without its count; the
+-- count follows once the game's own slot gives it ("Aiming Magic Missile", 2026-12-15).
+do
+    local tg
+    local k = fixture({ targeting = function() return tg end })
+    k.tick(1)
+    k.combat.chose("Projectile_MagicMissile", "Magic Missile", 1); k.tick(0.25)
+    check(k.last() == "Aiming Magic Missile", "the choice is said at once: " .. k.last())
+    tg = { max = 3, chosen = 0, names = {} }
+    k.armed = { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile" }
+    k.tick(0.25)
+    check(k.last() == "Aiming Magic Missile, targets: 3", "the count follows with the game's own slot: " .. k.last())
+    local said = #k.spoken
+    k.tick(0.25); k.tick(0.25)
+    check(#k.spoken == said, "once")
+end
+
+-- A spell with a second step (Revivify's scroll, live 2026-12-15): the game's prompts are said
+-- once each and kept out of the answers; once the body is taken the action is aimed at the
+-- ground, the cursor's rest says the game's answer for the place, and a refused place is not
+-- clicked.
+do
+    local tg
+    local r = fixture({ targeting = function() return tg end, aimArea = function() return true end,
+        pointPreviewMatches = function() return true end })
+    r.tick(1)
+    tg = { max = 1, chosen = 0, names = {}, step = 1 }
+    r.preview = { canExecute = false, info = { "Invalid Target!", "Choose target to resurrect." } }
+    r.armed = { key = "Scroll of Revivify/", name = "Scroll of Revivify", spell = "Teleportation_Revivify_Scroll" }
+    r.tick()
+    check(r.spoken[#r.spoken - 1] == "Aiming Scroll of Revivify" and r.last() == "Choose target to resurrect.",
+        "the game's first prompt follows the aim: " .. r.last())
+    local foe = { id = "foe", entity = "FOE", name = "Haseid", kind = "enemies", position = { 1, 0, 1 } }
+    r.preview = { canExecute = false, info = { "Target must be Dead.", "Choose target to resurrect." } }
+    r.combat.review(foe); r.tick(); r.tick()
+    check(r.last() == "Target must be Dead.", "the prompt is left out of an answer: " .. r.last())
+    local body = { id = "body", entity = "BODY", name = "Shaladoor", kind = "corpses", position = { 2, 0, 2 } }
+    r.preview = { canExecute = true, info = { "Choose target to resurrect." } }
+    r.combat.review(body); r.tick(); r.tick()
+    check(not r.combat.aimsAtGround(), "the first step takes a creature")
+    r.combat.action("interactReview", { item = body })
+    check(r.used[#r.used] == "BODY", "I takes the body")
+    tg = { max = 1, chosen = 1, names = { "Shaladoor" }, step = 2 }
+    r.preview = { canExecute = false, info = { "Target is blocked!", "Choose destination." } }
+    r.tick()
+    check(r.last() == "Choose destination." and r.combat.aimsAtGround() and r.combat.status().aim == nil,
+        "the second step is said with the game's prompt, and aims at the ground: " .. r.last())
+    local used = #r.used
+    r.combat.restAt({ 2, 0, 2 }); r.tick(0.05); r.tick(0.05)
+    check(r.last() == "Target is blocked!", "a place the game refuses says its reason alone: " .. r.last())
+    check(r.combat.action("interactCursor", { cursor = { 2, 0, 2 } }) and #r.used == used and r.last() == "Target is blocked!",
+        "and Enter there clicks nothing: " .. r.last())
+    check(r.combat.action("interactReview", { item = body }) and #r.used == used and r.last() == "Choose destination.",
+        "I in the second step says what the game asks for: " .. r.last())
+    r.preview = { canExecute = true, info = { "Choose destination." } }
+    r.combat.restAt({ 3, 0, 2 }); r.tick(0.05); r.tick(0.05)
+    check(r.last() == "can be used here", "a free place: " .. r.last())
+    check(r.combat.action("interactCursor", { cursor = { 3, 0, 2 } }) and #r.used == used + 1
+        and r.last() == "Scroll of Revivify at the cursor", "Enter uses it there: " .. r.last())
+    r.armed = nil; tg = nil; r.clock = r.clock + 2; r.tick()
+    check(not r.combat.aimsAtGround(), "the step ends with the action")
 end
 
 print("Combat: " .. checks .. " announcement, aiming, movement, answer and binding checks passed")

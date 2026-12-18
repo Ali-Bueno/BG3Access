@@ -72,9 +72,17 @@ function M.new(host)
     end
 
     -- Why the game will not do it, in its own words.
+    -- The game's prompts for a spell with two steps stand in its Info beside the reasons
+    -- (Revivify's scroll, 2026-12-15). They are no reason: each is said once, when its step
+    -- begins (followStep), and left out of every answer.
+    local PROMPT_TARGET = { "h661a179bg9272g40c0g97begdd9a75375b4e", "Choose target to resurrect." }
+    local PROMPT_DESTINATION = { "h23ecb62dgd6eeg4ce4g8a0cg8f970e4a947f", "Choose destination." }
+    local function prompts()
+        return { [T(PROMPT_TARGET[1], PROMPT_TARGET[2])] = true, [T(PROMPT_DESTINATION[1], PROMPT_DESTINATION[2])] = true }
+    end
     local function reasonText(p)
-        local reasons = {}
-        for _, line in ipairs(p.info or {}) do reasons[#reasons + 1] = line end
+        local reasons, prompt = {}, prompts()
+        for _, line in ipairs(p.info or {}) do if not prompt[line] then reasons[#reasons + 1] = line end end
         return #reasons > 0 and table.concat(reasons, ", ") or T("CombatCannotUseHere", "cannot be used here")
     end
     -- A press the game refuses says only why: the hit chance after it belongs to the aim, and
@@ -148,20 +156,32 @@ function M.new(host)
         if c.areaAim and host.aimArea then host.aimArea(nil) end
         if c.area and host.watchArea then host.watchArea(nil) end
         c.aim, c.pending, c.area, c.areaAim, c.areaSaid = nil, nil, nil, nil, nil
+        c.said = nil
     end
 
     -- Called by the world scanner each time a creature is announced.
     -- A readied action aimed at the ground only (host.groundOnly: Jump), used at a point.
     -- The area watch (below), which the review of a zone needs before it is defined.
     local watchArea
-    function c.aimsAtGround() return c.armed ~= nil and host.groundOnly ~= nil and host.groundOnly(c.armed.spell) == true end
+    -- So is the second step of a spell that asks for a place after its target (c.destination).
+    function c.aimsAtGround()
+        return c.armed ~= nil and (c.destination == true or host.groundOnly ~= nil and host.groundOnly(c.armed.spell) == true)
+    end
+    -- What a readied action can be aimed at: a creature, a corpse, a breakable object, and any
+    -- other object with hit points the game lets be targeted (an oil barrel for Fire Bolt). The
+    -- game's own preview then says whether this action takes it.
+    local function aimable(item)
+        return item ~= nil and item.entity ~= nil
+            and (CREATURES[item.kind] or item.kind == "corpses" or item.breakable or item.targetable) and true or false
+    end
     function c.review(item)
         if not c.armed or not item then return end
         -- A creature is no target for it: nothing is aimed, and no preview is waited for.
         if c.aimsAtGround() then clearAim(); return end
-        -- Moving the scanner off creatures releases the aim; the hover follows the pointer again.
-        -- A breakable object (a cage's weak bottom) is aimed at like a creature.
-        if not item.entity or not CREATURES[item.kind] and item.kind ~= "corpses" and not item.breakable then clearAim(); return end
+        -- Moving the scanner off what can be aimed at releases the aim; the hover follows the
+        -- pointer again. An object with hit points (a cage's weak bottom, a barrel) is aimed at
+        -- like a creature.
+        if not aimable(item) then clearAim(); return end
         -- A cone or a square from the caster (a zone: Thunderwave) is aimed at a direction, and
         -- the game's preview of it names no creature, so waiting for one said "No preview" on
         -- every target (2026-12-10). It is aimed at the creature's place instead, and who the
@@ -259,7 +279,8 @@ function M.new(host)
         local lines = host.logLines and host.logLines() or {}
         c.walkFirst = { at = host.time(), from = host.position and host.position(), target = target,
             spell = c.armed and c.armed.spell, reasons = table.concat(p and p.info or {}, " | "), lastLine = lines[#lines],
-            movement = s and s.resources and s.resources.movement, look = 1, refusal = said or refusalText(p) }
+            movement = s and s.resources and s.resources.movement, look = 1, refusal = said or refusalText(p),
+            action = s and s.resources and s.resources.action, bonus = s and s.resources and s.resources.bonus }
     end
     -- A click the game accepted with its firing spot a walk away is followed the same way: out of
     -- a fight its preview said yes for a web 37.7 m of way off, the click went, and lenar never
@@ -287,16 +308,129 @@ function M.new(host)
             due, tostring(w.spell), tostring(w.target), w.reasons, moved and string.format("%.1f", moved) or "?",
             tostring(w.movement), tostring(left), #lines > 0 and table.concat(lines, " / ") or "nothing",
             dead and "; nothing happened, said" or ""))
+        -- A cast under way, or one the game has charged for, has happened, whatever the log
+        -- shows yet: Magic Missile's line came 2.8 s after its last click, and "Nothing
+        -- happened" was said in between (2026-12-15).
+        if dead then
+            local r = s and s.resources
+            local spent = r and ((w.action and r.action and r.action < w.action) or (w.bonus and r.bonus and r.bonus < w.bonus))
+            if spent or (host.casting and host.casting()) then
+                host.trace("walk-first: the cast is under way or paid for, nothing said")
+                c.walkFirst = nil; return
+            end
+        end
         if dead then say(w.refusal); c.walkFirst = nil; return end
         w.look = w.look + 1
         if not WALK_FIRST_LOOKS[w.look] then c.walkFirst = nil end
     end
-    -- The readied action stays readied afterwards, as for a second attack.
-    local function useOnAim(ctx)
-        local item = ctx and ctx.item
-        if not item or not item.entity or not c.aim or c.aim.id ~= item.id then
-            say(T("CombatNoTarget", "No target")); return
+    -- An action that takes several targets or spends a pool of hit points on them
+    -- (host.targeting), nil for any other.
+    local function severalTargets()
+        if not c.armed or c.armed.chosen or not host.targeting then return nil end
+        local t = host.targeting()
+        if t and (t.max > 1 or t.pool) then return t end
+    end
+    local function aimingText(armed)
+        local t = severalTargets()
+        if t and t.pool then return F("CombatAimingPool", "Aiming %s, targets: up to %s, hit points: %s", armed.name, t.max, t.pool) end
+        if t then return F("CombatAimingTargets", "Aiming %s, targets: %s", armed.name, t.max) end
+        return F("CombatAiming", "Aiming %s", armed.name)
+    end
+    -- A click that only takes one target of several casts nothing yet, so "Magic Missile on
+    -- Barton" would be false there: what the game took is said from its own list instead
+    -- (followTargets). The click that takes the last one is the cast.
+    local function takesOneOfSeveral()
+        local t = severalTargets()
+        return t ~= nil and t.chosen < t.max - 1
+    end
+    local TARGET_TAKEN = 2
+    -- t: the tick's one reading of host.targeting, shared with followStep.
+    local function followTargets(now, t)
+        if not (t and (t.max > 1 or t.pool)) then c.multi = nil; return end
+        local m = c.multi
+        if not m or m.key ~= c.armed.key then c.multi = { key = c.armed.key, chosen = t.chosen }; return end
+        -- The one that fills the count is the cast, said as such by the click.
+        if t.chosen > m.chosen and t.chosen < t.max then
+            local name = t.names[t.chosen]
+            -- A target the game gives no name for is said by its count alone, not as
+            -- ", target 1 of 3".
+            if not name or name == "" then
+                say(join({ F("CombatTargetsChosen", "targets chosen: %s of %s", t.chosen, t.max),
+                    t.left and F("CombatPoolLeft", "hit points left: %s", t.left) or nil }))
+            elseif t.left then say(F("CombatTargetChosenPool", "%s, target %s of %s, hit points left: %s", name, t.chosen, t.max, t.left))
+            else say(F("CombatTargetChosen", "%s, target %s of %s", name, t.chosen, t.max)) end
+            m.click = nil
+        elseif m.click and (t.chosen < m.chosen or host.casting and host.casting()) then
+            -- The game cast by itself before the count was reached (a pool of hit points run
+            -- out, not seen live yet): its list emptied or its cast left the preparing phases,
+            -- and that is no refusal.
+            m.click = nil
+        elseif m.click and now - m.click > TARGET_TAKEN then
+            -- The click went and the game's list did not grow.
+            m.click = nil
+            say(T("CombatActionRefused", "The game refused the action"))
         end
+        m.chosen = t.chosen
+    end
+    -- A spell with a second step: once the game has its target and asks for a place (the
+    -- cast's targeting state 2; Revivify's body, then where it stands up), the aim on the body
+    -- is let go and the action is aimed at the ground like a jump: the cursor's rest says the
+    -- game's answer for the place, and Enter uses it there. The game's own prompts are said, the
+    -- first once its preview shows it, the second when the step begins.
+    local PROMPT_WAIT = 1.5
+    local function followStep(now, t)
+        if not c.armed then c.destination = nil; c.thrown = nil; c.prompt = nil; return end
+        -- A thrown item is at its second step from the start and takes a creature as well as
+        -- a place (host.targeting, throw): treated as ground only, the scanner said nothing on
+        -- any creature and a click on a creature's own place was "Path is interrupted!"
+        -- (Caustic Bulb, 2026-12-17). It stays aimed like any action.
+        local second = t ~= nil and t.step ~= nil and t.step >= 2 and not t.throw
+        -- It keeps the second step's hold on a place the game refuses (Enter, interactCursor).
+        c.thrown = t ~= nil and t.throw == true or nil
+        if second and not c.destination then
+            clearAim()
+            c.destination = true
+            say(T(PROMPT_DESTINATION[1], PROMPT_DESTINATION[2]), false)
+        elseif not second and c.destination then
+            c.destination = nil
+        end
+        local q = c.prompt
+        if not q or q.key ~= c.armed.key then q = { key = c.armed.key, at = now }; c.prompt = q end
+        if q.done or second then q.done = true; return end
+        if now - q.at > PROMPT_WAIT then q.done = true; return end
+        local p = host.preview()
+        local want = T(PROMPT_TARGET[1], PROMPT_TARGET[2])
+        for _, line in ipairs(p and p.info or {}) do
+            if line == want then q.done = true; say(want, false); return end
+        end
+    end
+    -- Shift+Enter: cast with the targets taken so far (the game's "cast anyway").
+    local function castNow()
+        if not c.armed then say(T("CombatNotAiming", "No action readied")); return end
+        -- A choice from the bar the game has not readied has no count to read yet: that is
+        -- said, not "No targets chosen yet".
+        if c.armed.chosen then say(F("CombatChoiceNotReadied", "The game has not readied %s", c.armed.name)); return end
+        local t = severalTargets()
+        -- An action with one target has nothing to cast early: "No targets chosen yet" said
+        -- there was a count to fill (blindadventurer, review of #49, 2026-12-16).
+        if not t then
+            local one = host.targeting and host.targeting()
+            if one and one.max == 1 and not one.pool then say(F("CombatOneTarget", "%s takes only one target", c.armed.name)); return end
+        end
+        if not t or t.chosen < 1 then say(T("CombatNoTargetsChosen", "No targets chosen yet")); return end
+        if notMyTurn() then return end
+        local name = c.armed.name
+        if host.forceCast and host.forceCast() then say(F("CombatCastNow", "Casting %s, targets: %s", name, t.chosen))
+        else say(T("CombatActionRefused", "The game refused the action")) end
+    end
+    -- The readied action used on the target aimed at (c.aim is item's): I on the scanner's
+    -- target and Enter on what the cursor stands on both come here, so both are held to the
+    -- game's refusal, to a choice it has not readied, and to the watch on a click that walks
+    -- first. The readied action stays readied afterwards, as for a second attack.
+    local function useTarget(item)
+        -- A click waiting for this target's preview (Enter, c.pending.use) is this one: a
+        -- second Enter or an I before the preview came clicked now and again when it came.
+        if c.pending then c.pending.use = nil end
         if notMyTurn() then return end
         -- The game's own refusal (the cursor text a sighted player sees) instead of a dead click,
         -- unless it is one the game's click walks past.
@@ -330,12 +464,18 @@ function M.new(host)
         -- (2026-12-10: a refused Fire Bolt on the spider was traced with the cast on the
         -- Ettercap that followed it).
         c.walkFirst = nil
+        c.said = nil
         -- A zone aimed at a creature's place is used there, as aimed (c.review). What is said
         -- waits for the click to go: one the host could not make (the game's pointer on its
         -- interface) says why instead (clicked).
         local name = c.armed.name
         local away = not walking and firingWalk()
+        local one = takesOneOfSeveral()
         local function clicked(ok, reason)
+            if ok and one then
+                if c.multi then c.multi.click = host.time() end
+                return
+            end
             if ok and walking then watchWalkFirst(p, item.name)
             elseif ok and away then watchWalkFirst(p, item.name, T("InteractionNothingHappened", "Nothing happened")) end
             say(ok and F("CombatUsingOn", "%s on %s", name, item.name) or reason or T("CombatActionRefused", "The game refused the action"))
@@ -343,6 +483,15 @@ function M.new(host)
         local ok, reason
         if c.aim.point then ok, reason = host.useAt(c.aim.point, clicked) else ok, reason = host.useOn(item.entity, clicked) end
         if not ok then clicked(false, reason) end
+    end
+    local function useOnAim(ctx)
+        local item = ctx and ctx.item
+        -- The second step takes a place, not a creature: the game's own prompt says so.
+        if c.destination then say(T(PROMPT_DESTINATION[1], PROMPT_DESTINATION[2])); return end
+        if not item or not item.entity or not c.aim or c.aim.id ~= item.id then
+            say(T("CombatNoTarget", "No target")); return
+        end
+        useTarget(item)
     end
     -- I on an enemy with nothing readied attacks it, as a click on an enemy does: hover first,
     -- and once the game has built its preview, click, or say the game's reason it cannot.
@@ -787,6 +936,35 @@ function M.new(host)
         return true
     end
 
+    -- The game can change its answer after it was said: Magic Missile on a creature 19.3 m off
+    -- was "100% to hit" 27 ms after the aim, and "Cannot Find Path" by the time I was pressed,
+    -- five seconds on (2026-12-15: the game found no way into range, and every press said only
+    -- that). So the answer said is remembered, and one that differs and has held for
+    -- VERDICT_HOLD is said in its place, while the aim stands and nothing has been clicked. A
+    -- preview that flickers between yes and no never holds that long.
+    local VERDICT_HOLD = 0.6
+    local function verdict(p)
+        if not p then return nil end
+        return p.canExecute == false and reasonText(p) or "ok"
+    end
+    local function rememberAnswer(readings)
+        c.said = c.aim and c.armed and { id = c.aim.id, key = c.armed.key, verdict = verdict(readings and readings.preview) } or nil
+    end
+    local function followAnswer(now)
+        local s = c.said
+        if not s then return end
+        if not c.aim or not c.armed or c.aim.id ~= s.id or c.armed.key ~= s.key then c.said = nil; return end
+        if c.pending or c.area then return end
+        if host.previewMatches and host.previewMatches(c.aim.entity, c.armed.spell) ~= true then s.changed = nil; return end
+        local p = host.preview()
+        local v = verdict(p)
+        if v == nil or v == s.verdict then s.changed = nil; return end
+        if not s.changed or s.changed.verdict ~= v then s.changed = { verdict = v, at = now }; return end
+        if now - s.changed.at < VERDICT_HOLD then return end
+        s.verdict, s.changed = v, nil
+        say(v == "ok" and previewText(p) or refusalText(p), false)
+    end
+
     -- First Backspace plans, the second walks (RTAccess). Returns true when it consumed the key.
     local function planMove(ctx)
         local s = c.state
@@ -905,9 +1083,15 @@ function M.new(host)
         if id == "aimDetails" then
             if not c.armed then say(T("CombatNotAiming", "No action readied")); return true end
             local prefix = c.aim and c.aim.name and (c.aim.name .. ", ") or ""
-            say(c.armed.name .. ", " .. prefix .. previewText(host.preview(), true))
+            local t, chosen = severalTargets(), ""
+            if t then
+                chosen = ", " .. F("CombatTargetsChosen", "targets chosen: %s of %s", t.chosen, t.max)
+                if t.left then chosen = chosen .. ", " .. F("CombatPoolLeft", "hit points left: %s", t.left) end
+            end
+            say(c.armed.name .. ", " .. prefix .. previewText(host.preview(), true) .. chosen)
             return true
         end
+        if id == "castNow" then castNow(); return true end
         if c.armed then
             if id == "interactReview" then useOnAim(ctx); return true end
             if id == "interactCursor" then
@@ -917,11 +1101,40 @@ function M.new(host)
                 local function clicked(ok, reason)
                     say(ok and F("CombatUsingAtCursor", "%s at the cursor", name) or reason or T("CombatActionRefused", "The game refused the action"))
                 end
+                -- A creature or an object under the cursor is the target itself, as under a
+                -- sighted player's pointer: a click on its place alone was a click on the ground
+                -- (Fire Bolt at an oil barrel, 2026-12-15). An action aimed at a place (an area,
+                -- a jump) keeps the cursor's point.
+                -- It is used as I uses the scanner's target (useTarget): a bare click skipped
+                -- the game's refusal, the walk-first watch and the check on a choice the game
+                -- has not readied, and Main Hand Attack picked from the bar opened a chest as
+                -- "Main Hand Attack on Chest" (blindadventurer, review of #49, 2026-12-16).
+                -- Those read the game's preview on the target, so one not aimed at yet is
+                -- aimed at first and used once that preview has come (tick, c.pending.use).
+                local under = ctx.under
+                if aimable(under) and not c.aimsAtGround() and not (host.areaKind and host.areaKind(c.armed.spell)) then
+                    if c.aim and c.aim.id == under.id and not c.aim.point then useTarget(under); return true end
+                    c.review(under)
+                    if c.pending then c.pending.use = under end
+                    return true
+                end
+                -- A place the game refuses for the second step is not clicked and called used:
+                -- "Scroll of Revivify at the cursor" was said twice over "Target is blocked!"
+                -- and "Target can't be a creature." (2026-12-15).
+                -- A thrown item is held to the same, but for a refusal the game's click walks
+                -- past: out of a fight the character walks into range and throws.
+                if c.destination or c.thrown then
+                    local p = host.preview()
+                    if p and p.canExecute == false and not (c.thrown and walksFirst(p)) then say(refusalText(p)); return true end
+                end
                 local ok, reason = host.useAt(ctx.cursor, clicked)
                 if not ok then clicked(false, reason) end
                 return true
             end
             if id == "move" then
+                -- The game drops the readied slot a moment after its cancel command; until it
+                -- has, the slot is not read as readied anew (tick).
+                c.cancelled = { key = c.armed.key, at = host.time() }
                 clearAim(); host.cancel(); c.armed = nil; c.chosen = nil
                 say(T("CombatActionCancelled", "Action cancelled")); return true
             end
@@ -1208,6 +1421,8 @@ function M.new(host)
     end
 
     local CHOSEN_FOR = 60
+    -- How long the game may keep showing a cancelled action as readied.
+    local CANCEL_SETTLE = 1
     -- The walk's own jump (a11y-world, autoJump): the game's action readied from its bar, aimed
     -- at the point, and used there only when the game's preview for that point says it can be
     -- (the answer the player hears at the cursor); otherwise cancelled. done(true) once the
@@ -1258,7 +1473,8 @@ function M.new(host)
     function tickBody()
         local now = host.time()
         playCues(now)
-        if now - c.lastPoll >= POLL then
+        local polled = now - c.lastPoll >= POLL
+        if polled then
             c.lastPoll = now
             local s = host.state()
             if s then
@@ -1299,6 +1515,12 @@ function M.new(host)
             if s then readLog(s.inCombat, now) end
             if not c.fighting then flushHarm(now) end
             local armed = host.armed()
+            -- An action just cancelled still shows as readied for a moment: "Action cancelled"
+            -- was followed by "Aiming Healing Word" 17 ms later (heard 2026-12-15).
+            if c.cancelled then
+                if armed and armed.key == c.cancelled.key and now - c.cancelled.at < CANCEL_SETTLE then armed = nil
+                else c.cancelled = nil end
+            end
             -- What was chosen in the action bar counts as readied for a minute, until used once
             -- or cancelled, when the game shows nothing readied (live 2026-11-30: the main-hand
             -- attack chosen out of a fight was never seen as readied, and I did an ordinary
@@ -1318,13 +1540,17 @@ function M.new(host)
             if armed and not before and c.hoverUntil and now < c.hoverUntil then armed = nil end
             if armed and before and before.key == armed.key then
                 c.armed = armed
+                -- A choice from the bar is said before the game shows it readied, so without
+                -- its count ("Aiming Magic Missile", 2026-12-15); the count follows once the
+                -- game's own slot gives it.
+                if before.chosen and not armed.chosen and severalTargets() then say(aimingText(armed), false) end
             elseif armed then
                 c.armed = armed
                 c.plan = nil; c.areaSaid = nil
                 -- A readied action previews itself; the walk's hover is given back.
                 dropWalk()
                 -- The walk's own jump is said by the walk.
-                if not (c.auto and c.auto.spell == armed.spell) then say(F("CombatAiming", "Aiming %s", armed.name)) end
+                if not (c.auto and c.auto.spell == armed.spell) then say(aimingText(armed)) end
                 -- A creature already aimed at keeps the aim for the new action.
                 if c.aim then host.aim(c.aim.entity); c.pending = { id = c.aim.id, at = now } end
             elseif not armed and before then
@@ -1334,6 +1560,10 @@ function M.new(host)
         end
         followWalkFirst(now)
         followAuto(now)
+        -- The game's list of targets is read once a tick for both.
+        local targets = c.armed and not c.armed.chosen and host.targeting and host.targeting() or nil
+        followTargets(now, targets)
+        followStep(now, targets)
         local attackReady = c.attackPending and previewReady(c.attackPending, c.attackPending.entity, nil, now)
         if attackReady ~= nil then
             local pending = c.attackPending; c.attackPending = nil
@@ -1410,15 +1640,26 @@ function M.new(host)
         if c.pending and c.armed then
             local ready = aimReady(c.pending, c.aim and c.aim.entity, c.armed.spell, now)
             if ready ~= nil then
-                local readings = c.pending.readings
+                local readings, use = c.pending.readings, c.pending.use
                 c.pending = nil
                 -- With an area spell, the others it catches are the game's answer for this
                 -- creature: the preview waits for it (watchArea), else it is said at once.
                 local area = ready and host.areaKind and host.areaKind(c.armed.spell) and c.aim
-                if area and watchArea({ entity = c.aim.entity }) then c.area.preview = true; c.area.readings = readings
-                else say(ready and aimText(readings) or T("CombatNoPreview", "No preview for this target"), false) end
+                -- Enter on what the cursor stands on waited for this preview: the action is
+                -- used now, and what is said is the use or the game's refusal. A preview that
+                -- never came is no ground for a click: whatever the game shows then is another
+                -- target's. A choice the game has not readied says so itself (useTarget).
+                if use and c.aim and c.aim.id == use.id and (ready or c.armed.chosen) then useTarget(use)
+                elseif area and watchArea({ entity = c.aim.entity }) then c.area.preview = true; c.area.readings = readings
+                else
+                    say(ready and aimText(readings) or T("CombatNoPreview", "No preview for this target"), false)
+                    if ready then rememberAnswer(readings) end
+                end
             end
         end
+        -- An answer that changes has to hold for VERDICT_HOLD before it is said, so the slower
+        -- poll is often enough to read the game's preview for it.
+        if polled then followAnswer(now) end
         a = c.area
         if a and a.preview and (a.ready or now - a.at >= PREVIEW_GIVE_UP) then
             c.area = nil
