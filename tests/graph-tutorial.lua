@@ -123,7 +123,8 @@ snapshot = assert(Host.snapshot())
 check(snapshot.key == "TutorialPopup" and snapshot.title == "Jumping", "popup recognized")
 check(entry(snapshot, "text").stop == "text" and entry(snapshot, "button/journal").stop == "text",
     "the popup is one stop too: its text is the row above its buttons")
-check(snapshot.back and entry(snapshot, snapshot.back).label == "Close", "Escape maps to Close")
+check(snapshot.back and not entry(snapshot, snapshot.back) and entry(snapshot, "button/journal"),
+    "Escape maps to Close, which is no entry; Open in Journal stays")
 check(Host.perform(snapshot.context, snapshot.back, "activate") and activated[#activated] == close, "Close activates")
 
 -- Notifications are spoken when they appear, and again only after they went away.

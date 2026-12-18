@@ -146,6 +146,20 @@ overlays also release it. The legacy reader's queued navigation/speech and focus
 suppression are reset at the handover. `Mods.BG3Access.A11yBoot.graphStatus()`
 reports the attached screen, focused graph ID, and latest adapter error.
 
+A button that only closes its screen is not an entry on the keyboard (2026-12-18). Escape
+presses it, so a Close to walk past was a second way to one press, and often a Tab stop of
+its own (the map's whole actions stop). The adapter keeps the button's binding and names it
+in `snapshot.back`, which is all Escape needs; the action bar and the mod windows already
+closed that way. This holds for the options, the journal, the character panel, its item menu
+and available-equipment popup, the map, trade, the camp's Cancel, pickpocket, the dialogue
+history, the book, the save and load lists, the tutorial popup and the generic panels. A page
+that holds nothing but its Close keeps it. Where Escape is an answer and not a plain close, the
+entry stays: Cancel or No in a message box and the save name box, Back in character creation,
+Confirm on the skills overlay and the colour picker, Resume in the game menu. In the generic
+panels a Close is taken out only after the page's text is grouped, so the lines before it stay
+the page's description and do not head a control placed after it. The controller twins keep
+their Close as the prompt it is there, with its button.
+
 ### Tooltip pages
 
 `a11y-tooltips.lua` supplies game-independent pages, lines with attached references,
@@ -1218,7 +1232,7 @@ Stops, in Tab order:
 | tabs | The journal header's Map, Quests, Inspiration, Dialogue and Tutorials buttons (`CustomEvent ToggleJournal*`). Quests is selected; its Command is null, so it is not activatable. The other pages are not graph screens yet. |
 | quests | The quest tree. Each category (`QuestCategory.Description`) is a header and a zone; quests are its children and a quest with `SubQuestViews` is a header of its own. |
 | objectives | The right panel as drawn for the selected item: its title, the `ObjectivesLabel` caption (or "Quest Completed!"), each objective with Complete when `IsCompleted`, and each step. |
-| actions | Hide Completed (checkbox, Current filter only), Show on Map (only when the quest has map markers) and Close (`CloseWidget`), which Escape presses. |
+| actions | Hide Completed (checkbox, Current filter only), Show on Map (only when the quest has map markers). Close (`CloseWidget`) is no entry: Escape presses it. |
 
 The TreeView virtualizes with pixel scrolling, so the tree's order and expansion come
 from the view models (`CurrentPlayer.JournalItemContainers` → `QuestViews` →
@@ -1301,15 +1315,15 @@ ignored `build/native/ui-reference`.
 
 | Stop | Entries |
 | --- | --- |
-| tabs | Equipment, Spellbook, Alchemy and Illithid Powers (`CustomEvent Toggle*`), under the game's tooltip names. Only the inventory page is adapted; another page shows its tabs, a "not available yet" line and Close. |
+| tabs | Equipment, Spellbook, Alchemy and Illithid Powers (`CustomEvent Toggle*`), under the game's tooltip names. Only the inventory page is adapted; another page shows its tabs and a "not available yet" line, and Escape closes it. |
 | (no stop) | The rendered `Level N`, party gold (`CurrentPlayer.PartyGold`) and the weight bar's rendered `currentWeightText` / `maxWeightText` are said with the character's name as the panel opens and head the items stop. They were a stop, `summary`, until 2026-12-18. |
 | equipment | One entry per slot button (DataContext the slot VM: `SlotType`, `Item`, `IsEnabled`), named by `SelectedEquipmentSlotTextBlockStyle`, with the worn item or Empty. Enter presses the slot (`ShowAvailableEquipmentDelayedCommand`). |
 | items | The realized `InventoryHolder` rows (the `LSGrid` panel does not virtualize), so the game's filter and sort apply. Name, quantity, new, stolen. Enter runs `UseGameObject(item)`, the double click. |
-| actions | Lock Inventory (checkbox) and Close, which Escape presses. |
+| actions | Lock Inventory (checkbox). Close is no entry: Escape presses it. |
 
 While the available-equipment popup (`EquipmentInvHolder`) is shown it is the screen: its
-header, the `PopOutInventoryHolder` items (Enter presses the item's button, which equips it)
-and Close (`HideAvailableEquipmentCommand`). Space reads an item's native tooltip, found on
+header and the `PopOutInventoryHolder` items (Enter presses the item's button, which equips
+it); Escape presses its Close (`HideAvailableEquipmentCommand`), which is no entry. Space reads an item's native tooltip, found on
 demand (`findTooltip`), else its description, value and weight. Arrows only scroll a row into
 view. Party members switch with the game's own `[`, `]` and F1-F4, which the graph leaves alone.
 
@@ -1322,7 +1336,7 @@ the navigator performs the `secondary` action. On an item or a worn slot it call
 `targetElement`; when the game did not handle it, the adapter opens that element's
 `ContextMenu` (`PlacementTarget`, `IsOpen`). No OS mouse input is used. The open menu then
 becomes the screen: `MenuItem` entries read from their Header view model (`Header`, `IsTitle`,
-`IsEnabled`), Enter raises a click on the entry (`ClickControl`), and Close or Escape sets
+`IsEnabled`), Enter raises a click on the entry (`ClickControl`), and Escape sets
 `IsOpen` false. A requested menu that does not open within a second is forgotten.
 
 `tests/graph-inventory.lua` covers the adapter, Backspace and both menu paths against

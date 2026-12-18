@@ -327,9 +327,12 @@ function M.new(host)
                             -- A prompt is pressed on the pad, never by the graph: name the button.
                             row.value = host.promptValue(button.object, HOLD[button.name])
                         end
-                        add(row, { control = button.object })
-                        if read(button.object, "CommandParameter") == "CloseWidget"
-                            or (controller and button.name == "BackBtn") then snapshot.back = key end
+                        local closes = read(button.object, "CommandParameter") == "CloseWidget"
+                        -- Close on the keyboard: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+                        -- On the pad it is a prompt, with its button.
+                        if closes and not controller then bindings[key] = { control = button.object }
+                        else add(row, { control = button.object }) end
+                        if closes or (controller and button.name == "BackBtn") then snapshot.back = key end
                     end
                 end
             end

@@ -1138,7 +1138,8 @@ local function inspectUncached(widget)
                     if gameMenu and (id:match("^inviteButton/") or id == "CrossplayManagementBtn") then stop = "multiplayer" end
                     local enabled = read(object, "IsEnabled") ~= false
                     buttons[#buttons + 1] = { key = key, label = title, stop = stop,
-                        enabled = enabled, selected = TABS[id] and not enabled or nil, role = "Button" }
+                        enabled = enabled, selected = TABS[id] and not enabled or nil, role = "Button",
+                        closes = settings and not follow and parameter == "CloseWidget" }
                     bindings[key] = { control = object, noTooltip = gameMenu and enabled
                         and (id == "SaveGameButton" or id == "LoadGameButton") }
                     if gameMenu and id == "ResumeButton" then hasPrimary = true; snapshot.initialKey = key end
@@ -1239,7 +1240,10 @@ local function inspectUncached(widget)
             -- This is the authored tooltip of the visible warning icon.
             button.value = text("h61df9aeag7c90g43cbgaac8g1c3d458ebcee")
         end
-        if button.stop ~= "tabs" and button.stop ~= "account" and button.stop ~= "multiplayer" then
+        -- The settings' Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+        -- A page holding nothing else keeps it, and a pad page keeps it as its prompt.
+        local unlisted = button.closes and #snapshot.entries > 0
+        if button.stop ~= "tabs" and button.stop ~= "account" and button.stop ~= "multiplayer" and not unlisted then
             add(button)
             if not settings and not snapshot.initialKey and button.enabled then snapshot.initialKey = button.key end
         end

@@ -277,10 +277,15 @@ function M.new(ui)
                 local key = "button/" .. (button.name or (button.progress and ("progress" .. progress))
                     or tostring(#snapshot.entries))
                 if bindings[key] then key = key .. "/" .. #snapshot.entries end
-                add({ key = key, label = label, stop = "text", role = "Button", activate = true,
-                    speechPosition = false, enabled = read(object, "IsEnabled") ~= false }, { control = object })
-                if modal and button.name == "TutorialFinishButton" and read(object, "IsEnabled") ~= false then forward = key end
-                if not modal and read(object, "CommandParameter") == "CloseWidget" then snapshot.back = key end
+                -- The popup's Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+                -- The modal tutorial keeps its buttons; Escape there is the game's own.
+                if not modal and read(object, "CommandParameter") == "CloseWidget" then
+                    snapshot.back, bindings[key] = key, { control = object, enabled = read(object, "IsEnabled") ~= false }
+                else
+                    add({ key = key, label = label, stop = "text", role = "Button", activate = true,
+                        speechPosition = false, enabled = read(object, "IsEnabled") ~= false }, { control = object })
+                    if modal and button.name == "TutorialFinishButton" and read(object, "IsEnabled") ~= false then forward = key end
+                end
             end
         end
         -- Spoken whole when the window opens or turns a page; browsing stays on the

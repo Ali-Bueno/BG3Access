@@ -179,6 +179,14 @@ function M.new(ui)
         for k, v in pairs(extra or {}) do row[k] = v end
         return add(row, { control = object, tooltipControl = object })
     end
+    -- A page's Close on the keyboard is Escape and no entry: a Close to walk past is a second way
+    -- to one press. Its binding stays, for Escape to press. A page holding nothing else keeps it.
+    local function unlist(snapshot, key)
+        if #snapshot.entries < 2 then return end
+        for i, row in ipairs(snapshot.entries) do
+            if row.key == key then table.remove(snapshot.entries, i) return end
+        end
+    end
     -- The controller twin of a page (M.CONTROLLER): the game drives it and the graph follows.
     local function twin(root) return ui.twinClaim(M.CONTROLLER, root) ~= nil end
     -- A twin's prompt is pressed on the pad, never by the graph: its caption and the button.
@@ -411,6 +419,7 @@ function M.new(ui)
             end
         end
         snapshot.back = found.TradeCloseBtn and "button/TradeCloseBtn" or nil
+        if snapshot.back and not follow then unlist(snapshot, snapshot.back) end
         snapshot.initialKey = "trader/" .. "empty"
         for _, row in ipairs(snapshot.entries) do
             if row.stop == "trader" then snapshot.initialKey = row.key break end
@@ -523,6 +532,7 @@ function M.new(ui)
         add({ key = "cancel", label = ui.translate("CampCancel", "Cancel"), stop = "actions", activate = true },
             { run = run(model, "CancelCampCommand") })
         snapshot.back = "cancel"
+        unlist(snapshot, snapshot.back)
         snapshot.initialKey = found.AutoSelectBtn and "button/AutoSelectBtn" or nil
         return finish(tostring(model))
     end
@@ -646,6 +656,7 @@ function M.new(ui)
             end, 12000, 64)
         elseif control(add, found.CloseButton, "button/CloseButton", "actions", "h6fefa28bg2149g4cacga071gd95b236b2d0b") then
             snapshot.back = "button/CloseButton"
+            unlist(snapshot, snapshot.back)
         end
         if not follow then return finish(tostring(model) .. tostring(refused)) end
         if #snapshot.entries == 0 then return nil, "map opening" end
@@ -1012,6 +1023,8 @@ function M.new(ui)
                 rows = ui.translate("Choices", "Choices"), actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
             local follow = twin(root)
             local lastText, closeKey, n, chosenKey, sliderKey = nil, nil, 0, nil, nil
+            -- A button that only closes the page, where spec.back names an answer (Cancel).
+            local closeOnly = false
             -- A row that is a tooltip (spec.documents) is a deep card. Its text is under the
             -- card's tooltipContent presenter (DefaultTheme_c.Styles.xaml), deeper than the
             -- reader looks from the row, so the card is read from there, line by line as the
@@ -1174,7 +1187,9 @@ function M.new(ui)
                             row.value = read(o, "IsChecked") == true; row.role = "TickBox"
                         end
                         row = add(row, { control = o, tooltipControl = o, passive = follow or nil })
-                        if id and (id:find("Close", 1, true) or id == spec.back) then closeKey = row.key end
+                        if id and (id:find("Close", 1, true) or id == spec.back) then
+                            closeKey, closeOnly = row.key, id ~= spec.back
+                        end
                     end
                     return true
                 end
@@ -1223,6 +1238,8 @@ function M.new(ui)
                 elseif row.key == closeKey then nextStop = nil
                 else nextStop = row.stop end
             end
+            -- Unlisted only now: the lines before it are kept in the description by the row.
+            if closeOnly and not follow then unlist(snapshot, closeKey); entries = snapshot.entries end
             local region = {}
             for _, row in ipairs(entries) do
                 if row.role == "Text" and row.stop ~= "content" then region[row.stop] = row.key end

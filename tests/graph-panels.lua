@@ -164,7 +164,7 @@ check(Host.perform(s.context, "party/1/bag", "activate") and last().name == "Use
 check(entry(s, "button/TradeBarterToggleBtn").label == "Switch to barter", "the mode toggle says what it does")
 check(not entry(s, "button/BarterBtn") and entry(s, "button/WaresButton").label == "Sell wares",
     "hidden barter buttons are left out, Sell wares is offered")
-check(s.back == "button/TradeCloseBtn" and entry(s, "button/TradeCloseBtn").label == "Close", "Escape closes through the game's button")
+check(s.back == "button/TradeCloseBtn" and not entry(s, "button/TradeCloseBtn"), "Escape closes through the game's button, which is no entry")
 tradeModel.props.Mode = "Barter"
 tradeModel.props.CharacterOffer = slots({ potions }); tradeModel.props.CharacterOfferGold = 10
 finishBarter.props.Visibility = "Visible"
@@ -205,8 +205,9 @@ check(appleTip and #appleTip.lines > 0, "Space on a supply reads the game's own 
 check(Host.perform(s.context, "supply/ap", "activate") and appleItem.props.IsSelected, "Enter adds a supply through the list's own selection")
 check(Host.perform(s.context, "button/StartRestBtn", "activate") and clicks[#clicks] == "StartRestBtn", "rest starts by the game's button")
 check(entry(s, "button/StartRestBtn").label == "Partial rest", "the button says whether the rest is partial")
-check(s.back == "cancel" and Host.perform(s.context, "cancel", "activate") and last().name == "CancelCampCommand",
-    "Escape cancels the camp through its own command")
+check(s.back == "cancel" and not entry(s, "cancel") and Host.perform(s.context, "cancel", "activate")
+    and last().name == "CancelCampCommand", "Escape cancels the camp through its own command, which is no entry")
+check(s.shortTitle == "Long rest", "a supply chosen says the rest's name again, not the count: " .. tostring(s.shortTitle))
 canvas.children = {}
 
 -- Map and fast travel (JournalMap.xaml) ----------------------------------------------------
@@ -243,7 +244,7 @@ check(s.titleScope == "InCombat" and s.shortTitle == "Map", "another reason is s
 mapModel.props.CurrentPlayer.props.TravelError = "PartyNotTogether"
 s = assert(Host.snapshot())
 check(s.context ~= openContext and s.titleScope == "PartyNotTogether", "a changed reason changes the screen, so it is said")
-check(s.back == "button/CloseButton", "Escape closes the map")
+check(s.back == "button/CloseButton" and not entry(s, "button/CloseButton"), "Escape closes the map, and Close is no entry")
 local mapController = node("ls.UIWidget", { Name = "JournalMap_c", ContextName = "JournalMap" }, {})
 canvas.children = { hotbar, mapController }
 local none, reason = Host.snapshot()
@@ -296,12 +297,19 @@ local learn = node("ls.UIWidget", { Name = "LearnSpells", ContextName = "LearnSp
     node("ListBox", { Name = "ScrollList" }, { scroll }), button("TranscribeButton", "Learn"), button("CloseButton", nil) })
 canvas.children = { hotbar, learn }
 s = assert(Host.snapshot())
-check(entry(s, "row/1").label == "Magic Missile, 1, 50" and s.back == "button/CloseButton", "a scroll row says its name, level and cost")
+check(entry(s, "row/1").label == "Magic Missile, 1, 50" and s.back == "button/CloseButton" and not entry(s, "button/CloseButton"),
+    "a scroll row says its name, level and cost; Close is Escape, not an entry")
 check(Host.perform(s.context, "row/1", "activate") and scroll.props.IsSelected, "Enter selects a scroll as a click does")
 s = assert(Host.snapshot())
 local scrollTip = Host.tooltip(s.context, "row/1")
 check(scrollTip and #scrollTip.lines > 0, "Space finds the tooltip on an element inside the row (2026-11-30: \"No tooltip\")")
 check(Host.perform(s.context, "button/TranscribeButton", "activate") and clicks[#clicks] == "TranscribeButton", "Learn runs its button")
+-- Lines before a Close that is no entry stay the page's description, even with a control after
+-- it: they do not become that control's heading (the 2026-12-04 Examine regression).
+learn.children = { textBlock("Scrolls teach spells for gold."), button("CloseButton", nil), button("TranscribeButton", "Learn") }
+s = assert(Host.snapshot())
+check(not entry(s, "button/CloseButton") and entry(s, "text/1") and entry(s, "text/1").stop == "content",
+    "the line before Close stays in the description: " .. tostring(entry(s, "text/1") and entry(s, "text/1").stop))
 canvas.children = {}
 
 -- The in-game mod manager: the installed list with its page tabs lent by Home.

@@ -273,10 +273,9 @@ function M.new(ui)
             add({ key = "button/StealBtn", label = ui.label(buttons.StealBtn) or ui.translate("h921e0841g7727g48b4g980eg3d45267ee8e0", "Steal"), stop = "actions",
                 activate = true, enabled = read(buttons.StealBtn, "IsEnabled") ~= false }, { control = buttons.StealBtn })
         end
+        -- Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
         if buttons.CloseBtn then
-            add({ key = "button/CloseBtn", label = ui.label(buttons.CloseBtn) or ui.translate("h6fefa28bg2149g4cacga071gd95b236b2d0b", "Close"), stop = "actions",
-                activate = true }, { control = buttons.CloseBtn })
-            snapshot.back = "button/CloseBtn"
+            snapshot.back, bindings["button/CloseBtn"] = "button/CloseBtn", { control = buttons.CloseBtn }
         end
         snapshot.initialKey = snapshot.initialKey or "empty"
         snapshot.context = table.concat(signature)

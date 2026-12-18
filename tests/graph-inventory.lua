@@ -285,7 +285,7 @@ check(entry(snapshot, "item/potion").label == "Potion of Healing, quantity 3" an
 check(entry(snapshot, "item/dagger").reason == "stolen" and not entry(snapshot, "item/2"), "empty cells are skipped")
 check(entry(snapshot, "button/lock").role == "TickBox" and entry(snapshot, "button/lock").value == false,
     "the inventory lock is a checkbox")
-check(snapshot.back == "button/close" and entry(snapshot, "button/close").label == tr(CLOSE), "Escape presses Close")
+check(snapshot.back == "button/close" and not entry(snapshot, "button/close"), "Escape presses Close, which is no entry")
 check(snapshot.initialKey == "item/potion", "focus starts on the first item")
 
 -- The controller panel is not this screen.
@@ -322,7 +322,7 @@ check(last():find("Dagger", 1, true) and last():find("Drink (Tav)", 1, true), "t
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "InventoryMenu" and entry(snapshot, "menu/2").role == "Text"
     and entry(snapshot, "menu/4").enabled == false and snapshot.back == "menu/close",
-    "the menu lists its titles, entries and their availability, and Close")
+    "the menu lists its titles, entries and their availability; Escape closes it")
 check(not owns("BACKSPACE"), "Backspace is not owned inside the menu")
 key(nav, "DOWN"); key(nav, "DOWN")
 check(last():find("Send to: Camp", 1, true), "an indented entry carries its title")
@@ -374,7 +374,8 @@ check(equipmentFocus == "slot/Helmet", "the equipment stop starts on the first s
 check(Host.perform(snapshot.context, "slot/Helmet", "activate"), "Enter on a slot presses it")
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "InventoryAvailable" and snapshot.title == "Melee Main Hand"
-    and entry(snapshot, "available/cap").label == "Leather Cap" and snapshot.back == "available/close",
+    and entry(snapshot, "available/cap").label == "Leather Cap" and snapshot.back == "available/close"
+    and not entry(snapshot, "available/close"),
     "the available equipment is listed under the popup's header; Escape closes it")
 check(Host.perform(snapshot.context, "available/cap", "activate") and activated[#activated].Type == "ls.LSButton",
     "Enter on an available item presses its button")

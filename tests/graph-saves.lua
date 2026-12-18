@@ -136,7 +136,7 @@ check(entry(snapshot, quickKey).region == entry(snapshot, tavKey).region, "a cha
 check(not entry(snapshot, "button/CloseButton") and not entry(snapshot, "button/ExpanderButton"),
     "the duplicate X and the arrow toggles are not separate entries")
 check(not entry(snapshot, "button/DeleteBtn"), "Delete is hidden until a save is selected")
-check(snapshot.back == "button/CloseBtn", "Escape presses Cancel")
+check(snapshot.back == "button/CloseBtn" and not entry(snapshot, "button/CloseBtn"), "Escape presses Cancel, which is no entry")
 check(snapshot.initialKey == tavKey, "without a selection focus starts on the first character")
 local page = Host.tooltip(snapshot.context, quickKey)
 local lines = {}

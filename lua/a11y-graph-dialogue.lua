@@ -175,6 +175,17 @@ function M.new(ui)
             return add(key, label or clean(ui.label(object)), stop or "actions", binding,
                 inputEnabled and read(object, "IsEnabled") ~= false)
         end
+        -- The page's Close. On the pad it is a prompt, named with its button. On the keyboard
+        -- Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+        local function close(object)
+            if controller then
+                local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
+                if row then row.value = ui.promptValue(object) end
+            elseif not bindings.close then
+                bindings.close = { control = object, enabled = inputEnabled and read(object, "IsEnabled") ~= false }
+            end
+            snapshot.back = "close"
+        end
         if history then
             -- The history's ItemsControl formats BodyText; skip its developer
             -- filename, heading, and button captions. Keep repeated lines.
@@ -198,9 +209,7 @@ function M.new(ui)
             if controller and index > 0 then snapshot.focusKey, snapshot.padBrowse = "history/" .. index, "history" end
             for _, object in ipairs(buttons) do
                 if read(object, "CommandParameter") == "CloseDialogueHistory" then
-                    local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
-                    if row and controller then row.value = ui.promptValue(object) end
-                    snapshot.back = "close"
+                    close(object)
                     break
                 end
             end
@@ -219,9 +228,7 @@ function M.new(ui)
             for _, object in ipairs(buttons) do
                 local name = read(object, "Name")
                 if read(object, "CommandParameter") == "CloseWidget" then
-                    local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
-                    if row and controller then row.value = ui.promptValue(object) end
-                    snapshot.back = "close"
+                    close(object)
                 elseif name == "PickupBtn" then
                     local row = button("action/pickup", object)
                     if row and controller then row.value = ui.promptValue(object) end

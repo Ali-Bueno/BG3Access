@@ -192,7 +192,7 @@ history.children = { text("DeveloperFile", "DialogFileName"),
     node("TextBlock", { Text = "Lae'zel: Previous line.", DataContext = historyLine }), close }
 canvas.children = { widget, history }; tick(nav)
 snapshot = assert(Host.snapshot())
-check(snapshot.key == "DialogueHistory" and #snapshot.entries == 3, "history takes priority and preserves repeated visible lines")
+check(snapshot.key == "DialogueHistory" and #snapshot.entries == 2, "history takes priority and preserves repeated visible lines; Close is Escape, not an entry")
 check(snapshot.back == "close" and contains(spoken[#spoken].text, "Previous line"), "history announces its first entry")
 key(nav, "ESCAPE"); tick(nav); tick(nav); tick(nav); tick(nav)
 check(nav.status().screen == "Dialogue" and #spoken == beforeHistory + 1, "closing history restores dialogue without repeating subtitle: screen=" .. tostring(nav.status().screen) .. " delta=" .. (#spoken - beforeHistory) .. " errors=" .. table.concat(errors, "; "))
