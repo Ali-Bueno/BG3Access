@@ -7,7 +7,7 @@ below); design docs for players and developers in `docs/`. Replace stale lines.
 ## Game and install
 
 - Game: Baldur's Gate 3 (Larian). Build played and proven: 27290467 (bg3.exe 6aff07e4), 2026-12-14 (notes/installer-releases.md, v0.12.0); a tester's v4.76.31.656 was older than the proven 4.78.54.485 (same file, 2026-12-14).
-- The mod: Lua on our build of the BG3 Script Extender (submodule external/bg3se, branch bg3access-test2 on glos-access/bg3se), speech through Prism. Repos: upstream glos-access/BG3Access is the main one since 2026-12-18 (player's decision with Alex: releases are built there by Actions, README links and the installer point there); origin blindadventurer/BG3Access is a copy kept in step, where the open outside PRs #47-#51 still live. Push to both; push or post only on the player's word.
+- The mod: Lua on our build of the BG3 Script Extender (submodule external/bg3se, branch bg3access-test2 on glos-access/bg3se), speech through Prism. Repos: upstream glos-access/BG3Access is the main one since 2026-12-18 (player's decision with Alex: releases are built there by Actions, README links and the installer point there); all work goes there only (player, 2026-12-18: one shared repo with Alex). origin blindadventurer/BG3Access is no longer pushed to, except the first release from glos-access copied there for installers 1.7; the open outside PRs #47-#51 and issues #13, #38, #45, #50 still live there until they are finished or moved. Push or post only on the player's word.
 
 - The mod is installed and loads from the player's usual shortcut (pak route: Mods\BG3Access.pak
   on in modsettings.lsx, no GustavX graft; loose Lua in `Script Extender\A11y`). Hot reload: `just push`; full rebuild and install with the game
