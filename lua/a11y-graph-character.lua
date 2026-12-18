@@ -18,6 +18,18 @@ local LISTS = {
     -- classPanelTemplate's multiclass list.
     featsList = { "SelectableFeats" }, multiclassList = { "SelectableMultiClasses" },
 }
+-- The game record behind each list's choices (Ext.StaticData, by the choice's Guid). A
+-- background's passives are the skills it gives, which its panel draws under the description.
+-- An origin's row has a tooltip only while it cannot be picked, and then it holds the reason
+-- alone (OriginPortraitTemplate in CCLib_k: DisableReason, set to nothing while IsSelectable).
+-- A list with no record here keeps the host's own reading of the model's Description.
+local RECORDS = {
+    customOrigins = { "Origin" }, presetOrigins = { "Origin" },
+    raceListBox = { "Race" }, subraceListBox = { "Race" },
+    classList = { "ClassDescription" }, SubclassesList = { "ClassDescription" },
+    SelectableSubClassesListBox = { "ClassDescription" }, multiclassList = { "ClassDescription" },
+    deityListBox = { "God" }, backgroundListBox = { "Background", true },
+}
 local PANELS = { originPanel = true, racePanel = true, subracePanel = true,
     backgroundPanel = true, classPanel = true, subclassPanel = true, deityPanel = true,
     abilityPanel = true, gameplayPanel = true, gameplaySubPanel = true, Summary = true, DetailsSection = true,
@@ -880,6 +892,25 @@ function M.new(host)
                 return true
             end, 3000, 40)
         end
+        -- What a choice is, from its own record: the page beside the list describes only the
+        -- chosen one, and the icons carry no tooltip (CCLib_k CustomIconTemplate), so a background,
+        -- race or class could not be read before it was chosen. Read when Space asks for it.
+        local function ownDescription(dc, id)
+            local spec = RECORDS[id]
+            if not spec or not host.record then return nil end
+            local found = host.record(read(dc, "Guid"), spec[1])
+            local lines = {}
+            -- The model's own text first, unless it still holds the game's [1] arguments, which
+            -- only the game's formatter fills (the host's fallback drops those too).
+            local own = display(read(dc, "Description"))
+            if own and own:find("%[%d+%]") then own = nil end
+            lines[1] = own or (found and host.handleText(found.Description))
+            for name in (spec and spec[2] and found and found.Passives or ""):gmatch("[^;%s]+") do
+                local stat = host.stat(name)
+                lines[#lines + 1] = stat and stat.Description and host.handleText(stat.Description) or nil
+            end
+            return #lines > 0 and table.concat(lines, "\n") or nil
+        end
         local function scanChoices(list, id)
             local spec, realized = LISTS[id], {}
             walk(list, function(object)
@@ -918,7 +949,13 @@ function M.new(host)
                         enabled = enabled, reason = not enabled and reason or nil, activate = true, ready = control ~= nil },
                         { control = control, container = control, list = list, model = dc,
                             selection = true, hover = hover, tooltipControl = hover or control,
-                            tooltipLabel = tooltipLabel, description = not enabled and reason or nil }, choices)
+                            tooltipLabel = tooltipLabel,
+                            description = function()
+                                -- A choice that cannot be picked: the game's reason, then what it is.
+                                local own = ownDescription(dc, id)
+                                if not enabled and reason then return own and (reason .. "\n" .. own) or reason end
+                                return own
+                            end }, choices)
                     if selected then selectedChoice = key end
                 end
             end

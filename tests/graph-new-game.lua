@@ -381,6 +381,55 @@ end
 ok, reason = Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus")
 check(not ok and reason == "pending", "unrealized character choice uses bounded native realization")
 check(Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus"), "realized choice is re-resolved on next operation")
+-- Space on a choice reads that choice's own record, chosen or not: the page beside the list
+-- describes only the chosen one. A background's passive is the sentence naming its skills.
+do
+    local acolyte = node("ls.VMSelectable", { Id = "acolyte", Name = "Acolyte", Guid = "bg-acolyte" })
+    -- The model's own text still holds the formatter's argument: the record's is read instead.
+    local soldier = node("ls.VMSelectable", { Id = "soldier", Name = "Soldier", Guid = "bg-soldier", Description = "You fought in [1]." })
+    -- Cannot be picked: the game's reason first, then what it is.
+    local noble = node("ls.VMSelectable", { Id = "noble", Name = "Noble", Guid = "bg-noble", Enabled = false,
+        DisableReason = "Not with this origin." })
+    -- No record for its Guid: the model's own text.
+    local sage = node("ls.VMSelectable", { Id = "sage", Name = "Sage", Guid = "bg-missing", Description = "You studied." })
+    ccModel.props.SelectableBackgrounds = { acolyte, soldier, noble, sage }
+    racePanel.children[#racePanel.children + 1] = node("ListBox", { Name = "backgroundListBox" }, {
+        ccChoice(acolyte, false), ccChoice(soldier, false), ccChoice(noble, false), ccChoice(sage, false) })
+    local words = { h11111111g1111g1111g1111g111111111111 = "You served in a temple.",
+        h33333333g3333g3333g3333g333333333333 = "You served in an army.",
+        h22222222g2222g2222g2222g222222222222 = "You have Proficiency in Insight and Religion." }
+    local translate = Ext.Loca.GetTranslatedString
+    function Ext.Loca.GetTranslatedString(handle) return words[handle] or handle end
+    Ext.StaticData = { Get = function(guid, kind)
+        if guid == "bg-acolyte" and kind == "Background" then
+            return { Description = { Handle = { Handle = "h11111111g1111g1111g1111g111111111111" } }, Passives = "Background_Acolyte" }
+        end
+        if (guid == "bg-soldier" or guid == "bg-noble") and kind == "Background" then
+            return { Description = { Handle = { Handle = "h33333333g3333g3333g3333g333333333333" } } }
+        end
+        if guid == "bg-missing" then error("no such resource") end
+    end }
+    Ext.Stats = { Get = function(name)
+        return name == "Background_Acolyte" and { Description = "h22222222g2222g2222g2222g222222222222;2" } or nil
+    end }
+    local s = assert(Host.snapshot())
+    local page = Host.tooltip(s.context, "choice/backgroundListBox/acolyte")
+    check(page and page.lines[1].text == "You served in a temple."
+        and page.lines[2].text == "You have Proficiency in Insight and Religion.",
+        "Space on an unchosen background reads its own description and the skills it gives")
+    check(Host.tooltip(s.context, "choice/raceListBox/elf") == nil, "a choice with no record of its own gets no page made up for it")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/soldier")
+    check(page and page.lines[1].text == "You served in an army.",
+        "text still holding the game's [1] is passed over for the record's: " .. tostring(page and page.lines[1].text))
+    page = Host.tooltip(s.context, "choice/backgroundListBox/noble")
+    check(page and page.lines[1].text == "Not with this origin." and page.lines[2] and page.lines[2].text == "You served in an army.",
+        "a choice that cannot be picked says why, then what it is")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/sage")
+    check(page and page.lines[1].text == "You studied.", "a record not found leaves the model's own text")
+    Ext.Loca.GetTranslatedString, Ext.StaticData, Ext.Stats = translate, nil, nil
+    racePanel.children[#racePanel.children] = nil
+    ccModel.props.SelectableBackgrounds = nil
+end
 canvas.children = { cc, message }; message.children[#message.children] = nil
 check(Host.snapshot().key:find("MessageBox", 1, true) == 1, "character creation confirmation takes priority over parent")
 canvas.children = { cc }

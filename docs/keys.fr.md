@@ -116,7 +116,9 @@ respécialisation et le grimoire utilisent les mêmes touches.
   bonus (+2, +1) vers la caractéristique précédente ou suivante ; changer une option
   d'apparence. Entrée sur un bonus attribué le retire.
 - Entrée : choisir.
-- Espace : infobulle du choix en cours.
+- Espace : infobulle du choix en cours. Sur une race, une classe, un historique, une divinité
+  ou une origine, lit la description de ce choix-là, choisi ou non ; un historique nomme aussi
+  les compétences qu'il donne.
 - Dans le champ du nom : tapez le nom, puis Tab pour quitter le champ.
 
 Le mod indique ce qui n'est pas encore choisi quand une page ne peut pas encore être confirmée.
