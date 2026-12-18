@@ -847,11 +847,22 @@ local scoreName = node("Control", { Name = "AbilityName", ToolTip = "Strength de
 local abilityRow = node("Grid", { Name = "AbilityRoot",
     TemplatedParent = node("ContentPresenter", { DataContext = score }) }, {
     scoreName, reduce, scoreText, increase })
-local bonusModel = node("ls.VMAbility", { Ability = "Strength", Improvement = 0 })
-local bonusButton = button("button", nil, function() bonusModel.props.Improvement = 2 end, { DataContext = bonusModel })
+-- A bonus column: one button per ability; pressing one moves the bonus there, pressing the one
+-- that holds it takes it off (DeselectAbilityBonus). The first, Strength, is switched off here.
+local bonusModels, bonusButtons = {}, {}
+for i, ability in ipairs({ "Strength", "Dexterity", "Constitution" }) do
+    local model = node("ls.VMAbility", { Ability = ability, Improvement = 0 })
+    bonusModels[i] = model
+    bonusButtons[i] = button("button", nil, function()
+        local held = model.props.Improvement > 0
+        for _, other in ipairs(bonusModels) do other.props.Improvement = 0 end
+        if not held then model.props.Improvement = 2 end
+    end, { DataContext = model, IsEnabled = i ~= 1 })
+end
 local bonusColumn = node("StackPanel", { Name = "BonusColumn" }, {
-    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButton })
-local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, { bonusColumn })
+    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButtons[1], bonusButtons[2], bonusButtons[3] })
+local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, {
+    node("TextBlock", { Name = "AbilityBonusSectionTitle", Text = "Assign Bonus" }), bonusColumn })
 local recommended = button("Recommend", "Recommended", function() scoreText.props.Text = "10" end)
 local reset = button("Reset", "Reset", function() scoreText.props.Text = "8" end)
 local editSkills = node("ls.LSToggleButton", { Name = "editSkillsButton" }, { node("TextBlock", { Text = "Edit skills" }) })
@@ -861,8 +872,9 @@ abilityPanel.children = { abilityRow, bonusPanel, points,
 gameplay.children = { abilityTab, abilityPanel }
 cc.children = { gameplay }; canvas.children = { cc }
 snapshot = assert(Host.snapshot())
-check(entry(snapshot, "ability/Strength").value == "8" and entry(snapshot, "ability/Strength").adjust,
-    "ability row exposes its displayed score for horizontal adjustment")
+check(entry(snapshot, "ability/Strength").value == "8, ability points available, 27" and entry(snapshot, "ability/Strength").adjust,
+    "ability row exposes its displayed score for horizontal adjustment, with the points left: "
+    .. tostring(entry(snapshot, "ability/Strength").value))
 beforeClicks = clicks
 check(Host.perform(snapshot.context, "ability/Strength", "focus") and clicks == beforeClicks,
     "focusing ability score never spends points")
@@ -870,12 +882,39 @@ check(not Host.perform(snapshot.context, "ability/Strength", "adjust", -1) and c
     "point-buy lower bound is enforced by the game button")
 check(Host.perform(snapshot.context, "ability/Strength", "adjust", 1), "point buy uses real increase button")
 snapshot = Host.snapshot()
-check(entry(snapshot, "ability/Strength").value == "9" and entry(snapshot, "ability/points").value == "26",
-    "score and remaining budget are read back after native action")
+check(entry(snapshot, "ability/Strength").value == "9, ability points available, 26" and not entry(snapshot, "ability/points"),
+    "score and remaining budget are read back together after native action, with no row of the points alone")
 check(Host.tooltip(snapshot.context, "ability/Strength").lines[1].text == "Strength description.",
     "score tooltip opens its real label owner")
-check(Host.perform(snapshot.context, "bonus/+2/Strength", "activate")
-    and entry(Host.snapshot(), "bonus/+2/Strength").selected, "bonus uses game MultiBinding click and reports selected mark")
+local bonusRow = "bonus/1/+2"
+check(entry(snapshot, bonusRow) and entry(snapshot, bonusRow).adjust and entry(snapshot, bonusRow).value == "empty"
+    and entry(snapshot, bonusRow).label == "Assign Bonus +2" and not entry(snapshot, bonusRow).activate,
+    "a bonus is one row named by the section and the bonus, with the ability that holds it as its value")
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Right on an empty bonus reaches the first ability the game allows, though the first of all is switched off")
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", -1) and bonusModels[2].props.Improvement == 2,
+    "Left passes over a switched-off ability, and with none before it the bonus stays")
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Constitution",
+    "Right moves the bonus on to the next ability")
+snapshot = Host.snapshot()
+check(Host.perform(snapshot.context, bonusRow, "adjust", -1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Left moves it back")
+snapshot = Host.snapshot()
+check(entry(snapshot, bonusRow).activate and Host.perform(snapshot.context, bonusRow, "activate")
+    and entry(Host.snapshot(), bonusRow).value == "empty", "Enter on a held bonus takes it off with the game's own button")
+-- Only the ability holding the bonus is on: Left and Right have nowhere to go, Enter still frees it.
+bonusModels[2].props.Improvement = 2; bonusButtons[3].props.IsEnabled = false
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", 1) and not Host.perform(snapshot.context, bonusRow, "adjust", -1)
+    and Host.perform(snapshot.context, bonusRow, "activate") and bonusModels[2].props.Improvement == 0,
+    "a bonus that cannot move can still be taken off")
+bonusButtons[3].props.IsEnabled = true
+snapshot = Host.snapshot()
+check(entry(snapshot, "ability/Recommend").stop == "choices" and entry(snapshot, "ability/Recommend").label == "Assign points, Recommended"
+    and entry(snapshot, "ability/editSkillsButton").stop == "choices",
+    "the buttons that act on the abilities and skills stand after them, named for what they act on: "
+    .. tostring(entry(snapshot, "ability/Recommend").label))
 check(Host.perform(snapshot.context, "ability/Recommend", "activate") and scoreText.props.Text == "10",
     "recommended scores invoke the game action")
 check(Host.perform(snapshot.context, "ability/Reset", "activate") and scoreText.props.Text == "8", "reset invokes the game action")

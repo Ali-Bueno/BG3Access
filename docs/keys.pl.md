@@ -102,7 +102,8 @@ klawiszy.
 
 - Tab i Shift+Tab: przejście między strefami strony.
 - Strzałki: ruch w obrębie strefy.
-- Strzałki w lewo i w prawo: podniesienie lub obniżenie cechy; zmiana opcji wyglądu.
+- Strzałki w lewo i w prawo: podniesienie lub obniżenie cechy; przeniesienie premii (+2, +1)
+  na poprzednią lub następną cechę; zmiana opcji wyglądu. Enter na przypisanej premii ją zdejmuje.
 - Enter: wybór.
 - Spacja: podpowiedź bieżącego wyboru.
 - W polu imienia: wpisz imię, a potem wyjdź z pola Tabem.

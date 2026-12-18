@@ -705,6 +705,25 @@ readable entry. Bonus columns use their authored Select/DeselectAbilityBonus
 buttons and boxed MultiBinding parameters. Reset and Recommended retain their
 native commands and enabled state. Description rows omit position counts.
 
+That first shape was played on 2026-12-18 and heard as a long list with no order: six
+abilities, the points as a row among them, then a row for every ability under every bonus,
+twelve that sound alike, and in the Actions stop three buttons whose words alone are "Clear",
+"Use recommended" and "Change". The pad's page, built later, was the better one, and the
+keyboard's now follows it. An ability says its score with the points left ("13, ability
+points available, 2"), so a change is heard with what it cost, and the points are no row of
+their own. Each bonus is one row, named by the game's caption for the section and the bonus,
+with the ability that holds it as its value; Left and Right press the column's button for the
+nearest ability before and after, passing any the game has switched off. The row is bound to
+the button that holds the bonus, else to its column, which the game never switches off: the
+host refuses any action on a control that is off, and the first ability's button can be off
+while the bonus is still free. Enter on a placed bonus presses its own button, which the game
+turns into taking it off (`DeselectAbilityBonus`, the `CanDecrease` trigger). This replaces
+the separate row for the remaining points described above. Reset and Use
+recommended follow, named with the points' caption, and the skills' button with the skills'
+caption, all in the stop of the choices; the Actions stop keeps the page's own buttons. Not
+heard in the game. Not known from the fixtures: what the game does when a bonus is moved onto
+the ability that holds the other one.
+
 The skills overlay is a separate graph context and modal boundary. Race, class,
 and expertise columns expose visible checkboxes and their selected/allowed
 counters. All skill labels, roll bonuses, and grant sources remain readable in
