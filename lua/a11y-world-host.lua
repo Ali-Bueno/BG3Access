@@ -1487,7 +1487,7 @@ function M.new()
         return text(soft(function() return s.StatusPropertyFlags end)):find("DisablePortraitIndicator",1,true)~=nil
     end
     local statusLooks={}
-    local function statusLook(status,object)
+    local function statusLook(status,object,entity)
         local look=statusLooks[status]
         if look~=nil then return look end
         look=false
@@ -1498,7 +1498,14 @@ function M.new()
             local groups=s and text(soft(function() return s.StatusGroups end)) or ""
             if type(effect)=="string" and effect~="" and not groups:find("SG_Surface",1,true) then
                 local name=not offPortrait(s) and statName(s) or nil
-                look={glow=groups:find("SG_Light",1,true)~=nil,name=name}
+                -- A light the game does not put in its light group: the stalk bulbs of the
+                -- nautiloid glow through "Lightsource_Quest_CMB_StalkBulb", a plain EFFECT status
+                -- with no group and no name, and were said as "with a visible effect" (heard
+                -- 2026-12-18). The stats hold nothing else about it (the light is inside the
+                -- effect resource), so the status's own id is taken at its word: Larian's
+                -- "Lightsource" at its start. What the entity itself carries is logged below, to
+                -- find a fact better than a name.
+                look={glow=groups:find("SG_Light",1,true)~=nil or status:lower():find("^lightsource")~=nil,name=name}
                 -- Most of them have only the game's placeholder for a name, "%%% EMPTY", said in
                 -- German as "LEER": no name. It is told by the placeholder's own text in the
                 -- player's language (one of its handles), never by our own words for it.
@@ -1509,7 +1516,19 @@ function M.new()
         statusLooks[status]=look
         -- Each status once, with the first object it was seen on: the test shows whether one
         -- of them sits on every object and would only be noise.
-        h.diagnostic("object-status-look",{status=status,object=object,look=look})
+        local carried
+        if look and entity then
+            carried={}
+            soft(function()
+                for _,component in ipairs(entity:GetAllComponentNames(false)) do
+                    component=tostring(component)
+                    if component:find("Light",1,true) or component:find("Effect",1,true) or component:find("Visual",1,true) then
+                        carried[#carried+1]=component
+                    end
+                end
+            end)
+        end
+        h.diagnostic("object-status-look",{status=status,object=object,look=look,carried=carried})
         return look
     end
     -- Where a lift stands, said on its levers (M.LIFT_LEVERS, above M.new).
@@ -1601,7 +1620,7 @@ function M.new()
             soft(function()
                 for _,status in pairs(statuses) do
                     status=tostring(status)
-                    local look=not seen[status] and statusLook(status,name)
+                    local look=not seen[status] and statusLook(status,name,entity)
                     seen[status]=true
                     if look and look.lit then out.lit=true
                     elseif look and look.name then out.effects=out.effects or {}; out.effects[#out.effects+1]=look.name

@@ -776,7 +776,13 @@ constellation scripts (`Mods/Shared/Scripts/constellations`) and the story goals
   placeholder name (`%%% EMPTY`, German "LEER"), which counts as none. It is told by the
   placeholder's own text in the player's language, read from one of its handles, so no
   language's word for it is written in the layer. Surface statuses (`SG_Surface`) come from the
-  ground and are left out. Each status is logged once with its first object
+  ground and are left out. One light sits outside the light group: the nautiloid's stalk
+  bulbs glow through `Lightsource_Quest_CMB_StalkBulb`, a plain `EFFECT` status with no
+  group and no name, and were heard as "with a visible effect" on 2026-12-18. The stats
+  say nothing more about it, the light being inside the effect resource, so a status whose
+  id begins with Larian's "Lightsource" also glows. That is a name taken at its word, not a
+  fact read; the log line below now lists what the object itself carries (components with
+  Light, Effect or Visual in their names), to find the fact. Each status is logged once with its first object
   (`object-status-look`), so a status that sits on everything can be found and ruled out.
 - **Facing.** Said only for an object the story turned or moved (`ItemRotateY`, `ItemMoveTo`),
   which the server item flag `TransformChanged` is taken to mean; every chest has a facing and

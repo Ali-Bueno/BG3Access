@@ -343,6 +343,11 @@ do
     seenItem=find("item")
     check(seenItem.effect and not seenItem.glow and not seenItem.lit and not seenItem.facing,
         "an unnamed visual status is a visible effect; an unmoved object says no facing")
+    -- A light outside the light group, told by the status's own id (the nautiloid's stalk bulbs).
+    stats.Lightsource_Quest_Bulb={StatusEffect="fx",StatusPropertyFlags={"DisablePortraitIndicator"}}
+    item.StatusContainer={Statuses={a="Lightsource_Quest_Bulb"}}
+    seenItem=find("item")
+    check(seenItem.glow and not seenItem.effect,"a status the game calls a light source glows, with or without the light group")
     -- A lift's lever says where its platform stands, read from the moving platform's level
     -- instance (the lever "item" stands at height 0).
     do
