@@ -840,23 +840,31 @@ function M.new(ui)
         -- the command and turn the authored text into the deck enum, and Passives runs
         -- SetIsShowingPassivesDeckCommand after its storyboard. Calling
         -- SetCurrentShownDeckCommand with a Lua string was refused: "unavailable" (2026-11-30).
+        -- The stop is listed only while a section is picked, to show all again. With all
+        -- shown, the list of actions already holds every bar as a zone and Ctrl+Up/Down jumps
+        -- from one to the next: a stop that only narrows the list was a second way to the same
+        -- place, and confusing to meet between the actions and the turn (heard 2026-12-18).
         local shown = enum(read(read(model, "CurrentShownDeck"), "HotBarType"))
         local passives = read(model, "IsShowingPassivesDeck") == true
+        local sections, picked = {}, false
         local tabs = { { "HotbarDeckButton_Common", "CommonHotBar" }, { "HotbarDeckButton_Class", "ClassHotBar" },
             { "HotbarDeckButton_Items", "ItemHotBar" }, { "HotbarDeckButton_Passives", "PassivesHotBar" } }
         for _, tab in ipairs(tabs) do
             local title = barTitle(tab[2])
             if named[tab[1]] and title then
                 local on = tab[2] == "PassivesHotBar" and passives or shown == tab[2]
-                add({ key = "sections/" .. tab[2], label = title, stop = "sections", selected = on or nil },
-                    clickBinding(named[tab[1]], command("SetCurrentShownDeckCommand", on and "InvalidHotBar" or tab[2])))
+                picked = picked or on
+                sections[#sections + 1] = { { key = "sections/" .. tab[2], label = title, stop = "sections", selected = on or nil },
+                    clickBinding(named[tab[1]], command("SetCurrentShownDeckCommand", on and "InvalidHotBar" or tab[2])) }
             end
         end
         if named.HotbarDeckButton_Custom and barTitle("CustomHotBar") then
             local custom = read(model, "IsShowingCustomDeck") == true
-            add({ key = "sections/CustomHotBar", label = barTitle("CustomHotBar"), stop = "sections", selected = custom or nil },
-                clickBinding(named.HotbarDeckButton_Custom, command("SetIsShowingCustomDeckCommand", not custom)))
+            picked = picked or custom
+            sections[#sections + 1] = { { key = "sections/CustomHotBar", label = barTitle("CustomHotBar"), stop = "sections", selected = custom or nil },
+                clickBinding(named.HotbarDeckButton_Custom, command("SetIsShowingCustomDeckCommand", not custom)) }
         end
+        if picked then for _, section in ipairs(sections) do add(section[1], section[2]) end end
 
         -- Turn and rest.
         -- The input event's caption when the game has it, else our own word: in turn-based mode

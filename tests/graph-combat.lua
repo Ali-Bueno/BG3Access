@@ -80,7 +80,7 @@ for _, e in ipairs(snapshot.entries) do
     byKey[e.key] = e
     if not stops[e.stop] then stops[e.stop] = true; order[#order + 1] = e.stop end
 end
-check(table.concat(order, ",") == "character,weapons,actions,resources,reactions,sections,turn",
+check(table.concat(order, ",") == "character,weapons,actions,resources,reactions,turn",
     "stops follow the bar left to right: " .. table.concat(order, ","))
 -- The class icon says the game's own tooltip, the ToggleInventory caption and key, not the
 -- portrait's "Double-click to centre the camera" (heard 2026-12-13).
@@ -103,8 +103,10 @@ local card = { Name = "contentContainer", DataContext = jumpSlot, ToolTip = {} }
 controls[#controls + 1] = card
 check(bindings[jump.key].findTooltip and bindings[jump.key].findTooltip() == card, "an action's tooltip is its slot's own card")
 table.remove(controls)
-check(bindings["character/sheet"].tooltipControl and bindings["weapons/MeleeWeapon"].tooltipControl
-    and bindings["sections/ClassHotBar"].tooltipControl, "the bar's buttons carry the control the game hangs their tooltip on")
+check(bindings["character/sheet"].tooltipControl and bindings["weapons/MeleeWeapon"].tooltipControl,
+    "the bar's buttons carry the control the game hangs their tooltip on")
+check(not byKey["sections/ClassHotBar"] and not byKey["sections/CustomHotBar"] and not stops.sections,
+    "with every bar shown there is no Sections stop: the bars are zones of the actions")
 check(jump.region == "zone/CommonHotBar" and flame.region == "zone/ClassHotBar", "slots carry their bar's zone")
 check(snapshot.regionTitles["zone/CommonHotBar"] == "tr:haf48b625" and snapshot.regionTitles["zone/ClassHotBar"] == "Cleric",
     "zone titles are the game's tab names (class tab = class name)")
@@ -137,22 +139,13 @@ local unpressable
 for _, row in ipairs(snapshot.entries) do
     if not row.activate and row.role ~= "Text" then unpressable = row.key end
 end
-check(byKey["sections/ClassHotBar"].activate and byKey["turn/EndTurnButton"].activate and not unpressable,
+check(byKey["turn/EndTurnButton"].activate and not unpressable,
     "every row with a command answers Enter: " .. tostring(unpressable))
 check(G.perform(bindings["turn/EndTurnButton"], "activate") and ran[#ran][1] == "EndTurn", "End turn runs EndTurn")
 check(byKey["turn/EndTurnButton"].label == "End turn, Space", "End turn is the game's caption")
 check(byKey["turn/FleeButton"] == nil, "a hidden button is not listed")
 -- Enter on a section clicks the tab's own button: the game's Click triggers choose the command
 -- and its enum parameter (a Lua string to SetCurrentShownDeckCommand was refused, 2026-11-30).
-check(G.perform(bindings["sections/ClassHotBar"], "activate") and ran[#ran][1] == "click"
-    and ran[#ran][2] == "HotbarDeckButton_Class/button" and not byKey["sections/ClassHotBar"].selected,
-    "with every section shown no tab is selected, and Enter clicks the tab's button")
-G.perform(bindings["sections/CommonHotBar"], "activate")
-check(ran[#ran][2] == "HotbarDeckButton_Common/button", "another tab clicks its own button")
-G.perform(bindings["sections/CustomHotBar"], "activate")
-check(ran[#ran][2] == "HotbarDeckButton_Custom/button", "the Custom tab clicks its button")
-check(byKey["sections/PassivesHotBar"] and not byKey["sections/PassivesHotBar"].selected,
-    "Passives is selected by IsShowingPassivesDeck, not by the shown deck")
 check(not byKey["options/lock"] and not stops.options, "the bar's lock and rows are not listed: they only serve the mouse and the eye")
 check(byKey["reactions/1/Opportunity Attack"].value == true, "reactions with their state")
 G.perform(bindings["resources/1/Action point"], "activate")
@@ -193,6 +186,21 @@ local filteredKeys = {}
 for _, e in ipairs(filtered.entries) do filteredKeys[e.key] = e end
 check(slotsOf(filtered) == "slot/ClassHotBar/Sacred Flame" and filteredKeys["sections/ClassHotBar"].selected,
     "a section picked lists only its actions: " .. slotsOf(filtered))
+-- While a section is picked the stop is there, to show all again. Enter on a section clicks the
+-- tab's own button: the game's Click triggers choose the command and its enum parameter (a Lua
+-- string to SetCurrentShownDeckCommand was refused, 2026-11-30).
+do
+    local _, picked = G.inspect(widget)
+    check(filteredKeys["sections/ClassHotBar"].activate and G.perform(picked["sections/ClassHotBar"], "activate")
+        and ran[#ran][1] == "click" and ran[#ran][2] == "HotbarDeckButton_Class/button",
+        "Enter on the picked section clicks the tab's button, which shows all again")
+    G.perform(picked["sections/CommonHotBar"], "activate")
+    check(ran[#ran][2] == "HotbarDeckButton_Common/button", "another tab clicks its own button")
+    G.perform(picked["sections/CustomHotBar"], "activate")
+    check(ran[#ran][2] == "HotbarDeckButton_Custom/button", "the Custom tab clicks its button")
+    check(filteredKeys["sections/PassivesHotBar"] and not filteredKeys["sections/PassivesHotBar"].selected,
+        "Passives is selected by IsShowingPassivesDeck, not by the shown deck")
+end
 pcp.PassivesHotBar = { HotBarType = "PassivesHotBar", SlotList = { slot("Rage Passive", { type = "Passive" }) } }
 model.IsShowingPassivesDeck = true
 check(slotsOf(assert(G.inspect(widget))) == "slot/PassivesHotBar/Rage Passive", "Passives lists the passives deck only")

@@ -27,7 +27,9 @@ The screen mirrors the game's bar left to right (agreed with the player 2026-11-
 level up while the game offers it, movement), Weapons (equipped weapons, weapon set, dual wield, light source), Actions, Resources
 ("1 of 2 left", in words: a German voice read "1/1" as a date; click = the game's filter,
 and the filtering row adds "filter on", said again under the cursor when Enter switches it),
-Reactions (on/off), Sections (the tabs; Custom is where 1–0 work),
+Reactions (on/off), Sections (the tabs; Custom is where 1–0 work; listed only while a section
+is picked, to show all again: with all shown, Ctrl+Up/Down already jumps between the bars as
+zones of Actions, and the stop was a second way to the same place, heard 2026-12-18),
 Turn and rest (End turn, Cancel end turn, Flee, turn-based mode, rests, camp: only what the bar
 shows), Turn order. The bar's own options (the lock and the rows) are left out: the rows only
 change how many icons are drawn, and the lock only keeps a mouse from dragging slots. Labels are the game's: tab names, button
