@@ -670,6 +670,11 @@
   <content contentuid="BG3AccessWorldSettingnorthUp" version="1">Kamera zawsze skierowana na północ</content>
   <content contentuid="BG3AccessWorldSettingpadChords" version="1">Kombinacje przycisków pada</content>
   <content contentuid="BG3AccessWorldSettingpadLayout" version="1">Układ pada</content>
+  <content contentuid="BG3AccessWorldSettingkeyboardLayout" version="1">Układ klawiatury</content>
+  <content contentuid="BG3AccessWorldlayoutAuto" version="1">automatyczny</content>
+  <content contentuid="BG3AccessWorldqwerty" version="1">QWERTY</content>
+  <content contentuid="BG3AccessWorldazerty" version="1">AZERTY</content>
+  <content contentuid="BG3AccessWorldqwertz" version="1">QWERTZ</content>
   <content contentuid="BG3AccessWorldSettinghideLooted" version="1">Ukrywaj przeszukane puste pojemniki i ciała</content>
   <content contentuid="BG3AccessWorldSettinghideFurnishings" version="1">Meble i zastawa tylko we własnej podkategorii</content>
   <content contentuid="BG3AccessWorldSettingprimary" version="1">Główny tryb kursora</content>
@@ -870,6 +875,11 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">wybucha, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">puste</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Warianty</content>
+  <content contentuid="BG3AccessCombatEndTurn" version="1">Zakończ turę</content>
+  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Anuluj zakończenie tury</content>
+  <content contentuid="BG3AccessCombatFlee" version="1">Ucieczka</content>
+  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Tryb turowy</content>
+  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Wyjdź z trybu turowego</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Anulowano koniec tury</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Doświadczenie: po [1] dla [2] członków drużyny</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] może awansować</content>
@@ -1049,6 +1059,7 @@
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Brak celu na mapie</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">niezbadane miejsce</content>
   <content contentuid="BG3AccessUnexploredPlace" version="1">Niezbadane miejsce</content>
+  <content contentuid="BG3AccessUnexploredPlacesBehind" version="1">Niezbadane miejsca: [1]</content>
   <content contentuid="BG3AccessUnexploredPlaceNamed" version="1">[1], niezbadane miejsce</content>
   <content contentuid="BG3AccessWorldplaces" version="1">niezbadane miejsca</content>
   <content contentuid="BG3AccessPlaceEntrance" version="1">wejście</content>

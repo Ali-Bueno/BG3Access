@@ -106,6 +106,9 @@ function M.plural(n, key, word)
         -- Polish keeps the singular for one alone: 21 takes the same form as 5 ("21 tur").
         local last, hundred = n % 10, n % 100
         if n ~= 1 and last >= 2 and last <= 4 and (hundred < 12 or hundred > 14) then form = "Few" end
+    elseif M.lang == "fr" then
+        -- French keeps the singular for zero too ("0 tour").
+        if n == 0 then form = "One" end
     end
     local fallback = n == 1 and word or (word .. "s")
     return M.f("Count" .. key .. form, "%s " .. fallback, n)
@@ -142,13 +145,14 @@ M.GAME = {
     -- English game.
     inputModeRow    = { h = { "h8fd300d1gebfdg4ccfg8f56g4a47bc3e434e" } },
     schemeAuto      = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_0" }, en = { "Automatic" }, ru = { "Авто" }, de = { "Automatisch" },
-                        pl = { "Automatycznie" } },
+                        pl = { "Automatycznie" }, fr = { "Automatique" } },
     schemeKeyboard  = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_1" }, en = { "Keyboard only" }, ru = { "Клавиатура" }, de = { "Tastatur" },
-                        pl = { "Tylko klawiatura" } },
+                        pl = { "Tylko klawiatura" }, fr = { "Clavier uniquement", "Clavier" } },
     schemeController= { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_2",
                               "h8477d7d0gd300g4038g900cg9fba6ea3f776" },
                         en = { "Controller only", "Controller" }, ru = { "Контроллер" },
-                        de = { "Controller" }, pl = { "Tylko kontroler", "Kontroler" } },
+                        de = { "Controller" }, pl = { "Tylko kontroler", "Kontroler" },
+                        fr = { "Manette uniquement", "Manette" } },
 
     -- The buttons under the dialogue box. The strict reading takes the line from
     -- `TextBodyContainer` and never sees these; this set is what keeps the broad fallback from
@@ -181,7 +185,7 @@ M.GAME = {
     -- What that much food buys, which is the one line of the camp panel worth hearing whole.
     -- A root rather than a handle: the panel writes a sentence around the words, so what is
     -- wanted is the part of "Enough for a Long Rest" that stays put, matched in lower case.
-    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" } },
+    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" } },
 }
 
 local resolved = {}
@@ -360,17 +364,100 @@ M.LANDMARKS = {
         "tudni",    -- studnia
         "aplic", "apliczk",  -- kaplica, kapliczka
     },
+    -- French puts the thing first ("Porte en bois", "Coffre orné"), and a plural adds one
+    -- letter. Short words hide inside others, so each is a whole word: the capital form begins
+    -- a name, and the lower-case one starts with a space for a word further in (" tour" leaves
+    -- out autour, " porte" emporte). "Porte" is also every "Porte de Baldur", the city: see
+    -- LANDMARK_EXCLUDED below.
+    fr = {
+        "Porte", " porte",
+        "Portail", " portail",
+        "Grille", " grille",
+        "Trappe", " trappe",
+        "Échelle", " échelle",
+        "Escalier", " escalier",
+        "Entrée", " entrée",
+        "Sortie", " sortie",
+        "Coffre", " coffre",
+        "Caisse", " caisse",
+        "Tonneau", " tonneau",
+        "Autel", " autel",
+        "Ruine", " ruine",
+        "Crypte", " crypte",
+        "Tombe", " tombe",
+        "Tombeau", " tombeau",
+        "Tour", " tour",
+        "Levier", " levier",
+        "Bouton", " bouton",
+        "Cachette", " cachette",
+        "Feu de camp", " feu de camp",
+        "Campement", " campement",
+        "Camp", " camp",
+        "Puits", " puits",
+        "Sanctuaire", " sanctuaire",
+        "Chapelle", " chapelle",
+    },
 }
 
 function M.landmarks() return M.LANDMARKS[M.lang] end
+
+-- Phrases that carry a landmark stem without being one: the French name of the city, "Porte
+-- de Baldur", would otherwise make every item, person and place named after it a door. They
+-- are cut out of a name before the stems are tried, so a real door elsewhere in it still counts.
+M.LANDMARK_EXCLUDED = {
+    fr = { "Porte de Baldur" },
+}
+
+function M.landmarkExclusions() return M.LANDMARK_EXCLUDED[M.lang] end
 
 -- The tail a stem may carry before it stops being the same word. In Russian that is a case
 -- ending - two Cyrillic letters, four bytes, enough for "двери" and not for "рюкзак". English
 -- inflects less and the stems are longer, so one byte of plural is all that is wanted, and a
 -- longer tail would let "doorway" answer for "door".
-M.STEM_TAIL = { ru = 4, en = 2, de = 2, pl = 2 }
+M.STEM_TAIL = { ru = 4, en = 2, de = 2, pl = 2, fr = 2 }
 
 function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
+
+-- keyboard layouts ------------------------------------------------------------------
+
+-- The game and the mod take keys by their place on the keyboard (SDL scancodes) and name them
+-- by the QWERTY letter at that place, so on an AZERTY keyboard the game's "CTRL + Z" is the key
+-- printed W (heard 2026-12-16: jump is Ctrl+W there). Key names are said as printed on the
+-- player's keyboard: `names` maps the mod's own key names, `printed` a key as the game writes it.
+M.LAYOUTS = {
+    azerty = {
+        names = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", SEMICOLON = "M", COMMA = ";",
+            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")" },
+        printed = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", [";"] = "M", [","] = ";",
+            ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$" },
+    },
+    qwertz = {
+        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß" },
+        printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
+    },
+}
+-- The layout setting (Ctrl+Shift+M, navigation); "auto" takes the usual one for the language.
+M.layout = "auto"
+function M.keyboardLayout()
+    if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
+    if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
+    return "qwerty"
+end
+
+-- One of the mod's key names (a11y-world-keys: "Z", "SEMICOLON") as printed on the keyboard.
+function M.keyName(name)
+    local layout = M.LAYOUTS[M.keyboardLayout()]
+    return layout and layout.names[name] or name
+end
+
+-- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.
+function M.keyLabel(label)
+    local layout = M.LAYOUTS[M.keyboardLayout()]
+    if type(label) ~= "string" or not layout then return label end
+    return (label:gsub("[^%s%+]+", function(part)
+        return #part == 1 and layout.printed[part:upper()] or part
+    end))
+end
 
 M.detect()
 

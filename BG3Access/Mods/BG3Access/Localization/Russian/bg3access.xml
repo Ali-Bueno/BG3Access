@@ -670,6 +670,11 @@
   <content contentuid="BG3AccessWorldSettingnorthUp" version="1">Держать камеру направленной на север</content>
   <content contentuid="BG3AccessWorldSettingpadChords" version="1">Сочетания кнопок геймпада</content>
   <content contentuid="BG3AccessWorldSettingpadLayout" version="1">Раскладка геймпада</content>
+  <content contentuid="BG3AccessWorldSettingkeyboardLayout" version="1">Раскладка клавиатуры</content>
+  <content contentuid="BG3AccessWorldlayoutAuto" version="1">автоматически</content>
+  <content contentuid="BG3AccessWorldqwerty" version="1">QWERTY</content>
+  <content contentuid="BG3AccessWorldazerty" version="1">AZERTY</content>
+  <content contentuid="BG3AccessWorldqwertz" version="1">QWERTZ</content>
   <content contentuid="BG3AccessWorldSettinghideLooted" version="1">Скрывать обысканные пустые контейнеры и тела</content>
   <content contentuid="BG3AccessWorldSettinghideFurnishings" version="1">Обстановка и посуда только в своей подкатегории</content>
   <content contentuid="BG3AccessWorldSettingprimary" version="1">Основной режим курсора</content>
@@ -870,6 +875,11 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">разрывается, [1] м</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">пусто</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Варианты</content>
+  <content contentuid="BG3AccessCombatEndTurn" version="1">Завершить ход</content>
+  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Отменить завершение хода</content>
+  <content contentuid="BG3AccessCombatFlee" version="1">Бежать</content>
+  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Пошаговый режим</content>
+  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Выйти из пошагового режима</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Конец хода отменён</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Опыт: по [1] каждому из [2]</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] может повысить уровень</content>
@@ -1049,6 +1059,7 @@
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Цели на карте нет</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">неисследованное место</content>
   <content contentuid="BG3AccessUnexploredPlace" version="1">Неизведанное место</content>
+  <content contentuid="BG3AccessUnexploredPlacesBehind" version="1">Неизведанные места: [1]</content>
   <content contentuid="BG3AccessUnexploredPlaceNamed" version="1">[1], неизведанное место</content>
   <content contentuid="BG3AccessWorldplaces" version="1">неизведанные места</content>
   <content contentuid="BG3AccessPlaceEntrance" version="1">вход</content>

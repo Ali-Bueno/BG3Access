@@ -670,6 +670,11 @@
   <content contentuid="BG3AccessWorldSettingnorthUp" version="1">Kamera nach Norden ausgerichtet halten</content>
   <content contentuid="BG3AccessWorldSettingpadChords" version="1">Controller-Kombinationen</content>
   <content contentuid="BG3AccessWorldSettingpadLayout" version="1">Controller-Belegung</content>
+  <content contentuid="BG3AccessWorldSettingkeyboardLayout" version="1">Tastaturlayout</content>
+  <content contentuid="BG3AccessWorldlayoutAuto" version="1">automatisch</content>
+  <content contentuid="BG3AccessWorldqwerty" version="1">QWERTY</content>
+  <content contentuid="BG3AccessWorldazerty" version="1">AZERTY</content>
+  <content contentuid="BG3AccessWorldqwertz" version="1">QWERTZ</content>
   <content contentuid="BG3AccessWorldSettinghideLooted" version="1">Durchsuchte leere Behälter und Leichen ausblenden</content>
   <content contentuid="BG3AccessWorldSettinghideFurnishings" version="1">Einrichtung und Geschirr nur in eigener Unterkategorie</content>
   <content contentuid="BG3AccessWorldSettingprimary" version="1">Haupt-Cursormodus</content>
@@ -870,6 +875,11 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">platzt, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">leer</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Varianten</content>
+  <content contentuid="BG3AccessCombatEndTurn" version="1">Zug beenden</content>
+  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Zugende abbrechen</content>
+  <content contentuid="BG3AccessCombatFlee" version="1">Fliehen</content>
+  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Rundenbasierter Modus</content>
+  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Rundenbasierten Modus verlassen</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Zug beenden abgebrochen</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Erfahrung: je [1] für [2] Gruppenmitglieder</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] kann eine Stufe aufsteigen</content>
@@ -1049,6 +1059,7 @@
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Kein Ziel auf der Karte</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">unerforschter Ort</content>
   <content contentuid="BG3AccessUnexploredPlace" version="1">Unerforschter Ort</content>
+  <content contentuid="BG3AccessUnexploredPlacesBehind" version="1">[1] unerforschte Orte</content>
   <content contentuid="BG3AccessUnexploredPlaceNamed" version="1">[1], unerforschter Ort</content>
   <content contentuid="BG3AccessWorldplaces" version="1">unerforschte Orte</content>
   <content contentuid="BG3AccessPlaceEntrance" version="1">Eingang</content>

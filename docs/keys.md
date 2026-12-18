@@ -1,6 +1,6 @@
 # BG3 Access: all keys
 
-[Русская версия](keys.ru.md) · [Wersja polska](keys.pl.md) · [Back to the README](../README.md)
+[Русская версия](keys.ru.md) · [Wersja polska](keys.pl.md) · [Version française](keys.fr.md) · [Back to the README](../README.md)
 
 Every key the mod uses, grouped by where you are in the game. Each section is a heading, so
 with NVDA you can jump between them with H; each key is one list item.
@@ -325,6 +325,9 @@ Navigation:
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
 - Keep the camera facing north (on by default).
+- Keyboard layout: automatic (AZERTY in French, QWERTZ in German, QWERTY otherwise), QWERTY,
+  AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their QWERTY
+  place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W.
 - Pad chords and Pad layout (see [Controller](#controller)).
 - Restore navigation defaults (the keys stay as they are).
 

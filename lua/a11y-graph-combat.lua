@@ -159,6 +159,7 @@ function M.new(ui)
         end
         local key = read(slot, "HotKey")
         local keyText = key ~= nil and tostring(key) or ""
+        if _G.Lang and _G.Lang.keyLabel then keyText = _G.Lang.keyLabel(keyText) end
         if keyText ~= "" and keyText ~= "nil" and not keyText:find("^ResStr_") then parts[#parts + 1] = F("CombatKey", "key %s", keyText) end
         local out = {}
         for _, p in ipairs(parts) do if p and p ~= "" then out[#out + 1] = p end end
@@ -633,6 +634,7 @@ function M.new(ui)
             local e = events[id]
             if not e then return nil end
             local c, key = plain(read(e, "Caption")), plain(read(e, "Shortcut"))
+            if key and _G.Lang and _G.Lang.keyLabel then key = _G.Lang.keyLabel(key) end
             if c and key then return c .. ", " .. key end
             return c
         end
@@ -850,12 +852,15 @@ function M.new(ui)
         end
 
         -- Turn and rest.
+        -- The input event's caption when the game has it, else our own word: in turn-based mode
+        -- out of a fight neither End turn nor Leave turn-based mode was listed (live
+        -- 2026-12-17), so a keyboard player could not get out of it.
         local turn = {
-            { "EndTurnButton", caption("UIEndTurn"), "EndTurn" },
-            { "CancelEndTurnButton", caption("UICancelEndTurn"), "CancelEndTurn" },
-            { "FleeButton", caption("UIFleeFromCombat"), "Flee" },
-            { "EnterFTBButton", caption("UIEnterTurnBased"), "ToggleTurnBasedMode" },
-            { "ExitFTBButton", caption("UILeaveTurnBased"), "ToggleTurnBasedMode" },
+            { "EndTurnButton", caption("UIEndTurn") or T("CombatEndTurn", "End turn"), "EndTurn" },
+            { "CancelEndTurnButton", caption("UICancelEndTurn") or T("CombatCancelEndTurn", "Cancel end turn"), "CancelEndTurn" },
+            { "FleeButton", caption("UIFleeFromCombat") or T("CombatFlee", "Flee"), "Flee" },
+            { "EnterFTBButton", caption("UIEnterTurnBased") or T("CombatEnterTurnBased", "Turn-based mode"), "ToggleTurnBasedMode" },
+            { "ExitFTBButton", caption("UILeaveTurnBased") or T("CombatLeaveTurnBased", "Leave turn-based mode"), "ToggleTurnBasedMode" },
             { "ShortRestItem", plain(TIP.ShortRestItem), "ShortRest" },
             { "LongRestItem", plain(TIP.LongRestItem), "CampTravel" },
             { "GoToCampItem", plain(TIP.GoToCampItem), "GoToCamp" } }
