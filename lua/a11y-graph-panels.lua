@@ -275,12 +275,25 @@ function M.new(ui)
         local function heading(stop, line)
             if line then snapshot.stopTitles[stop] = snapshot.stopTitles[stop] .. ", " .. line end
         end
-        snapshot.title = ui.sentences({ modeLabel, partyGold, traderGold, prices })
+        heading("trader", traderGold)
+        -- The trader's name and gold open the window with the mode, so the goods the cursor
+        -- opens on are known to be the trader's (heard 2026-12-18: what was the player's and
+        -- what the trader's was not clear).
+        -- The pad's page keeps its opening: its cursor opens on the game's own place.
+        snapshot.title = follow and ui.sentences({ modeLabel, partyGold, traderGold, prices })
+            or ui.sentences({ modeLabel, snapshot.stopTitles.trader, partyGold, prices })
         -- After a buy or a sale only the mode is said again; the new sums are in the headings.
         if not follow then snapshot.shortTitle = modeLabel end
-        heading("trader", traderGold)
         -- The price the trade asks (TradePrice, with the trader's modifier) where the game gives it.
+        -- A pile of gold is said by its amount alone: its count is its worth, and "Gold, quantity
+        -- 720, 720 gold" said it twice (heard 2026-12-18). The pile is the game's OBJ_GoldPile
+        -- (LOOT_Gold_A and its kin).
         local function priced(item)
+            if ui.statsId and ui.statsId(item) == "OBJ_GoldPile" then
+                local name = text(read(item, "Name")) or ui.translate("Item", "item")
+                local amount = tonumber(read(item, "Count"))
+                return amount and ui.format("PanelRowState", "%s, %s", name, amount) or name, nil
+            end
             local label, value, description = itemRow(item)
             value = number(read(item, "TradePrice")) or value
             if value then label = ui.format("TradeItemPrice", "%s, %s gold", label, value) end
@@ -370,9 +383,12 @@ function M.new(ui)
             found.context = table.concat({ "Trade_c", tostring(root), tostring(model), tostring(barter) }, ":")
             return found, bindings
         end
-        local function slots(collection, stop, prefix)
-            local n = 0
-            for s, slot in ipairs(list(collection, "Slots")) do
+        -- One inventory, or with several = true a member's several (TradeInventories) as one list.
+        local function slots(collections, stop, prefix, several)
+            local n, s = 0, 0
+            if not several then collections = { collections } end
+            for _, collection in ipairs(collections) do for _, slot in ipairs(list(collection, "Slots")) do
+                s = s + 1
                 local item = read(slot, "Object")
                 if item then
                     n = n + 1
@@ -383,7 +399,7 @@ function M.new(ui)
                     add({ key = key, label = label, stop = stop, activate = true },
                         { run = run(model, command, item), description = description, findTooltip = modelTipFinder(root, slot) })
                 end
-            end
+            end end
             if n == 0 then
                 add({ key = prefix .. "/empty", label = ui.translate("LootEmpty", "Empty"), stop = stop, role = "Text" },
                     { passive = true, control = root })
@@ -394,14 +410,26 @@ function M.new(ui)
             slots(read(model, "CharacterOffer"), "offer", "offer")
             slots(read(model, "TraderOffer"), "traderOffer", "traderOffer")
         end
+        -- The page opens a moment before its model is filled: the price modifier still 0 and the
+        -- trader's goods empty, and the opening said "Party gold: 0. Trader's gold: 0. Prices:
+        -- 0%. Empty" (heard 2026-12-18). It is read once they are there, as the pad's is.
+        if (tonumber(modifier) or 0) == 0 and #list(read(model, "TraderInventory"), "Slots") == 0 then
+            return nil, "trade page not built yet"
+        end
         slots(read(model, "TraderInventory"), "trader", "trader")
+        -- Each member's goods: the page binds the member's OwnerObject for the name and merges
+        -- its TradeInventories for the goods (CharacterSheetTemplates_k, the party list), as the
+        -- pad's page does (Trade_c above). Name and Inventory, read here before, are not on this
+        -- model: every member was "Party", "Empty" (heard 2026-12-18). Kept as a fallback.
         for c, character in ipairs(list(model, "PartyCharacterInventories")) do
-            local name = text(read(character, "Name")) or ui.translate("Party", "Party")
+            local owner = read(character, "OwnerObject")
+            local name = (owner and ui.characterName(owner)) or text(read(character, "Name")) or ui.translate("Party", "Party")
             local stop = "party/" .. c
             snapshot.stopTitles[stop] = name
             heading(stop, partyGold)
-            local inventory = read(character, "Inventory") or character
-            slots(inventory, stop, "party/" .. c)
+            local inventories = list(character, "TradeInventories")
+            if #inventories > 0 then slots(inventories, stop, "party/" .. c, true)
+            else slots(read(character, "Inventory") or character, stop, "party/" .. c) end
         end
         local found = named(root, TRADE_BUTTONS)
         for _, id in ipairs({ "TradeBarterToggleBtn", "BalanceBtn", "BarterBtn", "TradeButton", "WaresButton", "TradeCloseBtn" }) do

@@ -158,6 +158,53 @@ check(s.title:find("Party gold: 120", 1, true) and s.title:find("Prices: 110%", 
     "gold and the price modifier are said as the window opens, and are no stop of text: " .. tostring(s.title))
 check(entry(s, "party/1/po").label == "Potion of Healing, quantity 2, 50 gold" and s.stopTitles["party/1"] == "Tav, Party gold: 120",
     "each party member's goods are their own stop")
+-- The game's model for a member (CharacterSheetTemplates_k): the name on OwnerObject, the goods
+-- in TradeInventories, merged; Name and Inventory are not there (heard 2026-12-18: every member
+-- "Party", "Empty").
+do
+    local saved = tradeModel.props.PartyCharacterInventories
+    local dagger = item("Dagger", { EntityUUID = "dg", Gold = 4 })
+    tradeModel.props.PartyCharacterInventories = { node("ls.VMPartyInventory", {
+        OwnerObject = node("ls.Character", { Name = "Lae'zel" }),
+        TradeInventories = { slots({ potions }), slots({ dagger }) } }) }
+    local t = assert(Host.snapshot())
+    check(t.stopTitles["party/1"] == "Lae'zel, Party gold: 120" and entry(t, "party/1/po") and entry(t, "party/1/dg"),
+        "a member is named from its OwnerObject and its goods merged from TradeInventories: " .. tostring(t.stopTitles["party/1"]))
+    tradeModel.props.PartyCharacterInventories = saved
+end
+-- A pile of gold says its amount once, recognised by the game's stats entry OBJ_GoldPile.
+do
+    local savedEntity, savedInv = Ext.Entity, tradeModel.props.TraderInventory
+    Ext.Entity = { Get = function(uuid) return uuid == "gp" and { Data = { StatsId = "OBJ_GoldPile" } } or { Data = { StatsId = "WPN_Longsword" } } end }
+    tradeModel.props.TraderInventory = slots({ item("Gold", { EntityUUID = "gp", Count = 720, Gold = 720 }), sword })
+    local t = assert(Host.snapshot())
+    check(entry(t, "trader/gp").label == "Gold, 720" and entry(t, "trader/sw").label == "Longsword, 30 gold",
+        "a gold pile says its amount alone, other goods their price: " .. tostring(entry(t, "trader/gp").label))
+    Ext.Entity, tradeModel.props.TraderInventory = savedEntity, savedInv
+end
+-- The opening names the trader, so the goods the cursor opens on are known to be theirs.
+do
+    tradeModel.props.Trader = node("ls.Character", { Name = "Grat" })
+    local t = assert(Host.snapshot())
+    check(t.title:find("Grat, Trader's gold: 900", 1, true), "the opening names the trader and their gold: " .. tostring(t.title))
+    tradeModel.props.Trader = nil
+end
+-- A page whose model is not filled yet (modifier 0, no goods) is not read when it opens, so
+-- nothing is said with zeros; the reading comes once the model is filled.
+do
+    local empty = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 0, TraderInventoryGold = 0,
+        PriceModifierPercentage = 0, TraderInventory = slots({}), PartyCharacterInventories = {} })
+    local fresh = node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = empty },
+        { button("TradeCloseBtn", nil, {}) })
+    local savedChildren = canvas.children
+    canvas.children = { hotbar, fresh }
+    local t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "a trade page not filled yet is not read: " .. tostring(t and t.title))
+    empty.props.PriceModifierPercentage = 100; empty.props.TraderInventory = slots({ sword })
+    t = Host.snapshot()
+    check(t and t.key == "Trade" and t.title:find("Prices: 100%", 1, true), "and is read once it is filled")
+    canvas.children = savedChildren
+end
 check(Host.perform(s.context, "trader/sw", "activate") and last().name == "TradeItemCommand" and last().parameter == sword,
     "in trade mode Enter buys or sells as the double click does")
 check(Host.perform(s.context, "party/1/bag", "activate") and last().name == "UseGameObject", "a bag opens instead of selling")

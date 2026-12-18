@@ -170,6 +170,14 @@ local function characterName(model)
     local found, named = pcall(nav.nameOf, ok and entity or nil)
     return found and text(named) or nil
 end
+-- An item's stats entry, from the entity behind its interface model (Data.StatsId, as the
+-- world host reads it): the game's own name for what a thing is ("OBJ_GoldPile").
+local function statsId(model)
+    local uuid = model and read(model, "EntityUUID")
+    if not uuid or not (Ext and Ext.Entity and Ext.Entity.Get) then return nil end
+    local ok, id = pcall(function() return Ext.Entity.Get(tostring(uuid)).Data.StatsId end)
+    return ok and type(id) == "string" and id or nil
+end
 local function visible(object)
     if read(object, "IsVisible") == false then return false end
     if read(object, "Opacity") == 0 then return false end
@@ -617,7 +625,7 @@ local panelsAdapter
 panelFor = function(name, widget)
     if not _G.PanelsGraph then return nil end
     if not panelsAdapter then
-        panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName,
+        panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName, statsId = statsId,
             renderedText = renderedText, documentLines = documentLines, api = api, label = label,
             buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
             sentences = H.sentences,
