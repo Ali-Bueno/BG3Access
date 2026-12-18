@@ -963,9 +963,10 @@ mode, the rest's name, the victim's, the quest's, "Choose a reaction"). A new `t
 - Reward: the quest's sentence and the receiver open it; the receiver heads what is given.
 - Conversation: the line is the row above the replies, in their stop, and is not counted among
   them. With no reply to give, it stays the one place the cursor has, where Space is the
-  game's skip. With subtitles off there is no line, and no row: it held the screen's name
-  alone, "Dialogue", above every list of replies. The history, trade and attack are the rows
-  under the last reply, not counted either. The game menu's button is no entry: Escape opens
+  game's skip. With subtitles off the row still holds the line, read from the model, and
+  it is not said as it arrives: the option switches the saying off, not the looking up. Only
+  with no line at all is there no row; it held the screen's name alone, "Dialogue". The
+  history, trade and attack are the rows under the last reply, not counted either. The game menu's button is no entry: Escape opens
   the menu, as everywhere.
 - Skill check: the check, its difficulty class, the roll's own modifiers and its result are
   the rows above its buttons.

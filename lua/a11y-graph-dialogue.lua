@@ -235,6 +235,19 @@ function M.new(ui)
             -- Only what the game shows: the line is collapsed with subtitles off
             -- (ShowSubtitles, ActiveDialogue.ShowSubtitle), and its speakerName span is
             -- filled only with the DisplaySpeaker option.
+            -- With subtitles off the keyboard's row still holds the line, from the model
+            -- (ActiveDialogue.BodyText), for Up to read: the player who hears the voices can
+            -- look a line up without turning subtitles on. It is never said as the line
+            -- arrives, which is what the option switches off (2026-12-18).
+            local unseen
+            if not line and not controller then
+                local spoken = active
+                if read(spoken, "BodyText") == nil then
+                    spoken = read(read(read(read(model, "CurrentPlayer"), "SelectedCharacter"),
+                        "PlayerCharacterProperties"), "ActiveDialogue")
+                end
+                unseen = clean(ui.text(read(spoken, "BodyText")))
+            end
             local lineRow = passive("line", line or title, "line", body)
             snapshot.passiveSpeech = line and { key = token(active) .. token(line), text = line } or nil
             snapshot.passiveScope = "dialogue/" .. token(root) .. token(active)
@@ -291,9 +304,12 @@ function M.new(ui)
             -- On the keyboard the line is the row above the replies, in their stop: Up from the
             -- first reply reads it again, and no stop holds it alone (2026-12-18). The replies
             -- keep their own count. With no reply to give it stays the one place the cursor has.
-            -- With subtitles off there is no line: the row would hold only the screen's name,
-            -- a word above the replies that says nothing (heard 2026-12-18), and is left out.
-            if not controller and replyCount > 0 and lineRow and not line then
+            -- With no line to hold, the row would be the screen's name alone, a word above the
+            -- replies that says nothing (heard 2026-12-18), and is left out.
+            -- While a line is spoken and no reply is up, the cursor stands on this row and the
+            -- row is said: there it keeps the screen's name, or the line would be announced.
+            if unseen and replyCount > 0 and lineRow then lineRow.label = unseen end
+            if not controller and replyCount > 0 and lineRow and not line and not unseen then
                 for i, row in ipairs(snapshot.entries) do
                     if row == lineRow then table.remove(snapshot.entries, i) break end
                 end

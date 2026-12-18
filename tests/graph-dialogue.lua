@@ -344,6 +344,12 @@ body.props.IsVisible = false
 snapshot = assert(Host.snapshot())
 check(not snapshot.passiveSpeech and not entry(snapshot, "line") and snapshot.entries[1].key == "reply/0",
     "a hidden subtitle is not spoken, and no row of the screen's name alone stands above the replies")
+active.props.BodyText = "We must reach the helm."
+snapshot = assert(Host.snapshot())
+check(not snapshot.passiveSpeech and entry(snapshot, "line").label == "We must reach the helm."
+    and snapshot.entries[1].key == "line" and snapshot.initialKey == "reply/0",
+    "with subtitles off the row above the replies still holds the line, to read, and it is not said as it arrives")
+active.props.BodyText = nil
 body.props.IsVisible = true
 widget.children[#widget.children + 1] = node("TextBox", { IsKeyboardFocused = true })
 check(Host.snapshot() == nil, "native text editing keeps input")
