@@ -30,7 +30,13 @@
 --   nav.to(point)       -> the game's route from the character to a point, {reached=true,...}
 --   nav.exhausted()     -> optional: true once the search's time is spent
 --   grid.wall(from,to)  -> optional: true where something solid stands between the two points
+--   grid.hazard(x,y,z)  -> optional: true where the ground at that height is a dangerous surface
+--
+-- The wall radar (a11y-world-radar) asks the same question at an edge or a hazard it sounds:
+-- M.landingAcross is the one gap test both use.
 local M={}
+-- Tile flags that bar a takeoff or a landing.
+M.BLOCK={WalkBlock=true,SlopeBlock=true,WalkBlockItem=true}
 M.defaults={
     cell=1,        -- flood step, metres
     radius=20,     -- how far round the character the edge is looked for
@@ -78,6 +84,39 @@ local function floorNear(grid,x,z,y,within,any)
     return best
 end
 
+-- The ground across a gap from `takeoff` along (sx,sz), a unit direction: the nearest column
+-- `gapMin`..`gapMax` metres out, every whole metre, that `outside` (optional) lets through and
+-- that has unblocked ground at most `up` higher and `drop` lower; of several floors there, the
+-- highest. Returns the landing {x,y,z}, the gap in metres, whether a real hole lies between
+-- (no ground at all, blocked or not, within `hole` of the takeoff's height: a wall is no gap),
+-- and, when the grid knows hazards, whether all between is hazard ground or hole with some
+-- hazard: a burning patch to jump over. The first column with such ground answers, hole or not;
+-- nil when none does. A landing on hazard ground is the caller's to bar, through grid.blocked.
+function M.landingAcross(grid,takeoff,sx,sz,o,outside)
+    local tx,ty,tz=takeoff[1],takeoff[2],takeoff[3]
+    for gap=o.gapMin,o.gapMax do
+        local x,z=tx+sx*gap,tz+sz*gap
+        if not outside or outside(x,z) then
+            local land
+            for _,h in ipairs(grid.heights(x,z) or {}) do
+                local dy=h-ty
+                if dy<=o.up and -dy<=o.drop and not grid.blocked(x,h,z) and (not land or h>land) then land=h end
+            end
+            if land then
+                local hole,over,burning=false,grid.hazard~=nil,false
+                for t=1,gap-1 do
+                    local bx,bz=tx+sx*t,tz+sz*t
+                    local floor=floorNear(grid,bx,bz,ty,o.hole,true)
+                    if not floor then hole=true
+                    elseif over and grid.hazard(bx,floor,bz) then burning=true
+                    else over=false end
+                end
+                return {x,land,z},gap,hole,over and burning
+            end
+        end
+    end
+end
+
 -- The ground the character walks to: cells keyed "i,j" from the character's own cell, with
 -- their height and how many steps away.
 function M.flood(grid,from,o)
@@ -112,9 +151,9 @@ function M.find(grid,nav,from,goal,options)
     for k,v in pairs(M.defaults) do o[k]=v end
     for k,v in pairs(options or {}) do o[k]=v end
     local cells=M.flood(grid,from,o)
-    local function walked(x,z)
+    local function outside(x,z)
         local i=math.floor((x-from[1])/o.cell+0.5); local j=math.floor((z-from[3])/o.cell+0.5)
-        return cells[i..","..j]~=nil
+        return cells[i..","..j]==nil
     end
     local found={}
     for _,c in pairs(cells) do
@@ -126,28 +165,10 @@ function M.find(grid,nav,from,goal,options)
         if edge and flat(here,goal)>o.gapMin then
             for k=0,o.dirs-1 do
                 local a=2*math.pi*k/o.dirs
-                local sx,sz=math.cos(a),math.sin(a)
-                for gap=o.gapMin,o.gapMax do
-                    local x,z=c.x+sx*gap,c.z+sz*gap
-                    if not walked(x,z) then
-                        local land
-                        for _,h in ipairs(grid.heights(x,z) or {}) do
-                            local dy=h-c.y
-                            if dy<=o.up and -dy<=o.drop and not grid.blocked(x,h,z) and (not land or h>land) then land=h end
-                        end
-                        if land then
-                            local hole=false
-                            for t=1,gap-1 do
-                                if not floorNear(grid,c.x+sx*t,c.z+sz*t,c.y,o.hole,true) then hole=true; break end
-                            end
-                            local landing={x,land,z}
-                            if hole and flat(landing,goal)<flat(here,goal) then
-                                found[#found+1]={takeoff=here,landing=landing,gap=gap,dy=land-c.y,
-                                    score=c.steps*o.cell+gap+distance(landing,goal)}
-                            end
-                            break
-                        end
-                    end
+                local landing,gap,hole=M.landingAcross(grid,here,math.cos(a),math.sin(a),o,outside)
+                if landing and hole and flat(landing,goal)<flat(here,goal) then
+                    found[#found+1]={takeoff=here,landing=landing,gap=gap,dy=landing[2]-c.y,
+                        score=c.steps*o.cell+gap+distance(landing,goal)}
                 end
             end
         end

@@ -81,4 +81,27 @@ do
     local spent={exhausted=function() return true end,from=nav.from,to=nav.to}
     check(J.find(g,spent,{0,0,0},goal)==nil and rays==0,"with the search's time spent no ray is asked")
 end
+-- The gap test on its own, as the radar asks it at an edge: from the near edge straight across.
+do
+    local o={gapMin=2,gapMax=6,up=0.8,drop=4,hole=1.5}
+    local landing,gap,hole=J.landingAcross(map(7,0.5),{0,0,3},0,1,o)
+    check(landing and gap==4 and hole and math.abs(landing[2]-0.5)<0.01,"straight across, the far side 4 m away: "..tostring(gap))
+    check(J.landingAcross(map(12,0),{0,0,3},0,1,o)==nil,"nothing within the Jump's reach is no landing")
+    local _,_,wallHole=J.landingAcross(wall,{0,0,3},0,1,o)
+    check(wallHole==false,"ground behind a wall is found, but with no hole between")
+    local outside=function(x,z) return z>=8 end
+    local _,past=J.landingAcross(map(7,0),{0,0,3},0,1,o,outside)
+    check(past==5,"ground the caller rules out is passed over: "..tostring(past))
+    -- With hazards known: ground between that is all hazard is a patch to jump over.
+    local fire={heights=function() return {0} end,
+        blocked=function(x,y,z) return z>3 and z<6 end,
+        hazard=function(x,y,z) return z>3 and z<6 end}
+    local land,g,h,over=J.landingAcross(fire,{0,0,3},0,1,o)
+    check(land and g==3 and not h and over,"a 2 m patch of hazard with ground beyond: over it, no hole: "..tostring(g))
+    local mixed={heights=fire.heights,blocked=function(x,y,z) return z>3.5 and z<6 end,hazard=function(x,y,z) return z>4.5 and z<6 end}
+    local _,_,_,overMixed=J.landingAcross(mixed,{0,0,3},0,1,o)
+    check(not overMixed,"safe ground between is no patch to jump over")
+    local _,_,_,overPlain=J.landingAcross(map(7,0),{0,0,3},0,1,o)
+    check(not overPlain,"without hazard reads nothing is a patch")
+end
 print("World jumps: "..checks.." jump finder checks passed")
