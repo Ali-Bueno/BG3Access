@@ -147,6 +147,67 @@ local MOVEMENT_EVERY,MOVED=1,0.05
 local FILM_AFTER=1.5
 -- A move this recent, or a server walk sent this recently, is a walk still under way (h.act).
 local WALK_RECENT,WALK_SENT=0.5,1.5
+-- Where a lift stands, said on its levers (2026-12-18). A sighted player sees the platform
+-- and where it is; the levers all look alike and carry no state of their own: the nautiloid's
+-- three "Neuralapparat" have no CurrentState, and each lift keeps its position in its own
+-- story database under its own names. So the platform is read where it is: a moving platform
+-- is a level instance (ls::LevelInstanceState, MovingPlatform) with its transform. Which
+-- lever belongs to which platform only the story says, from the files named here. The table is
+-- kept by hand (docs/world-navigation.md says how to check it against the story).
+-- The levers look alike, and three in one list could not be told apart (heard 2026-12-18:
+-- two said "platform here", the third, out of sight, nothing). Each therefore says its own
+-- place as well, which a sighted player sees and which never changes: the lower end, the
+-- upper end, or on the platform. The story names them so ("DownLever", "UpLever", the
+-- platform's own "S_PLT_" lever), and the nautiloid's heights agree (17.0, 22.8 and riding).
+-- The place stays when the lever is out of sight; the platform's state does not. A lever on
+-- the platform says no state: the platform is always where it is.
+M.LIFT_LEVERS={
+    -- TUT_Misc.txt DB_TUT_Misc_Elevator: the down lever, the up lever, the switch on it.
+    ["8db8f360-c12a-464f-bb4c-0361160663a8"]={"fda62ae9-c8c3-4ae9-ae87-3c0c5e18b42f","low"},
+    ["41dedacc-3e20-4dcb-abb9-52829e2fb89e"]={"fda62ae9-c8c3-4ae9-ae87-3c0c5e18b42f","high"},
+    ["03c4a72e-5129-8a69-3ae7-85e5f549079b"]={"fda62ae9-c8c3-4ae9-ae87-3c0c5e18b42f","on"},
+    -- Act1_DEN_Misc.txt DB_DEN_General_ElevatorLevers, platform S_DEN_ElevatorPLT.
+    ["66e3c440-2f6b-8cd3-4860-e24e0548298d"]={"dbd2352b-90fc-4d73-9aab-445a58840ee0","on"},
+    ["368d2417-96f6-4cd2-a173-66c02a772f71"]={"dbd2352b-90fc-4d73-9aab-445a58840ee0","high"},
+    ["13ea5ac4-e2a2-469e-a86c-3bc4eb6e47ff"]={"dbd2352b-90fc-4d73-9aab-445a58840ee0","low"},
+    -- Act1b_CRE_Exterior.txt DB_CRE_Dungeon_Elevator: the creche's rail lift.
+    ["6a5065f7-72d0-48a3-9871-4659d7243cf9"]={"70bb740a-76eb-4255-b607-e2dcad69dbeb","low"},
+    ["c4d746c1-22e4-4dfd-9be9-33e40428850a"]={"70bb740a-76eb-4255-b607-e2dcad69dbeb","high"},
+    ["893fcb67-a68d-4471-8dd5-28e66f907ae3"]={"70bb740a-76eb-4255-b607-e2dcad69dbeb","on"},
+    -- Act2_COL_General.txt DB_COL_Elevator_Controllers: 0 down, 1 up, -1 on the lift.
+    ["3caa8daf-2cf4-4f16-9f35-7398063cd7b6"]={"ed92ff43-774c-4bf9-a961-4d7aada54fcf","low"},
+    ["9d984a5b-a8b5-47e0-b4a0-f7b559f6d401"]={"ed92ff43-774c-4bf9-a961-4d7aada54fcf","high"},
+    ["38c76a3f-beaf-417b-be7e-62773c705c8f"]={"ed92ff43-774c-4bf9-a961-4d7aada54fcf","on"},
+    -- Act2_SHA_Trials_Generics.txt: the trials' lift, its bottom and top levers, and the top
+    -- one while it still lacks its handle (BrokenLever, swapped for TopLever once mended).
+    ["21a0c76f-31ca-43df-88ac-758fd197ae09"]={"465b0bce-a6d1-4811-b182-7b46849697cb","low"},
+    ["0dc881a5-dcb6-4323-af2f-1e3030b06adb"]={"465b0bce-a6d1-4811-b182-7b46849697cb","high"},
+    ["56ba35fc-bd73-4dd8-845b-4c9449f306f5"]={"465b0bce-a6d1-4811-b182-7b46849697cb","high"},
+    -- Act2_TWN_Distillery.txt DB_TWN_Distillery_ElevatorLevers.
+    ["dd32d3f7-b73d-4ead-a743-8379370ca4d2"]={"2aafca43-ecd3-4e23-a15e-d53d138b9219","low"},
+    ["340d6fd3-a0e4-4e9d-876d-50a1312822c8"]={"2aafca43-ecd3-4e23-a15e-d53d138b9219","high"},
+    ["5c4ca812-8a43-8c16-2be1-733ba7bfd233"]={"2aafca43-ecd3-4e23-a15e-d53d138b9219","on"},
+    -- Act3b_LOW_SteelWatchFoundry_GroundLevel.txt DB_LOW_SteelWatchFoundry_SmallElevator:
+    -- the cargo lift, outside lever "Down", inside lever "Up", and the one on the cart.
+    ["f6f8ebcc-6249-4278-8874-e5bc2de105e6"]={"a1294b2d-94fa-4cea-96dc-a6eeb5a4aed6","low"},
+    ["422413f8-37c0-40c5-b1fb-1e86f5c003ea"]={"a1294b2d-94fa-4cea-96dc-a6eeb5a4aed6","high"},
+    ["507b9737-25af-4600-aabb-8fc4fb3103af"]={"a1294b2d-94fa-4cea-96dc-a6eeb5a4aed6","on"},
+    -- Act3b_LOW_BaldursMouthGazette.txt DB_LOW_BaldursMouth_LiftSwitches: the walkway that
+    -- is raised and lowered; the story names no place for its two switches.
+    ["79df1477-7d8a-419d-9373-a68e5b8f52af"]={"a8dd4fa4-ffc9-4591-89fd-d55e0cd6f736"},
+    ["60f43418-c620-4d1f-96e2-0a54cf346ac3"]={"a8dd4fa4-ffc9-4591-89fd-d55e0cd6f736"},
+    -- Act3b_LOW_SewerBoosters.txt DB_LOW_Sewer_Raft_Stations: the raft's three call levers,
+    -- one at each station; it sails level, so here, across or moving.
+    ["47f3610a-3938-4782-af54-e9ca6d4a1198"]={"7003d87e-efb9-448c-b55b-c8b2ff03e914"},
+    ["11627578-da96-467f-9843-421f83578731"]={"7003d87e-efb9-448c-b55b-c8b2ff03e914"},
+    ["eeee465b-cdc2-4d5e-a8c2-745bddd7d308"]={"7003d87e-efb9-448c-b55b-c8b2ff03e914"},
+    -- Act1_UND_KethericCity_Environment.txt DB_UND_KethericStates_Hazards_PlatformLevers:
+    -- the hanging platforms swing between two sides; the story names no place for a lever.
+    ["bb7ced9c-bf81-48e3-9719-3bfde9b5aea3"]={"190c8ef7-a30c-487b-bd40-1355f7f6a947"},
+    ["7ac7ab85-1c8d-4503-91d4-94d8522487d7"]={"190c8ef7-a30c-487b-bd40-1355f7f6a947"},
+    ["01cbbb30-bd50-4ec3-80a7-a53250e8341d"]={"428c401b-1763-4d2c-bb0d-e1403c4d0464"},
+    ["13766b7c-8731-4f82-9d70-4c2c689b1775"]={"428c401b-1763-4d2c-bb0d-e1403c4d0464"},
+}
 function M.new()
     local api=Ext.Navigation
     local h={visible={},known={},sightAt=-math.huge,requestedAt=-math.huge,sequence=0,
@@ -1392,7 +1453,7 @@ function M.new()
                 now={name=fresh.name,kind=fresh.kind,contents=fresh.contents,downed=fresh.downed}})
         end
         for _,key in ipairs({"name","kind","contents","health","downed","open","closed","locked","clutter","position","breakable",
-            "lit","glow","effect","effects","switch","facing","steal","statuses","concentration"}) do
+            "lit","glow","effect","effects","switch","facing","steal","lift","liftEnd","statuses","concentration"}) do
             item[key]=fresh[key]
         end
         return item
@@ -1451,8 +1512,88 @@ function M.new()
         h.diagnostic("object-status-look",{status=status,object=object,look=look})
         return look
     end
+    -- Where a lift stands, said on its levers (M.LIFT_LEVERS, above M.new).
+    local LIFT_LEVERS=M.LIFT_LEVERS
+    -- The platform found for each lift, per scene: a save loaded on the same level, or a
+    -- character switch, asks again. A platform not found yet (its level instance still loading)
+    -- is asked again after LIFT_RETRY seconds; one whose entity is gone, at once.
+    -- Each platform is sampled at most once per LIFT_SAMPLE seconds and the sample serves every
+    -- lever of it: the scan reads all the levers in view in one go, and a second lever compared
+    -- with the first one's reading of the same moment never heard it move.
+    local LIFT_RETRY,LIFT_SAMPLE,LIFT_MOVED=5,0.25,0.05
+    local lifts={scene=nil,byId={},sample={},said={}}
+    local function platformOf(platform,now)
+        if lifts.scene~=h.scene then lifts.scene,lifts.byId,lifts.sample=h.scene,{},{} end
+        local known=lifts.byId[platform]
+        if known and known.entity and soft(function() return known.entity:IsAlive() end)==false then known=nil end
+        if known==nil or (not known.entity and now-known.at>=LIFT_RETRY) then
+            local found
+            local seen={}
+            for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("LevelInstanceState") end) or {}) do
+                local st=soft(function() return e.LevelInstanceState end)
+                if st and soft(function() return st.MovingPlatform end) then
+                    local ids=tostring(soft(function() return st.LevelInstanceID end) or "").." "
+                        ..tostring(soft(function() return st.MergedLevelTemplateUUID end) or "")
+                    seen[#seen+1]=ids
+                    if ids:lower():find(platform,1,true) then found=e end
+                end
+            end
+            -- Once per scene and platform, and again when one not found turns up: what the
+            -- moving platforms are called, to see a mismatch of names at once.
+            if not (known and not known.entity and not found) then
+                h.diagnostic("lift-platform",{platform=platform,found=found~=nil,moving=seen})
+            end
+            known={entity=found,at=now}
+            lifts.byId[platform]=known
+        end
+        local found=known.entity
+        if not found then return nil end
+        local st=soft(function() return found.LevelInstanceState end)
+        local at=vec(soft(function() return found.Transform.Transform.Translate end))
+            or vec(soft(function() return st.Transform.Translate end))
+        local lo,hi=vec(soft(function() return st.WorldBound.Min end)),vec(soft(function() return st.WorldBound.Max end))
+        if not at then return nil end
+        local center=lo and hi and {(lo[1]+hi[1])/2,at[2],(lo[3]+hi[3])/2} or at
+        local reach=lo and hi and math.max(hi[1]-lo[1],hi[3]-lo[3])/2 or 3
+        return at,center,reach
+    end
+    -- Where the platform is now and whether it moves: a change of place on any axis since the
+    -- sample before (within two seconds), since a raft or a hanging platform moves level.
+    local function platformSample(platform)
+        local now=h.time()
+        local last=lifts.sample[platform]
+        if last and now-last.at<LIFT_SAMPLE then return last end
+        local at,center,reach=platformOf(platform,now)
+        if not at then lifts.sample[platform]=nil; return nil end
+        local moved=last and now-last.at<2 and math.sqrt((at[1]-last.position[1])^2+(at[2]-last.position[2])^2
+            +(at[3]-last.position[3])^2)>LIFT_MOVED
+        local sample={at=now,position=at,center=center,reach=reach,moving=moved==true}
+        lifts.sample[platform]=sample
+        return sample
+    end
+    -- The platform's place from the lever: here, above, below, across, or moving.
+    local function liftState(id,position)
+        local lever=id and LIFT_LEVERS[id]
+        local platform=lever and lever[1]
+        if not platform or lever[2]=="on" or type(position)~="table" then return nil end
+        local sample=platformSample(platform)
+        if not sample then return nil end
+        local at,center,reach=sample.position,sample.center,sample.reach
+        local dy=at[2]-(position[2] or 0)
+        local state
+        if sample.moving then state="moving"
+        elseif dy>2.5 then state="above"
+        elseif dy<-2.5 then state="below"
+        elseif math.sqrt((center[1]-position[1])^2+(center[3]-position[3])^2)>reach+6 then state="across"
+        else state="here" end
+        if lifts.said[id]~=state then
+            lifts.said[id]=state
+            h.diagnostic("lift-state",{lever=id,state=state,platform=at,center=center,reach=reach,lever_at=position})
+        end
+        return state
+    end
     h.facingLogged={}
-    local function looks(entity,id,name,kind,state)
+    local function looks(entity,id,name,kind,state,position)
         local out={}
         local statuses=soft(function() return entity.StatusContainer.Statuses end)
         if statuses then
@@ -1487,6 +1628,8 @@ function M.new()
                 end
             end
         end
+        out.lift=liftState(id,position)
+        out.liftEnd=id and LIFT_LEVERS[id] and LIFT_LEVERS[id][2] or nil
         return out
     end
     -- A creature's effects as the target panel shows them when it is hovered (TargetInfo.xaml:
@@ -1609,10 +1752,10 @@ function M.new()
                 contents="unsearched"
             end
         end
-        local look=not character and looks(entity,id,name,kind,state) or {}
+        local look=not character and looks(entity,id,name,kind,state,position) or {}
         local creature=character and kind~="corpses" and creatureLooks(entity) or {}
         return {id=id,entity=entity,position=position,name=name,kind=kind,visible=true,
-            lit=look.lit,glow=look.glow,effect=look.effect,effects=look.effects,switch=look.switch,facing=look.facing,steal=look.steal,
+            lit=look.lit,glow=look.glow,effect=look.effect,effects=look.effects,switch=look.switch,facing=look.facing,steal=look.steal,lift=look.lift,liftEnd=look.liftEnd,
             statuses=creature.statuses,concentration=creature.concentration,
             open=type(state)=="table" and state.open or nil,
             closed=type(state)=="table" and state.open==false or nil,
@@ -3435,7 +3578,7 @@ function M.new()
                         item.remembered=true; item.marker=true; item.near=3
                         item.story=item.story or row.story; item.storyInside=item.storyInside or row.storyInside
                         -- Out of sight a flame or glow is not seen, as a door's state is not.
-                        item.lit,item.glow,item.effect,item.effects,item.switch,item.facing,item.steal=nil,nil,nil,nil,nil,nil,nil
+                        item.lit,item.glow,item.effect,item.effects,item.switch,item.facing,item.steal,item.lift=nil,nil,nil,nil,nil,nil,nil,nil
                         out[#out+1]=item; h.markers[id]=item
                     end
                 end

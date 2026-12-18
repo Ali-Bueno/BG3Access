@@ -343,6 +343,55 @@ do
     seenItem=find("item")
     check(seenItem.effect and not seenItem.glow and not seenItem.lit and not seenItem.facing,
         "an unnamed visual status is a visible effect; an unmoved object says no facing")
+    -- A lift's lever says where its platform stands, read from the moving platform's level
+    -- instance (the lever "item" stands at height 0).
+    do
+        local platform={LevelInstanceState={MovingPlatform=true,LevelInstanceID="S_PLT_Test_platform-1",
+            WorldBound={Min={-1,0,0},Max={1,0,4}}},Transform={Transform={Translate={0,6,2}}}}
+        local query=Ext.Entity.GetAllEntitiesWithComponent
+        Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+            if kind=="LevelInstanceState" then return {platform} end
+            return query(kind)
+        end
+        -- Time moves on between samples; the sight answer is kept fresh, as the game's would be.
+        local startNow,startSight=now,h.sightAt
+        local function later() now=now+300; h.sightAt=h.time() end
+        Host.LIFT_LEVERS.item={"platform-1","low"}
+        item.StatusContainer=nil; h.states={item={}}
+        check(find("item").lift=="above" and find("item").liftEnd=="low","a platform 6 m higher is above the lever, which says its own end")
+        platform.Transform.Transform.Translate={0,0.2,2}
+        later()
+        check(find("item").lift=="moving","a platform whose height changed since the last sample is moving")
+        -- A second lever of the same platform read in the same moment hears the same: the
+        -- sample serves every lever (two levers in view used to compare with each other).
+        check(find("item").lift=="moving","a second read in the same moment still says moving")
+        later()
+        check(find("item").lift=="here","a platform level with the lever and beside it is here")
+        -- A platform that moves level (a raft, a hanging platform) is moving too.
+        platform.Transform.Transform.Translate={3,0.2,2}
+        later()
+        check(find("item").lift=="moving","a platform that moved sideways is moving")
+        platform.Transform.Transform.Translate={0,0.2,2}
+        later(); find("item"); later()
+        Host.LIFT_LEVERS.item={"platform-1","on"}
+        check(find("item").liftEnd=="on" and not find("item").lift,"the lever on the platform says its place and no state")
+        -- A platform not loaded yet is asked for again after a few seconds, not given up on.
+        local second={LevelInstanceState={MovingPlatform=true,LevelInstanceID="S_PLT_Test_platform-2",
+            WorldBound={Min={-1,0,0},Max={1,0,4}}},Transform={Transform={Translate={0,0,2}}}}
+        local loaded=false
+        Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+            if kind=="LevelInstanceState" then return loaded and {second} or {} end
+            return query(kind)
+        end
+        Host.LIFT_LEVERS.item={"platform-2","low"}
+        check(find("item").lift==nil,"a platform not found says no state")
+        loaded=true; later()
+        check(find("item").lift==nil,"it is not asked again at once")
+        now=now+5000; h.sightAt=h.time()
+        check(find("item").lift=="here","but after a few seconds, and then found")
+        Host.LIFT_LEVERS.item=nil; Ext.Entity.GetAllEntitiesWithComponent=query
+        now,h.sightAt=startNow,startSight
+    end
     -- The game's placeholder name is no name: "%%% EMPTY", or its text in the player's language
     -- ("LEER"), read from the placeholder's handle.
     stats.EMPTY_EN={StatusEffect="fx",DisplayName="hEmptyEn;1"}

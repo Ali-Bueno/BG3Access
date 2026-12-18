@@ -738,6 +738,37 @@ constellation scripts (`Mods/Shared/Scripts/constellations`) and the story goals
   (the `BurningItem` script's `StatusDrivenLight`), and the story lights and puts out braziers
   with it. The client reads the item's `StatusContainer`; "lit" is said only with the setting
   "Say which lights are lit" on (`sayLit`, off by default: every torch would have it).
+- **Where a lift stands, on its levers.** A sighted player sees a lift's platform and where it
+  is; its levers look alike and carry no state (the nautiloid's three "Neuralapparat" have no
+  `CurrentState`). Each lift keeps its position in its own story database under its own names,
+  so the platform is read where it is instead: a moving platform is a level instance
+  (`LevelInstanceState.MovingPlatform`) with a transform. Its lever says "platform here",
+  "above", "below", "across" (level with the lever but away from it, the hanging platforms of
+  the Underdark city) or "moving" (its place changed on any axis since the sample before, so a
+  raft or a hanging platform that moves level is heard moving too; each platform is sampled at
+  most four times a second, and that sample serves every lever of it in view). Which lever
+  belongs to which platform only the story files say, so `M.LIFT_LEVERS` in
+  `a11y-world-host.lua` names them, each with the story database it comes from (first the
+  nautiloid's, the grove's and the Underdark city's; the next paragraph widens it). The table
+  is kept by hand: to check it, unpack the story goals of `Gustav.pak` and look up each lever
+  and platform uuid in the database its comment names.
+  The first walk (2026-12-18) found the nautiloid's platform by its uuid and followed its ride
+  from 23.5 m to 17.5 m. It also showed the three levers could not be told apart: two said
+  "platform here", the one out of sight nothing. So each lever now says its own place first,
+  "lower end", "upper end" or "on the platform", from the story's names (`DownLever`,
+  `UpLever`, the platform's `S_PLT_` lever; the heights agree), kept out of sight; the one on
+  the platform says no state, since the platform is always where it is. The Underdark city's
+  levers have no place in the story and say the state alone.
+
+  The same day the rule was widened to every lift the story gives levers, read from all 805
+  story files of `Gustav.pak` (twenty of them move platforms): besides the nautiloid and the
+  grove, the creche's rail lift, the colony lift, the Shar trials' lift (with its broken top
+  lever), the distillery lift and the Steel Watch foundry's cargo lift, each with its lower,
+  upper and riding lever where the story has them; the Baldur's Mouth walkway and the sewer
+  raft's three stations say the state alone. Left out, as no lever of theirs is a lift's: the
+  forge, the hag's cage, the altars, the creche's generator ring, the Steel Titan lift, and
+  the foundry's workroom lift, which moves the party between two copies of a room by teleport.
+  `Act2_SCL_Benchmark_Elevator.txt` is a benchmark scene, not the game.
 - **Glow and other visible effects.** A status with a `StatusEffect` on an item shows on it:
   the druid library's runes, active gems, a door's arcane lock. It is said in the game's own
   name when the game shows that name (no `DisablePortraitIndicator`), else "glowing" for the
