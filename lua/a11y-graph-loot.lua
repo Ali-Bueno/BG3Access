@@ -236,9 +236,15 @@ function M.new(ui)
             signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.enabled)
         end
         local difficulty = number(read(model, "DifficultyCheck"))
+        -- The difficulty is said with the victim's name as the page opens and heads the items;
+        -- it was a stop of one line (2026-12-18).
         if difficulty then
-            add({ key = "difficulty", label = ui.format("PickpocketDifficulty", "Difficulty: %s", difficulty), stop = "summary",
-                role = "Text" }, { passive = true, control = root })
+            local line = ui.format("PickpocketDifficulty", "Difficulty: %s", difficulty)
+            -- A theft says the victim's name again, not the difficulty (navigator: shortTitle).
+            snapshot.shortTitle = snapshot.title
+            snapshot.title = snapshot.title .. ". " .. line
+            snapshot.stopTitles.items = snapshot.stopTitles.items .. ", " .. line
+            signature[#signature + 1] = token(line)
         end
         local items = 0
         for s, slot in ipairs(list(read(victim, "Inventory"), "Slots")) do

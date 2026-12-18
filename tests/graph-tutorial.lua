@@ -121,6 +121,8 @@ local popup = node("ls.UIWidget", { Name = "TutorialPopup", ContextName = "Tutor
 canvas.children = { hotbar, notification, popup }
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "TutorialPopup" and snapshot.title == "Jumping", "popup recognized")
+check(entry(snapshot, "text").stop == "text" and entry(snapshot, "button/journal").stop == "text",
+    "the popup is one stop too: its text is the row above its buttons")
 check(snapshot.back and entry(snapshot, snapshot.back).label == "Close", "Escape maps to Close")
 check(Host.perform(snapshot.context, snapshot.back, "activate") and activated[#activated] == close, "Close activates")
 

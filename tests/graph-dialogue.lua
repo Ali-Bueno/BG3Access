@@ -121,6 +121,9 @@ check(entry(snapshot, "reply/0").label == "[GITHYANKI] Who are you?", "visible r
 check(entry(snapshot, "reply/3").label == "Continue.", "Continue is a legitimate reply")
 check(not entry(snapshot, "reply/1") and not entry(snapshot, "reply/2"), "hidden and unreadable replies filtered without shifting identity")
 check(snapshot.entries[2].key == "reply/0" and snapshot.entries[3].key == "reply/3", "actual AnswerIdx orders replies")
+check(entry(snapshot, "line").stop == "replies" and snapshot.entries[1].key == "line" and entry(snapshot, "reply/3").position.index == 2
+    and entry(snapshot, "reply/3").position.count == 2 and snapshot.initialKey == "reply/0",
+    "the line is the row above the replies, in their stop, and is not counted among them")
 check(not contains(entry(snapshot, "line").label, "internal") and not contains(entry(snapshot, "line").label, "old reply"), "debug and selected-answer echo excluded")
 check(Host.perform(snapshot.context, "reply/3", "focus") and highlighted == fourthModel, "focus highlights the real reply")
 check(chosen == nil and selections == 0, "browsing does not commit or select a reply")

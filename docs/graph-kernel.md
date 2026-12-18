@@ -912,8 +912,8 @@ is the choice. Each prompt, as it is now on the keyboard; the controller twins a
 - Reward (`reward` in `a11y-graph-panels.lua`). The title is the quest, its sentence, who
   receives and what is given. The cursor opens on the first choice, and the button that takes
   the reward is the last row under the choices: Enter, End, Enter. With nothing to choose it
-  opens on that button, as before. The quest's text and the given items keep their stops, to
-  be read again and for Space on an item.
+  opens on that button, as before. The given items keep their stop, for Space on an item; the
+  quest's text is no stop of its own (see "No stop holds text alone").
 - Modal tutorial (`a11y-graph-tutorial.lua`). One stop, opening on `TutorialFinishButton`
   (Continue while pages remain, then Finish); the text, already said on opening, is the row
   above.
@@ -924,8 +924,6 @@ is the choice. Each prompt, as it is now on the keyboard; the controller twins a
   landed on the way back.
 
 The level-up's Accept is left where it is: that page is a run of choices, not a prompt.
-None of this has been heard in the game. Not known from the offline tests: whether the
-game shows Continue on the frame the result is ready, or a moment later.
 
 A prompt opens there each time it comes up, not only the first time in a session. The
 navigator keeps a screen's cursor by its key, and the reaction, the reward and the save name
@@ -934,6 +932,48 @@ where the first had been left, with nothing chosen (found by review on 2026-12-1
 three carry `openFresh`: the navigator forgets their cursor when they close. `resetFocus`
 does not fit them, since it resets on every change of the screen, and choosing a reaction is
 one.
+
+### No stop holds text alone (2026-12-18)
+
+Many keyboard screens had a stop of lines that only inform: the trade's gold, the camp's
+supplies count, the map's region, the pickpocket's difficulty, the character panel's level,
+gold and weight. Each was a Tab press on the way to something else, and nothing said it
+unless the player went there. The pad pages never had them: a line the game's cursor cannot
+land on joins the screen's title, and a sum joins the heading of the goods it belongs to.
+The keyboard now does the same, and the rule is that one, in two parts. What only informs is
+said as the screen opens. What changes while the screen is up (gold after a trade, weight,
+supplies chosen) also sits in the heading of the stop it belongs to, said when Tab lands
+there, so it can be looked up again.
+
+The opening is said once. The navigator attaches a screen again each time it changes, and
+says its title with the cursor: with the gold in the trade's title, every buy said the mode,
+both sums and the prices again. A screen whose title carries such lines also gives a
+`shortTitle`, which is what is said when the same screen comes back changed (the trade's
+mode, the rest's name, the victim's, the quest's, "Choose a reaction"). A new `titleScope`
+(another reaction's event, another reason the map refuses travel) is said whole again.
+
+- Trade: mode, party gold, trader's gold and prices open the window; the trader's gold heads
+  the trader's goods, the party's gold each member's goods, an offer's gold its offer.
+- Camp supplies: the count opens the page, heads the supplies, and is the value of the button
+  that starts the rest.
+- Map: the region and why travel is refused open the map. The refusal also heads the
+  waypoints, where it can be heard again, and a new reason is said whole.
+- Pickpocket: the difficulty opens the page and heads the items.
+- Character panel: level, gold and weight open the panel and head the items.
+- Reward: the quest's sentence and the receiver open it; the receiver heads what is given.
+- Conversation: the line is the row above the replies, in their stop, and is not counted among
+  them. With no reply to give, it stays the one place the cursor has, where Space is the
+  game's skip.
+- Skill check: the check, its difficulty class and its result are the rows above its buttons.
+- Tutorial popup: its text is the row above its buttons, as in the modal tutorial.
+
+Kept, because Tab there goes from a list to what the list's selection is about: the
+description and sheet in character creation, the description on the appearance pages and the
+difficulty presets, the journal's objectives. Kept as lists worth walking: the roll's
+modifiers, the action bar's resources and turn order, a generic panel's description, the
+reward's given items. The main menu is left as it is. Not heard in the game.
+None of this has been heard in the game. Not known from the offline tests: whether the
+game shows Continue on the frame the result is ready, or a moment later.
 
 ## Donor and permitted differences
 
@@ -1250,7 +1290,7 @@ ignored `build/native/ui-reference`.
 | Stop | Entries |
 | --- | --- |
 | tabs | Equipment, Spellbook, Alchemy and Illithid Powers (`CustomEvent Toggle*`), under the game's tooltip names. Only the inventory page is adapted; another page shows its tabs, a "not available yet" line and Close. |
-| summary | The rendered `Level N`, party gold (`CurrentPlayer.PartyGold`) and the weight bar's rendered `currentWeightText` / `maxWeightText`. |
+| (no stop) | The rendered `Level N`, party gold (`CurrentPlayer.PartyGold`) and the weight bar's rendered `currentWeightText` / `maxWeightText` are said with the character's name as the panel opens and head the items stop. They were a stop, `summary`, until 2026-12-18. |
 | equipment | One entry per slot button (DataContext the slot VM: `SlotType`, `Item`, `IsEnabled`), named by `SelectedEquipmentSlotTextBlockStyle`, with the worn item or Empty. Enter presses the slot (`ShowAvailableEquipmentDelayedCommand`). |
 | items | The realized `InventoryHolder` rows (the `LSGrid` panel does not virtualize), so the game's filter and sort apply. Name, quantity, new, stolen. Enter runs `UseGameObject(item)`, the double click. |
 | actions | Lock Inventory (checkbox) and Close, which Escape presses. |
@@ -1405,10 +1445,9 @@ screen then never keeps a read, and that would otherwise go unnoticed.
 can stay in the tree with collapsed content, so they claim input only while a text
 is visible, and then rank above dialogue and loot. The title, step and rendered
 text (with the player's key names) are spoken when the window opens or turns a
-page. In the popup the text is one group and the buttons another; the modal tutorial is one
-group, its text the row above its buttons, and opens on the button that goes on (see "Prompts
-open where the next press belongs"). The page icon buttons are named
-Previous page and Next page. Enter clicks the real button. In `ModalTutorial`, the
+page. Each is one group, its text the row above its buttons; the modal tutorial opens on
+the button that goes on (see "Prompts open where the next press belongs"). The page icon
+buttons are named Previous page and Next page. Enter clicks the real button. In `ModalTutorial`, the
 game binds Escape to FinishTutorial, so the graph leaves Escape alone; in
 `TutorialPopup`, Escape presses its Close button.
 

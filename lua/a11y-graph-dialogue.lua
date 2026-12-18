@@ -235,7 +235,7 @@ function M.new(ui)
             -- Only what the game shows: the line is collapsed with subtitles off
             -- (ShowSubtitles, ActiveDialogue.ShowSubtitle), and its speakerName span is
             -- filled only with the DisplaySpeaker option.
-            passive("line", line or title, "line", body)
+            local lineRow = passive("line", line or title, "line", body)
             snapshot.passiveSpeech = line and { key = token(active) .. token(line), text = line } or nil
             snapshot.passiveScope = "dialogue/" .. token(root) .. token(active)
             signature[#signature + 1] = token(active) .. token(line)
@@ -288,6 +288,19 @@ function M.new(ui)
                 end
             end
             if controller and not snapshot.focusKey then snapshot.focusKey = "line" end
+            -- On the keyboard the line is the row above the replies, in their stop: Up from the
+            -- first reply reads it again, and no stop holds it alone (2026-12-18). The replies
+            -- keep their own count. With no reply to give it stays the one place the cursor has.
+            if not controller and replyCount > 0 and lineRow then
+                lineRow.stop, lineRow.speechPosition = "replies", false
+                local n = 0
+                for _, row in ipairs(snapshot.entries) do
+                    if row.stop == "replies" and row ~= lineRow then
+                        n = n + 1
+                        row.position = { index = n, count = replyCount }
+                    end
+                end
+            end
             -- During a voiced line there may be no reply to inspect. Let the
             -- game's Space/UISkipDialog binding perform its native skip.
             snapshot.nativeSpace = replyCount == 0
@@ -519,10 +532,16 @@ function M.new(ui)
         local rank = { line = 1, replies = 2, modifiers = 3, added = 4, available = 5, history = 1, book = 1, actions = 6 }
         -- The keyboard's check opens on Roll Dice: its buttons come after the check's own lines,
         -- and the bonuses still to add are the next Tab from them.
-        if roll and not controller then rank = { line = 1, actions = 2, available = 3, added = 4, modifiers = 5 } end
+        if roll and not controller then
+            rank = { line = 1, actions = 2, available = 3, added = 4, modifiers = 5 }
+            -- The check, its difficulty class and its result are the rows above its buttons: no
+            -- stop holds them alone (2026-12-18).
+            for _, row in ipairs(snapshot.entries) do if row.stop == "line" then row.stop, row.sub = "actions", 0 end end
+        end
         for i, row in ipairs(snapshot.entries) do row.order = i end
         table.sort(snapshot.entries, function(a, b)
             if a.stop ~= b.stop then return rank[a.stop] < rank[b.stop] end
+            if (a.sub or 1) ~= (b.sub or 1) then return (a.sub or 1) < (b.sub or 1) end
             return a.order < b.order
         end)
         snapshot.context = table.concat(signature)

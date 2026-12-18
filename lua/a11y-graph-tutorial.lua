@@ -247,7 +247,7 @@ function M.new(ui)
         if text == "" then text = title end
         local snapshot = { key = modal and "Tutorial" or "TutorialPopup", title = title, entries = {},
             quietAttach = true, quietUpdates = true, repeatNavigation = true, modal = true,
-            stopTitles = { text = title, actions = ui.translate("TutorialActions", "Tutorial actions") } }
+            stopTitles = { text = title } }
         local bindings, signature = {}, { token(widget.name), token(root), token(model), token(title),
             token(step), token(text) }
         local function add(row, binding)
@@ -256,12 +256,13 @@ function M.new(ui)
             binding.enabled = row.enabled ~= false
             signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.enabled)
         end
-        add({ key = "text", label = text, stop = "text", role = "Text", speechPosition = not modal and nil },
+        add({ key = "text", label = text, stop = "text", role = "Text", speechPosition = false },
             { passive = true, control = bodyObject or root, document = bodyObject ~= nil,
               documentControl = bodyObject })
-        -- The modal tutorial is one stop, and its cursor opens on the button that goes on
-        -- (2026-12-18): the text is said as the window opens, so Enter turns the page or finishes
-        -- with no Tab first. The text is the row above the buttons, for Up to read it again.
+        -- A tutorial window is one stop: the text is the row above the buttons, for Up to read it
+        -- again, and no stop holds it alone. The modal tutorial's cursor opens on the button that
+        -- goes on (2026-12-18): the text is said as the window opens, so Enter turns the page or
+        -- finishes with no Tab first.
         local forward
         local progress = 0
         for _, button in ipairs(found.buttons) do
@@ -276,8 +277,8 @@ function M.new(ui)
                 local key = "button/" .. (button.name or (button.progress and ("progress" .. progress))
                     or tostring(#snapshot.entries))
                 if bindings[key] then key = key .. "/" .. #snapshot.entries end
-                add({ key = key, label = label, stop = modal and "text" or "actions", role = "Button", activate = true,
-                    speechPosition = not modal and nil, enabled = read(object, "IsEnabled") ~= false }, { control = object })
+                add({ key = key, label = label, stop = "text", role = "Button", activate = true,
+                    speechPosition = false, enabled = read(object, "IsEnabled") ~= false }, { control = object })
                 if modal and button.name == "TutorialFinishButton" and read(object, "IsEnabled") ~= false then forward = key end
                 if not modal and read(object, "CommandParameter") == "CloseWidget" then snapshot.back = key end
             end

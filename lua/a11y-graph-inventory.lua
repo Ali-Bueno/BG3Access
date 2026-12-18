@@ -1196,9 +1196,14 @@ function M.new(host)
                 summary[#summary + 1] = host.format("InventoryWeight", "Weight: %s of %s",
                     texts.currentWeightText, texts.maxWeightText)
             end
-            for i, line in ipairs(summary) do
-                add({ key = "summary/" .. i, label = line, stop = "summary", role = "Text" },
-                    { passive = true, control = root })
+            -- Said with the character's name as the panel opens, and heading the items, where the
+            -- gold and the weight can be looked up again; they were a stop of text (2026-12-18).
+            if #summary > 0 then
+                local lines = table.concat(summary, ", ")
+                -- An item moved or equipped says the name again, not the gold and weight.
+                snapshot.shortTitle = snapshot.title
+                snapshot.title = snapshot.title .. ". " .. table.concat(summary, ". ")
+                snapshot.stopTitles.items = (snapshot.stopTitles.items and (snapshot.stopTitles.items .. ", ") or "") .. lines
             end
 
             for _, row in ipairs(slots) do row.slotType = enum(read(row.slot, "SlotType")) or "?" end

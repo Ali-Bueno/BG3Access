@@ -264,14 +264,17 @@ check(table.concat(order, ",") == "slot/Helmet,slot/Max,slot/MeleeMainHand,slot/
     "slots follow the panel's columns, not the tree's order")
 check(entry(snapshot, "slot/Max").label == tr("haedaccc7gffa0g4a2fg99bcg6703ffbb8ad7") .. ": " .. tr(EMPTY),
     "the light source slot (SlotType Max) is named Light Source")
-check(snapshot.key == "Inventory" and snapshot.title == "Tav", "the keyboard character panel is a graph screen titled by the character")
+check(snapshot.key == "Inventory" and snapshot.title:find("Tav. Level 3. ", 1, true) == 1,
+    "the keyboard character panel is a graph screen titled by the character: " .. tostring(snapshot.title))
 check(entry(snapshot, "tab/InventoryToggleButton").selected and not entry(snapshot, "tab/InventoryToggleButton").activate
     and entry(snapshot, "tab/SpellbookToggleButton").activate
     and entry(snapshot, "tab/InventoryToggleButton").label == tr(EQUIPMENT), "the page buttons are tabs under the game's names")
-check(entry(snapshot, "summary/1").label == "Level 3", "the summary reads the rendered level")
-check(entry(snapshot, "summary/2").label:find("1234", 1, true) and entry(snapshot, "summary/3").label == "Weight: 12.5 of 85",
-    "party gold and the weight bar's rendered values are read")
-check(not entry(snapshot, "summary/4"), "the character sheet column is not read as summary")
+check(snapshot.title:find("1234", 1, true) and snapshot.title:find("Weight: 12.5 of 85", 1, true),
+    "party gold and the weight bar's rendered values are said as the panel opens: " .. tostring(snapshot.title))
+check(snapshot.stopTitles.items:find("1234", 1, true) and snapshot.stopTitles.items:find("Weight: 12.5 of 85", 1, true)
+    and not entry(snapshot, "summary/1"), "and head the items, with no stop of text: " .. tostring(snapshot.stopTitles.items))
+check(snapshot.shortTitle and not snapshot.shortTitle:find("1234", 1, true),
+    "an item moved says the name again, not the gold and the weight: " .. tostring(snapshot.shortTitle))
 check(entry(snapshot, "slot/Helmet").label == tr("h58b71a66g5678g4147g937cg48c99e07c2d5") .. ": " .. tr(EMPTY)
     and not entry(snapshot, "slot/Helmet").secondary, "an empty slot is named by the game and says Empty")
 check(entry(snapshot, "slot/MeleeMainHand").label:find("Longsword", 1, true) and entry(snapshot, "slot/MeleeMainHand").secondary,
