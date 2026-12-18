@@ -138,7 +138,7 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 ## Open questions
 
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
-- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review not posted yet. Follow-ups for #47 and #49: notes/github.md.
+- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, waiting for JeanStiletto's fixes. Follow-ups posted on #47 and #49: notes/github.md.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 

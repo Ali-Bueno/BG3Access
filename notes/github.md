@@ -222,5 +222,7 @@ Moved word for word from NOTEBOOK.md on 2026-12-16 (the notebook split); the dat
     and Y are held, the stick/LT/RT/Start/L3/R3 may still move the game's hidden Options page;
     A on another game tab while on the mod tab returns nil ("Action unavailable"); RB on the
     last tab always taken (loses the game's wrap if it has one); inspect before the action
-    filter; PadBindingHelp says Escape and is heard only on Space. Review comment not posted
-    yet (needs the player's word).
+    filter; PadBindingHelp says Escape and is heard only on Space. Review posted on the
+    player's word 2026-12-18 (#51 issuecomment-7849977398: fixes pushed to the PR, we merge it
+    into glos-access); the follow-ups above posted on closed #47 (7849985634) and #49
+    (7849986263), asking for later PRs against glos-access/BG3Access.
