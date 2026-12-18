@@ -175,3 +175,14 @@ Moved word for word from NOTEBOOK.md on 2026-12-16 (the notebook split); the dat
     HELP_FIGHT and docs/keys.md, no pad key. Russian, suggested: CombatCastNow "Применение: [1],
     целей: [2]"; CombatAimingPool "..., запас здоровья: [3]"; CombatTargetChosenPool/PoolLeft
     "осталось здоровья: [N]".
+- 2026-12-18, player's decision: the outside PRs opened on blindadventurer/BG3Access (#47-#51)
+  are finished there as reviews, but merged by us into glos-access/BG3Access main (the shared
+  repo, the only one we push to now); each PR on blindadventurer is then closed with thanks and
+  a link to the merge commit in glos-access. Where they stand that day: #47 has 3 new commits
+  after our review (text characters, closer/further, one name for respec; keys as printed on
+  AZERTY/QWERTZ; one row for nameless places behind one door; End turn / Leave turn-based mode
+  on the action bar) and the Porte stem is fixed (LANDMARK_EXCLUDED fr = "Porte de Baldur");
+  #48 unchanged since the clean review; #49 answered the review on 2026-12-18 (Enter shares
+  I's path, Sleep's pool not confirmed live, smaller points, plus a separate commit aiming a
+  thrown item at creatures that we may drop); #51 (JeanStiletto, for #50) not yet reviewed.
+  None of the new commits reviewed yet.

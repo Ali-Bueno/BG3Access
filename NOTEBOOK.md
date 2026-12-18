@@ -138,7 +138,7 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 ## Open questions
 
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
-- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). Open PRs #47 (French), #48 (background skills), #49 (spell targeting): notes/github.md.
+- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). Open PRs #47 (French), #48 (background skills), #49 (spell targeting), #51 (pad Options, for #50): merged by us into glos-access main, then closed on blindadventurer with a link (player, 2026-12-18); new commits of #47, #49 and all of #51 not reviewed yet: notes/github.md.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 
