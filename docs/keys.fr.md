@@ -297,7 +297,8 @@ Ce que vous pouvez demander :
 La barre d'actions :
 
 - Tab : ouvrir la barre d'actions. Ses parties suivent la barre du jeu de gauche à droite :
-  Personnage, Armes, Actions, Ressources, Réactions, Tour et repos, Ordre des tours. Tant que le
+  Personnage, Armes, Actions, Ressources (avec les réactions, activées ou non), Tour et repos,
+  Ordre des tours. Tant que le
   jeu n'affiche qu'une section, une partie Sections avant Tour et repos les affiche toutes à
   nouveau.
 - Tab et Maj+Tab : partie suivante ou précédente. Tab après la dernière partie, ou Échap,

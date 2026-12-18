@@ -273,7 +273,7 @@ Pytania, które możesz zadać:
 Pasek akcji:
 
 - Tab: otwiera pasek akcji. Jego części idą jak pasek gry, od lewej do prawej: Postać, Broń,
-  Akcje, Zasoby, Reakcje, Tura i odpoczynek, Kolejność tur. Gdy gra pokazuje tylko jedną
+  Akcje, Zasoby (z reakcjami, włączonymi lub nie), Tura i odpoczynek, Kolejność tur. Gdy gra pokazuje tylko jedną
   sekcję, przed Turą i odpoczynkiem jest część Sekcje, która znów pokazuje wszystkie.
 - Tab i Shift+Tab: następna lub poprzednia część. Tab za ostatnią częścią albo Escape wraca do
   świata.

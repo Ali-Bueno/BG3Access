@@ -26,8 +26,9 @@ The screen mirrors the game's bar left to right (agreed with the player 2026-11-
 "The game's action bar" below). Stops, Tab / Shift+Tab: Character (portrait, character sheet,
 level up while the game offers it, movement), Weapons (equipped weapons, weapon set, dual wield, light source), Actions, Resources
 ("1 of 2 left", in words: a German voice read "1/1" as a date; click = the game's filter,
-and the filtering row adds "filter on", said again under the cursor when Enter switches it),
-Reactions (on/off), Sections (the tabs; Custom is where 1–0 work; listed only while a section
+and the filtering row adds "filter on", said again under the cursor when Enter switches it;
+the reactions follow as rows, on or off: a reaction is spent like a resource, and a part of
+their own was one more Tab for two or three rows, the player's wish of 2026-12-18), Sections (the tabs; Custom is where 1–0 work; listed only while a section
 is picked, to show all again: with all shown, Ctrl+Up/Down already jumps between the bars as
 zones of Actions, and the stop was a second way to the same place, heard 2026-12-18),
 Turn and rest (End turn, Cancel end turn, Flee, turn-based mode, rests, camp: only what the bar

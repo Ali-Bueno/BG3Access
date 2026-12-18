@@ -1,7 +1,7 @@
 -- The combat HUD on Tab (docs/combat.md): a graph screen over the always-present HotBar widget
 -- (gui::DCHotBar), opened by the world's Tab and closed by Escape or by readying an action.
 -- Stops follow the bar left to right: Character, Weapons, Actions (a zone per bar section,
--- Ctrl+Up/Down), Resources, Reactions, Sections (tabs), Turn and rest, Turn order.
+-- Ctrl+Up/Down), Resources (with the reactions), Sections (tabs), Turn and rest, Turn order.
 -- Controls, commands and labels: HotBar.xaml and docs/combat.md "The game's action bar".
 --
 -- Facts (live 2026-11-20, docs/combat.md "Data and commands"):
@@ -562,7 +562,7 @@ function M.new(ui)
         local snapshot = { key = "CombatHud", title = T("CombatHudTitle", "Action bar"), entries = {}, back = "close",
             stopTitles = { character = T("CombatHudCharacter", "Character"), weapons = T("CombatHudWeapons", "Weapons"),
                 actions = T("CombatHudActions", "Actions"), resources = T("CombatHudResources", "Resources"),
-                reactions = T("CombatHudReactions", "Reactions"), sections = T("CombatHudSections", "Sections"),
+                sections = T("CombatHudSections", "Sections"),
                 turn = T("CombatHudTurn", "Turn and rest"),
                 order = T("CombatHudOrder", "Turn order") },
             regionTitles = {},
@@ -863,13 +863,16 @@ function M.new(ui)
             add({ key = "resources/cantrips", label = label, stop = "resources" }, clickBinding(named.CantripResourceButton, command("FilterCantripsCommand", TIP.Cantrips)))
         end
 
-        -- Reactions: each with its on/off state. They are switched on the character panel's
-        -- reactions page (CharacterSheetTemplates_k InterruptPanelTemplate), which a click on
-        -- the bar's reactions line opens; the row is that button, not a switch of its own.
+        -- Reactions: each with its on/off state, in the Resources part after the counters. A
+        -- reaction is spent like one (Opportunity Attack takes the turn's reaction), and the
+        -- list is short; a part of its own was one more Tab for two or three rows (the player's
+        -- wish, 2026-12-18). They are switched on the character panel's reactions page
+        -- (CharacterSheetTemplates_k InterruptPanelTemplate), which a click on the bar's
+        -- reactions line opens; the row is that button, not a switch of its own.
         for i, interrupt in ipairs(list(pcp, "Interrupts")) do
             local name = plain(read(interrupt, "Name")) or plain(read(read(interrupt, "Interrupt"), "Name"))
             if name then
-                add({ key = "reactions/" .. i .. "/" .. name, label = name, stop = "reactions",
+                add({ key = "reactions/" .. i .. "/" .. name, label = name, stop = "resources",
                     value = read(interrupt, "Enabled") == true },
                     clickBinding(named.ReactionsLineBtn, command("CustomEvent", "ToggleInterrupts")))
             end

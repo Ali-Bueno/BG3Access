@@ -80,7 +80,7 @@ for _, e in ipairs(snapshot.entries) do
     byKey[e.key] = e
     if not stops[e.stop] then stops[e.stop] = true; order[#order + 1] = e.stop end
 end
-check(table.concat(order, ",") == "character,weapons,actions,resources,reactions,turn",
+check(table.concat(order, ",") == "character,weapons,actions,resources,turn",
     "stops follow the bar left to right: " .. table.concat(order, ","))
 -- The class icon says the game's own tooltip, the ToggleInventory caption and key, not the
 -- portrait's "Double-click to centre the camera" (heard 2026-12-13).
@@ -148,6 +148,8 @@ check(byKey["turn/FleeButton"] == nil, "a hidden button is not listed")
 -- and its enum parameter (a Lua string to SetCurrentShownDeckCommand was refused, 2026-11-30).
 check(not byKey["options/lock"] and not stops.options, "the bar's lock and rows are not listed: they only serve the mouse and the eye")
 check(byKey["reactions/1/Opportunity Attack"].value == true, "reactions with their state")
+check(byKey["reactions/1/Opportunity Attack"].stop == "resources" and not stops.reactions,
+    "the reactions are rows of the Resources part, not a part of their own")
 G.perform(bindings["resources/1/Action point"], "activate")
 check(ran[#ran][1] == "click" and ran[#ran][2] == "resource/button",
     "a resource clicks its own button: the game's triggers filter or show all again")
