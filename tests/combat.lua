@@ -1824,4 +1824,83 @@ do
     check(not r.combat.aimsAtGround(), "the step ends with the action")
 end
 
+-- A shared turn as the portraits show it (2026-12-18): the selected one, who acts now, and the
+-- hourglass on one that has ended while its ending can still be taken back. R names the others
+-- who can act with what each has left, after the selected character.
+do
+    local function vm(props) return { GetProperty = function(_, key) return props[key] end } end
+    local function widget(name, context, data)
+        return { Type = "ls::UIWidget", GetProperty = function(_, key)
+            return ({ Name = name, ContextName = context, DataContext = data })[key] end }
+    end
+    local fight = { CombatState = { Participants = {} } }
+    local entities = {}
+    local function fighter(id)
+        local e = { Uuid = { EntityUuid = id }, TurnBased = { CombatTeam = "1", IsActiveCombatTurn = id ~= "imp" }, PartyMember = id ~= "imp" and {} or nil,
+            Health = { Hp = 10, MaxHp = 10 }, CombatParticipant = { CombatHandle = fight, Flags = "CanFight", InitiativeRoll = 10 } }
+        entities[id] = e; fight.CombatState.Participants[#fight.CombatState.Participants + 1] = e
+        return e
+    end
+    fighter("tav"); fighter("gale"); fighter("wyll"); fighter("karlach"); fighter("imp")
+    local function inTurn(id, current, ended, canAct)
+        return vm({ EntityUUID = id, Name = id, IsCurrentTurn = current, CanAct = canAct, PlayerCharacterProperties = vm({ EndTurnRequested = ended }) })
+    end
+    local uiData = { CurrentPartyCharactersInTurn = { inTurn("tav", true, false, true), inTurn("gale", false, true, true), inTurn("wyll", false, true, false),
+        inTurn("karlach", false, true, nil) } }
+    local function pick(id, current, ended)
+        return vm({ EntityUUID = id, Name = id, IsCurrentTurn = current, StatusEffects = {},
+            PlayerCharacterProperties = vm({ EndTurnRequested = ended }) })
+    end
+    local playerProps = { SelectedCharacter = pick("tav", true, false), UIData = vm(uiData) }
+    local player = vm(playerProps)
+    local children = { widget("HotBar", "HotBar", vm({ CurrentPlayer = player })) }
+    local root = { Type = "Canvas", VisualChildrenCount = #children, VisualChild = function(_, i) return children[i] end }
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    _G.Ext = { UI = { GetRoot = function() return root end }, Entity = { Get = function(uuid) return entities[uuid] end },
+        StaticData = { GetAll = function() return {} end } }
+    _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end }
+    local h = module("a11y-combat-host").new()
+    local state, order, shared = h.state(), h.order(), h.turnShared()
+    -- The selected one under its hourglass: the state says so.
+    playerProps.SelectedCharacter = pick("gale", false, true)
+    local galeState = h.state()
+    playerProps.SelectedCharacter = pick("tav", true, false)
+    _G.Ext, _G.Nav = saved.Ext, saved.Nav
+    check(#shared == 4 and shared[2].resources and table.concat(state.acting, ",") == "tav" and not state.actor.ended,
+        "the turn's party list is kept whole with what each has left for R, and only those still acting are named in the turn")
+    check(galeState.actor.ended and galeState.actor.undo, "a selected one that has ended carries the hourglass and its take-back")
+    local by = {}
+    for _, who in ipairs(order) do by[who.name] = who end
+    check(by.tav.selected and by.tav.current and not by.tav.ended, "the selected one is marked, and acts now")
+    check(not by.gale.selected and not by.gale.current and by.gale.ended and by.gale.undo,
+        "one that has ended is not acting now, though its turn flag stays set, and its ending can be taken back")
+    check(by.wyll.ended and not by.wyll.undo, "one that cannot act has no ending to take back")
+    check(by.karlach.ended and not by.karlach.undo, "an unread CanAct offers nothing to take back")
+    check(not by.imp.current and not by.imp.ended and not by.imp.selected, "an enemy carries none of it")
+
+    local g, shared
+    g = fixture({ turnShared = function() return shared end })
+    g.state.inCombat = true; g.state.acting = { "Tav", "Lae'zel" }; g.state.myTurn = true
+    g.state.actor = { id = "tav", name = "Tav", health = { hp = 20, max = 30 } }
+    shared = {
+        { id = "tav", name = "Tav", current = true, resources = g.state.resources },
+        { id = "lz", name = "Lae'zel", current = true, resources = { bonus = 1, movement = 4 } },
+        { id = "gale", name = "Gale", ended = true, undo = true, resources = {} } }
+    g.order = { { name = "Tav", selected = true, current = true }, { name = "Gale", ended = true, undo = true }, { name = "Imp", enemy = true } }
+    g.tick(); g.tick()
+    g.combat.action("combatStatus")
+    check(g.last() == "Tav, 20 of 30 health, action, bonus action, reaction, 9 m movement. Lae'zel: bonus action, 4 m movement. Gale: turn ended, can be taken back",
+        "R says the selected character first, then the others in the turn: " .. g.last())
+    -- One down in the turn only rolls its death saves.
+    shared[2].health = { hp = 0, max = 20 }
+    g.combat.action("combatStatus")
+    check(g.last():find("Lae'zel: down", 1, true) and not g.last():find("Lae'zel: bonus", 1, true),
+        "R says a downed member as down, not with its resources: " .. g.last())
+    shared[2].health = nil
+    g.combat.action("combatOrder")
+    check(g.last() == "Tav selected acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
+    g.state.actor = { id = "gale", name = "Gale", ended = true, undo = true }; g.tick(1); g.tick(1)
+    check(g.last() == "Gale, turn ended, can be taken back", "one picked under its hourglass is said so: " .. g.last())
+end
+
 print("Combat: " .. checks .. " announcement, aiming, movement, answer and binding checks passed")

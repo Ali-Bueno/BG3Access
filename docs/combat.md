@@ -494,6 +494,24 @@ Final keys must be checked against world navigation (L is taken) and the game de
 - The steered character's name when it changes (F1-F4, [ and ], a portrait click), in and out
   of a fight (2026-12-05). Not when the game loads, and in a fight not when a turn
   announcement made within 0.4 s, before or after the change, already names them.
+- A shared turn as the portraits show it (2026-12-18). Party members next to each other in
+  initiative act in one turn, and the game marks it only in pictures: their portraits are
+  large, the selected one's arrow is lit, and one that has pressed End Turn lies under an
+  hourglass while the others still act. Its ending is a request (`EndTurnRequested`), and the
+  recap over the End Turn button (`EndTurnRecap` in `HotBar.xaml`) offers Cancel End Turn for it
+  while it could still act (`CanAct`, and only when the game says so); `UICancelEndTurn` is
+  Space, like End Turn. So the turn order says "acting now" and "turn ended, can be taken
+  back", and Shift+R also "selected" (the bar's rows leave that to its Character part: as the
+  row's selected state, switching character with F1 to F4 said "not selected" on the row under
+  the cursor); R adds the others in the turn after the selected character, each with what it
+  has left or "down", read only when R asks; and a character picked under its hourglass is
+  named with it. "Acting now" had been
+  read from `TurnBased.IsActiveCombatTurn`, which stays set on one that has ended; for the
+  party in the turn it is the list's `IsCurrentTurn` now. Read from the game's files and
+  executable. Space on the keyboard ends the turn and takes the ending back (tried in a fight,
+  2026-12-18); the bar's Turn and rest part offers Cancel end turn as well while the game shows
+  it. The new sentences of the turn order are not heard yet. Open for a native reader: Shift+R
+  says the game's own "Selected" after a name, which may read oddly in Russian and Polish.
 
 ## BG3 additions
 
