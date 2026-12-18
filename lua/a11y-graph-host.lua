@@ -888,7 +888,7 @@ local function inspectUncached(widget)
         if not newGameAdapter then
             if not _G.NewGameGraph then return nil, "new game adapter unavailable" end
             newGameAdapter = _G.NewGameGraph.new({ read = read, text = text, renderedText = renderedText, walk = walk,
-                class = class, label = label, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
+                class = class, label = label, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim, sentences = H.sentences,
                 translate = function(key, fallback) return H.translate(key, fallback) end,
                 format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
         end

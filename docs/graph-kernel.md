@@ -648,6 +648,18 @@ titles do not repeat when the first focused line already contains the title.
 The September 29 regression fixtures cover these corrections. BG3 was closed
 during validation; corrected live speech and scan timings still need testing.
 
+A question is heard whole and answered with one key (2026-12-18). The keyboard `MessageBox`
+opened on its first line of text, the question itself often a line further down and the
+answers a Tab away: Down, Tab, Enter to say yes. RTAccess's general message box has the same
+shape, but its later prompts (`ExitLocationScreen`) say the whole prompt as the screen opens
+and open on Accept, and that is the rule taken here. All the box's text is the title, said
+once when it opens. The cursor opens on the answer the game's own Enter gives, the button
+bound to `UIAccept`, or the first enabled button where none is; so Enter confirms and Escape
+declines, as they do for a sighted player. The lines stay entries above the answers in the
+one stop, for Up to read them again, and nothing counts its place there. A box with a text
+field still opens in the field, and the difficulty's explanation (`DMSettingsMoreInfo`) is
+still read line by line. Not heard yet; a box with a countdown has not been met.
+
 ### Guardian selection
 
 `a11y-graph-guardian.lua` handles the keyboard `Companion` step using the visible

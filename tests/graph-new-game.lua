@@ -249,6 +249,10 @@ canvas.children = { dm, message }
 snapshot = Host.snapshot()
 check(snapshot.back == "button/2" and #snapshot.entries == 4, "repeated message-box button names have distinct actions")
 check(entry(snapshot, "text/2").label == "Start with these rules?", "popup reads formatted runs instead of ForceUpdate sentinel")
+check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "button/1",
+    "a question says all its text and opens on the answer the game's Enter gives: " .. tostring(snapshot.title))
+check(entry(snapshot, "text/1").stop == "actions" and entry(snapshot, "button/2").stop == "actions",
+    "its lines sit above the answers in one stop, with no Tab between them")
 local tutorialModel = node("ls.DCMessageBox", { CheckBoxLabelProperty = "Enable tutorials", CheckBoxValueProperty = true })
 local tutorialCheck = node("ls.LSToggleButton", { Name = "CheckBox", DataContext = tutorialModel })
 tutorialCheck.click = function() tutorialModel.props.CheckBoxValueProperty = not tutorialModel.props.CheckBoxValueProperty end
@@ -602,11 +606,21 @@ end
 -- Quit confirmation is the same game-owned MessageBox, even without CC or
 -- difficulty underneath it. Closing any modal must not announce a dying parent.
 canvas.children = { main, message }
+-- A box whose answers are all greyed out (the game still busy) opens on a line, not on nothing.
+accept.props.IsEnabled, reject.props.IsEnabled = false, false
+do
+    local s = assert(Host.snapshot())
+    local opens = s.initialKey and entry(s, s.initialKey)
+    check(opens and opens.enabled ~= false, "with no answer to give the box opens on its text: " .. tostring(s.initialKey))
+end
+accept.props.IsEnabled, reject.props.IsEnabled = nil, nil
 local quitSnapshot = assert(Host.snapshot())
 check(quitSnapshot.modal and quitSnapshot.key:find("MessageBox", 1, true) == 1,
     "main-menu confirmation takes priority and exposes its actual controls")
 local dialogNav = Navigator.new(Host, K); dialogNav.start(); now = now + 100; dialogNav.tick()
 check(not spoken[#spoken]:find("Confirm. Confirm", 1, true), "dialog title is not repeated on its first text line")
+check(spoken[#spoken]:find(quitSnapshot.title, 1, true) == 1 and #quitSnapshot.title > #"Confirm" and spoken[#spoken]:find("Yes", 1, true)
+    and dialogNav.status().focus == "button/1", "the question is heard whole, then the answer the cursor opens on: " .. tostring(spoken[#spoken]))
 local beforeDismiss = #spoken
 canvas.children = { cc }; now = now + 100; dialogNav.tick()
 check(not dialogNav.active and not published and #spoken == beforeDismiss,
