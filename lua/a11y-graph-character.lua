@@ -788,6 +788,18 @@ function M.new(host)
                         -- "Strength" alone; the player asked for the skill first, then its ability).
                         title = line or tooltipLabel(object) or parts[1]
                         value = text(ABILITY_NAMES[tostring(ability)])
+                        -- The expertise mark the game draws after the skill ("(×2)", a nameless
+                        -- TextBlock beside it) is said with the skill, not as a line alone: a
+                        -- rogue's expertise was heard as a row "(×2)" after its skill (2026-12-18).
+                        for _, sibling in ipairs(parent and host.children(parent) or {}) do
+                            local name = read(sibling, "Name")
+                            local mark = sibling ~= object and class(sibling) == "TextBlock"
+                                and (name == nil or name == "") and host.renderedText(sibling)
+                            if mark and not mark:match("^[%s%p]*$") then
+                                title = title and (title .. " " .. mark) or mark
+                                detailSeen[tostring(sibling)] = true
+                            end
+                        end
                     elseif ability and ABILITY_NAMES[tostring(ability)] and #parts > 0 then
                         title = text(ABILITY_NAMES[tostring(ability)]) or parts[1]
                         value = words(object, "value")[1]

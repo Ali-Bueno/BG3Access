@@ -653,6 +653,11 @@ picked says the game's reason, then what it is. A list with no record kind keeps
 reading of the model, and a lookup that finds nothing is traced once per kind ("record not
 found"), so a `Guid` that is not the record's shows in the log. Not heard in the game yet.
 
+Skills drawn by CCLib's `skillProgressions` (what a background, class or race gives, and the
+sheet's list) are said as the skill, then its ability (since 2026-12-14). The expertise mark
+the game draws beside a skill ("(×2)", a nameless TextBlock collapsed unless `IsExpert`) was
+then a line of its own after it; it is said with its skill now, "Survival (×2), Wisdom".
+
 Button captions come from rendered text instead of unsupported LocaString
 Content reads. MessageBox and crossplay checkbox states use their authored model
 bindings instead of unsupported Nullable Bool properties. Each inspection caches

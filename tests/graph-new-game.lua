@@ -653,6 +653,23 @@ do
     check(athleticsEntry and athleticsEntry.value == "Strength" and not entryLabel(skillSnapshot, "Strength"),
         "a skill's line says the skill, then the ability it uses: " .. tostring(athleticsEntry and athleticsEntry.value))
     check(entryLabel(skillSnapshot, "Wisdom").value == "18, primary ability", "an ability's line still says the ability")
+    -- A skill with expertise: the game draws "(×2)" beside it, said with the skill.
+    local function skillItem(skill, ability, name, expert)
+        return node("StackPanel", { Name = "item" }, {
+            node("Control", { ToolTip = name .. " explanation",
+                DataContext = node("ls.VMSkill", { Skill = skill, Ability = ability, IsExpert = expert }) },
+                { node("TextBlock", { Text = name }) }),
+            node("TextBlock", { Text = "(×2)", IsVisible = expert }),
+            node("TextBlock", { Name = "separator", Text = ", " }) })
+    end
+    summary.children = { abilityStat, node("ItemsControl", {}, {
+        skillItem("Stealth", "Dexterity", "Stealth", false), skillItem("Survival", "Wisdom", "Survival", true) }) }
+    skillSnapshot = assert(Host.snapshot())
+    check(entryLabel(skillSnapshot, "Survival (×2)") and not entryLabel(skillSnapshot, "(×2)"),
+        "a skill's expertise mark is said with the skill, not as a line alone")
+    check(entryLabel(skillSnapshot, "Stealth"), "a skill without expertise keeps its plain name")
+    check(Host.tooltip(skillSnapshot.context, entryLabel(skillSnapshot, "Survival (×2)").key).lines[1].text == "Survival explanation",
+        "a skill with expertise keeps its own tooltip")
     summary.children = summaryChildren
 end
 
