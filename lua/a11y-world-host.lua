@@ -312,6 +312,42 @@ function M.new()
             if noRange>0 then h.diagnostic("minimap-traders-without-range",{count=noRange}) end
         end
     end
+    -- What the server found owned by someone outside the party (a11y-world-server,
+    -- ownedByOther): the thing itself (its state's steal) and, for a container or a body, the
+    -- things inside it. The loot window asks by item (h.stealing), and it can stay open after
+    -- its container left the answer, so what was inside is kept per container and replaced
+    -- each time that container is seen again. Each owner is written to the log once
+    -- ("object-owner"), with whether the client holds the owner too; the server sends the owner
+    -- once per thing, so the one last heard is kept for the log. Both are forgotten with the
+    -- states when the scene changes.
+    h.ownedInside,h.ownerLogged={},{}
+    function h.noteOwned(entities)
+        for id in pairs(entities or {}) do
+            local state=h.states[id]
+            local inside=type(state)=="table" and type(state.stealInside)=="table" and state.stealInside or nil
+            local set
+            for _,item in ipairs(inside or {}) do set=set or {}; set[item]=true end
+            h.ownedInside[id]=set
+            local logged=h.ownerLogged[id]
+            local owner=type(state)=="table" and state.owner or logged and logged.owner or nil
+            local key=tostring(owner).."|"..tostring(inside and #inside)
+            if (owner or inside) and not (logged and logged.key==key) then
+                h.ownerLogged[id]={key=key,owner=owner}
+                local entity=soft(function() return Ext.Entity.Get(id) end)
+                local who=owner and soft(function() return Ext.Entity.Get(owner) end)
+                h.diagnostic("object-owner",{id=id,name=entity and soft(function() return _G.Nav.nameOf(entity) end) or nil,
+                    owner=owner,ownerName=who and soft(function() return _G.Nav.nameOf(who) end) or nil,inside=inside and #inside or nil,
+                    clientOwner=entity and soft(function() return entity.OwneeCurrent.Ownee end)~=nil or false,
+                    clientLoot=entity and soft(function() return entity.OwnedAsLoot end)~=nil or false})
+            end
+        end
+    end
+    function h.stealing(id)
+        local state=h.states and h.states[id]
+        if type(state)=="table" and state.steal then return true end
+        for _,set in pairs(h.ownedInside) do if set[id] then return true end end
+        return false
+    end
     function h.accept(snapshot)
         if type(snapshot)=="table" and snapshot.moveResult then
             h.diagnostic("combat-move-result",{ok=snapshot.ok,why=snapshot.why})
@@ -341,6 +377,7 @@ function M.new()
         h.addMinimapPeople(snapshot)
         if h.noteSeen then h.noteSeen(snapshot.entities) end
         h.states=type(snapshot.states)=="table" and snapshot.states or {}
+        h.noteOwned(snapshot.entities)
         if type(snapshot.storyItems)=="table" then h.storyItems={level=h.level,list=snapshot.storyItems} end
         if type(snapshot.questSteps)=="table" then
             local set={}
@@ -582,6 +619,7 @@ function M.new()
         if h.scene~=scene then
             local sameLevel=(h.level or h.scene and h.scene:match("^(.*)/[^/]*$"))==level
             h.scene=scene; h.level=level; h.visible={}; h.states={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
+            h.ownedInside={}; h.ownerLogged={}
             if not sameLevel then
                 h.playtest("level",{level=level})
                 if h.noteLevel then h.noteLevel(level) end
@@ -1354,7 +1392,7 @@ function M.new()
                 now={name=fresh.name,kind=fresh.kind,contents=fresh.contents,downed=fresh.downed}})
         end
         for _,key in ipairs({"name","kind","contents","health","downed","open","closed","locked","clutter","position","breakable",
-            "lit","glow","effect","effects","switch","facing","statuses","concentration"}) do
+            "lit","glow","effect","effects","switch","facing","steal","statuses","concentration"}) do
             item[key]=fresh[key]
         end
         return item
@@ -1433,6 +1471,7 @@ function M.new()
         end
         if type(state)=="table" then
             out.switch=state.switch
+            out.steal=state.steal or nil
             -- Facing only for an object the story has turned or moved (the server's
             -- TransformChanged): every chest has a facing, and saying it would be noise.
             if state.moved and kind=="objects" then
@@ -1573,7 +1612,7 @@ function M.new()
         local look=not character and looks(entity,id,name,kind,state) or {}
         local creature=character and kind~="corpses" and creatureLooks(entity) or {}
         return {id=id,entity=entity,position=position,name=name,kind=kind,visible=true,
-            lit=look.lit,glow=look.glow,effect=look.effect,effects=look.effects,switch=look.switch,facing=look.facing,
+            lit=look.lit,glow=look.glow,effect=look.effect,effects=look.effects,switch=look.switch,facing=look.facing,steal=look.steal,
             statuses=creature.statuses,concentration=creature.concentration,
             open=type(state)=="table" and state.open or nil,
             closed=type(state)=="table" and state.open==false or nil,
@@ -3396,7 +3435,7 @@ function M.new()
                         item.remembered=true; item.marker=true; item.near=3
                         item.story=item.story or row.story; item.storyInside=item.storyInside or row.storyInside
                         -- Out of sight a flame or glow is not seen, as a door's state is not.
-                        item.lit,item.glow,item.effect,item.effects,item.switch,item.facing=nil,nil,nil,nil,nil,nil
+                        item.lit,item.glow,item.effect,item.effects,item.switch,item.facing,item.steal=nil,nil,nil,nil,nil,nil,nil
                         out[#out+1]=item; h.markers[id]=item
                     end
                 end

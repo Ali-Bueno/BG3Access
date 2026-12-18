@@ -182,6 +182,47 @@ local noGrid=Server.snapshot(player,65536,1)
 check(noGrid and not noGrid.terrainAvailable and #noGrid.tiles==0 and noGrid.sightRange==18.5,
     "missing observer ground viewshed stays explicit and does not import a light's terrain")
 player.ServerAiGridViewshed=grid
+-- Stealing, from the owner the game keeps on a thing (eoc::ownership::OwneeCurrent): an owner
+-- outside the party makes taking it stealing; the party's own, a dead owner's loot and a thing
+-- with no owner do not. The owner's id is sent once per thing; what is owned inside a body or
+-- container only within reach.
+do
+    local function alive(id,party)
+        local who={Uuid={EntityUuid=id},PartyMember=party and {} or nil}
+        function who:IsAlive() return true end
+        return who
+    end
+    local trader=alive("trader")
+    check(Server.ownedByOther({OwneeCurrent={Ownee=trader}})==true,"a thing owned by someone outside the party is theirs")
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=alive("ally",true)}}),"the party's own things are not stealing")
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=trader},OwnedAsLoot={}}),"a dead owner's loot is free to take")
+    check(not Server.ownedByOther({}),"a thing with no owner is not stealing")
+    local gone={Uuid={EntityUuid="gone"}}; function gone:IsAlive() return false end
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=gone}}),"an owner that no longer exists owns nothing")
+    local ring={Uuid={EntityUuid="ring"},OwneeCurrent={Ownee=trader}}
+    local cup={Uuid={EntityUuid="cup"}}
+    local box={InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring},[1]={Item=cup}}}}}}}
+    local inside=Server.ownedInside(box)
+    check(inside and #inside==1 and inside[1]=="ring","what is owned inside a container is listed by id")
+    check(Server.ownedInside({})==nil,"nothing owned inside is nil")
+    -- In the snapshot: the item in sight is owned, the body holds an owned ring.
+    item.OwneeCurrent={Ownee=trader}
+    local saved=lootBody.InventoryOwner
+    lootBody.InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring}}}}}}
+    Server.sentOwner={}
+    local first=Server.snapshot(player,65536,1)
+    check(first.states.item and first.states.item.steal and first.states.item.owner=="trader",
+        "an owned thing in sight is marked, with its owner")
+    check(first.states.lootBody and first.states.lootBody.stealInside and first.states.lootBody.stealInside[1]=="ring",
+        "a body within reach names what is owned inside it")
+    local again=Server.snapshot(player,65536,1)
+    check(again.states.item.steal and again.states.item.owner==nil,"the owner goes along once, the mark every time")
+    lootBody.Transform.Transform.Translate={40,0,3}
+    local far=Server.snapshot(player,65536,1)
+    check(far.entities.lootBody and (far.states.lootBody==nil or far.states.lootBody.stealInside==nil),"a body out of reach, still in sight, is not searched for owned things")
+    lootBody.Transform.Transform.Translate={2,0,3}
+    item.OwneeCurrent=nil; lootBody.InventoryOwner=saved; Server.sentOwner={}
+end
 local Host=module("a11y-world-host"); local h=Host.new(); local actor=h.context()
 check(_G.Pad.readerScope(_G.Pad.findWidgets())=="world","actual gameplay classifier recognizes the complete live keyboard HUD")
 check(actor and actor.movement==9 and #requests==1,"adapter discovers controlled actor and game movement resource")
@@ -291,6 +332,13 @@ do
     check(seenItem and seenItem.lit and seenItem.glow and not seenItem.effect and seenItem.effects
         and seenItem.effects[1]=="Force Curtain" and #seenItem.effects==1,"a flame, a glow and a named effect are read, a surface status is not")
     check(seenItem.switch=="off" and seenItem.facing=="east","a moved object faces a compass direction, a lever says where it stands")
+    check(not seenItem.steal and not h.stealing("item"),"a thing the server did not mark is not stealing")
+    h.states={item={switch="off",moved=true,steal=true,owner="someone",stealInside={"ring"}}}
+    h.noteOwned({item="objects"})
+    check(find("item").steal==true and h.stealing("item") and h.stealing("ring") and not h.stealing("drum"),
+        "a thing the server marked owned by another is stealing, and so is what it marked inside it")
+    h.states={item={switch="off",moved=true}}; h.noteOwned({item="objects"})
+    check(not h.stealing("ring"),"what was inside is forgotten once the container is seen without it")
     item.StatusContainer={Statuses={a="PLAIN"}}; h.states={item={}}
     seenItem=find("item")
     check(seenItem.effect and not seenItem.glow and not seenItem.lit and not seenItem.facing,

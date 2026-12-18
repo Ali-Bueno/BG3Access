@@ -693,6 +693,24 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   an open one can be walked through whatever its lock says. "Open" is the layer's own string:
   the game's handle for it is the button, and German reads it as "Öffnen", an order rather
   than a state (2026-12-08).
+- **Stealing:** "Steal", the game's own word from its pad search list, on a thing that
+  belongs to someone outside the party: the game turns such a name red (`IsStealing` in
+  `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). The server reads the
+  owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns and
+  what a dead owner left as loot (`OwnedAsLoot`), and sends `steal` in the thing's state and
+  the owned things inside a container or body within 12 m as `stealInside` (the loot window
+  opens within reach; a town in sight is hundreds of owned things); the loot window marks
+  those rows the same way. The rule is read from the game's data, not its code, so each owner
+  is logged once (`object-owner`; the server sends the owner's id once per thing) to hold
+  against what the game itself marks (2026-12-18, after a ring taken from a webbed backpack
+  in the Whispering Depths brought its ettercap). Unlike "open" above, the game's own word is
+  kept here: "Steal" is how the game itself marks such a thing on the pad's search list, the
+  layer already says it there, and a word of our own would name one state two ways. Open, for
+  the game to settle through that log: whether a fresh body's things say "steal" until the
+  game marks them `OwnedAsLoot` (the extender's `IsAlive` says only that the owner still
+  exists, not that it lives); whether things without an owner of their own inside an owned
+  chest are red in the game, which the rule does not mark; and that a thing taken and put
+  back is said "stolen, steal".
 - **Containers and corpses:** "empty" when opened with nothing left, "not searched" when
   never opened. This mirrors the game's `ContainerState` in `WorldTooltips.xaml`, which shows
   "Name - Empty" and "Name*". The client reads `HasOpened` and the contents; contents of a
