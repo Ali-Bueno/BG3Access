@@ -689,6 +689,14 @@ appearance values, randomize, or activate Venture Forth. Those actions have
 fixture coverage; user keyboard/speech confirmation and race-specific extra
 tabs remain live-test work. The Lua adapter was deployed and hot-reloaded.
 
+On the guardian's page the body types stand outside the tab's panel (CCLib_k
+`AppearanceButtonsTemplate`), and until 2026-12-18 they were four more rows of the actions,
+among Back and Venture Forth, heard as such that day. They are a stop of their own now,
+named by the game's "Body type". The same holds on any page where the General tab's own
+selector is collapsed (`appearanceGeneralPanel`: Companion, CharacterChangeAppearance,
+Henchmen). On the player's own appearance page the General tab holds the selector and it is
+read there first, as before; the copies outside are left out by their key.
+
 ### Remaining keyboard creation steps: September 29
 
 `a11y-graph-abilities.lua` maps point-buy rows to their real Increase/Decrease

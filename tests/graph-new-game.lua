@@ -688,6 +688,9 @@ check(entry(snapshot, "button/femaleBtn").selected
     and entry(snapshot, "button/femaleBtn").label == "Body type 1: feminine figure, slender and of average height"
     and entry(snapshot, "button/maleBtn").label == "Body type 2: masculine figure, slender and of average height",
     "guardian body buttons read displayed numbers and model selected state without Nullable Bool")
+check(entry(snapshot, "button/femaleBtn").stop == "body" and entry(snapshot, "button/maleBtn").stop == "body"
+    and snapshot.stopTitles.body ~= nil and entry(snapshot, "button/randomNew").stop == "actions",
+    "the guardian's body types are a stop of their own, named, apart from the page's actions")
 check(Host.perform(snapshot.context, "button/maleBtn", "activate") and ccModel.props.BodyTypeAndShape == "Male",
     "body type invokes its native radio button handler")
 local generalHeader = node("ContentControl", {}, { node("TextBlock", { Text = "Piercing" }) })
