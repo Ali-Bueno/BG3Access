@@ -888,6 +888,53 @@ menu labels, opening/closing Options, restoration of the Options menu entry, and
 Resume dispatch followed by graph detachment. Heard output and the other actions
 remain unconfirmed; save, quit, and invitations were not activated by diagnostics.
 
+### Prompts open where the next press belongs (2026-12-18)
+
+A prompt asks for one thing, and on the keyboard the way to it led through Tab: the text was
+a stop, the buttons another, and the cursor opened on whichever the adapter listed first.
+RTAccess's later prompts say the whole prompt as the screen opens and open on the answer
+(`ExitLocationScreen`), and Wrath Access lets Enter on a line press its Continue. The rule
+taken from them is not "open on Confirm". It is: say everything when the prompt opens, and
+put the cursor where the next press belongs. Where a choice comes before the confirming, that
+is the choice. Each prompt, as it is now on the keyboard; the controller twins are untouched.
+
+- Reaction (`a11y-graph-reaction.lua`). One stop. The title is the event's own sentence and
+  then the game's "Choose a reaction", so who does what to whom is heard as the prompt opens;
+  it was a stop of its own that nothing said. The cursor opens on the first usable reaction,
+  as before, and Confirm and Do not react are the rows under the reactions. A reaction's
+  place is counted among the reactions only.
+- Skill check (`a11y-graph-dialogue.lua`). The cursor opens on Roll Dice, and lands on
+  Continue once the result is in (`landKey`); both were in the last of five stops. The
+  check's buttons now come after its own lines and the bonuses still to add are the next Tab.
+  Since Enter now rolls at once, the opening words name every bonus on offer after the
+  difficulty class, as a sighted player sees them beside the die. They are named whether
+  added or not and in one order, so adding one does not change the sentence.
+- Reward (`reward` in `a11y-graph-panels.lua`). The title is the quest, its sentence, who
+  receives and what is given. The cursor opens on the first choice, and the button that takes
+  the reward is the last row under the choices: Enter, End, Enter. With nothing to choose it
+  opens on that button, as before. The quest's text and the given items keep their stops, to
+  be read again and for Space on an item.
+- Modal tutorial (`a11y-graph-tutorial.lua`). One stop, opening on `TutorialFinishButton`
+  (Continue while pages remain, then Finish); the text, already said on opening, is the row
+  above.
+- Save name (`a11y-graph-saves.lua`). Save is listed before Cancel, so Tab from the name
+  lands on it; Cancel is what Escape presses.
+- Naming page (`a11y-graph-character-completion.lua`). The buttons come straight after the
+  name and the one that goes on comes first: one Tab from the name, where it was two and
+  landed on the way back.
+
+The level-up's Accept is left where it is: that page is a run of choices, not a prompt.
+None of this has been heard in the game. Not known from the offline tests: whether the
+game shows Continue on the frame the result is ready, or a moment later.
+
+A prompt opens there each time it comes up, not only the first time in a session. The
+navigator keeps a screen's cursor by its key, and the reaction, the reward and the save name
+box have one key for every prompt, so the second reaction of a session opened on Confirm,
+where the first had been left, with nothing chosen (found by review on 2026-12-19). These
+three carry `openFresh`: the navigator forgets their cursor when they close. `resetFocus`
+does not fit them, since it resets on every change of the screen, and choosing a reaction is
+one.
+
 ## Donor and permitted differences
 
 Source: `E:/Games/modding/X4Foundations`, commit
@@ -1358,7 +1405,9 @@ screen then never keeps a read, and that would otherwise go unnoticed.
 can stay in the tree with collapsed content, so they claim input only while a text
 is visible, and then rank above dialogue and loot. The title, step and rendered
 text (with the player's key names) are spoken when the window opens or turns a
-page. The text is one group; the buttons are another. The page icon buttons are named
+page. In the popup the text is one group and the buttons another; the modal tutorial is one
+group, its text the row above its buttons, and opens on the button that goes on (see "Prompts
+open where the next press belongs"). The page icon buttons are named
 Previous page and Next page. Enter clicks the real button. In `ModalTutorial`, the
 game binds Escape to FinishTutorial, so the graph leaves Escape alone; in
 `TutorialPopup`, Escape presses its Close button.

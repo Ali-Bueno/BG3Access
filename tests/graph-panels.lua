@@ -79,7 +79,13 @@ canvas.children = { hotbar, reaction }
 check(Host.snapshot() == nil, "a hidden reaction prompt claims nothing")
 popup.props.Visibility = "Visible"
 local s = assert(Host.snapshot())
-check(s.key == "Reaction" and s.modal and s.title == "Choose a reaction.", "the prompt is a modal screen titled by the game")
+check(s.key == "Reaction" and s.modal and s.title == "Imp attacks Shadowheart: 14 to hit. Choose a reaction.",
+    "the prompt is a modal screen that says what happens, then the game's call to choose: " .. tostring(s.title))
+do
+    local stops = {}
+    for _, row in ipairs(s.entries) do stops[row.stop] = true end
+    check(stops.choices and not stops.event and not stops.actions, "the keyboard prompt is one stop, with no Tab between choosing and confirming")
+end
 check(labels(s):find("Imp attacks Shadowheart: 14 to hit.", 1, true) == 1, "the event's own sentence comes first")
 local shieldKey, rebukeKey = "react/1/1/Shield", "react/1/1/Rebuke"
 check(entry(s, shieldKey).label == "Shadowheart: Shield" and entry(s, shieldKey).value == "1st level slot",
@@ -245,7 +251,10 @@ local rewardWidget = node("ls.UIWidget", { Name = "RewardPanel", ContextName = "
     { button("CloseButton", "Accept") })
 canvas.children = { hotbar, rewardWidget }
 s = assert(Host.snapshot())
-check(s.title == "Rescue the Grand Duke" and s.initialKey == "choose/amu", "the reward opens on the chosen item")
+check(s.title == "Rescue the Grand Duke. Duke Ravengard is safe. For Tav. You receive: Gold, quantity 200"
+    and s.initialKey == "choose/amu", "the reward says itself whole and opens on the chosen item: " .. tostring(s.title))
+check(entry(s, "accept").stop == "choose" and s.entries[#s.entries].key == "accept" and entry(s, "choose/ring").position.count == 2,
+    "the button that takes the reward is the last row under the choices, and is not counted among them")
 check(entry(s, "given/gold").label == "Gold, quantity 200" and entry(s, "receiver").label == "For Tav", "what is given and to whom")
 check(Host.perform(s.context, "choose/ring", "activate") and last().name == "ToggleOptionalItemCommand" and last().parameter == ring,
     "Enter picks an optional reward as its click does")

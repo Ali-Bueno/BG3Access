@@ -607,6 +607,7 @@ local function reactionAdapterFor()
     if not reactionAdapter then
         reactionAdapter = _G.ReactionGraph.new({ read = read, text = text, walk = walk, class = class,
             renderedText = renderedText, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine,
+            sentences = H.sentences,
             translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
     end
@@ -619,6 +620,7 @@ panelFor = function(name, widget)
         panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName,
             renderedText = renderedText, documentLines = documentLines, api = api, label = label,
             buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
+            sentences = H.sentences,
             translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
     end

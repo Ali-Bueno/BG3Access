@@ -426,6 +426,27 @@ function M.new(ui)
                     end, 10000, 64)
                 end
             end
+            -- On the keyboard Enter rolls as the check opens, so what could still be added is
+            -- heard first: a sighted player sees Guidance on offer beside the die (2026-12-18).
+            -- Every bonus on offer is named, added or not and in one order, so adding one does
+            -- not change the sentence and it is not said again. One the game greys out (out of
+            -- range) is not on offer.
+            if not controller and waiting and snapshot.passiveSpeech then
+                local offered = {}
+                for _, row in ipairs(snapshot.entries) do
+                    if (row.stop == "available" or row.stop == "added") and row.activate and row.enabled ~= false then
+                        offered[#offered + 1] = row.label
+                    end
+                end
+                if #offered > 0 then
+                    table.sort(offered)
+                    table.insert(offered, 1, snapshot.stopTitles.available)
+                    local line, speech = sentences(offered), snapshot.passiveSpeech
+                    speech.parts[#speech.parts + 1] = line
+                    speech.text = sentences({ speech.text, line })
+                    speech.key = speech.key .. token(line)
+                end
+            end
             local allowed = { AddBonusButton = true, CloseBoostListButton = true,
                 RollAgainButton = true, TryAgainButton = true, ContinueBtn = true, SuccessButtons = true,
                 CloseButton = true, CloseButton_2 = true }
@@ -480,11 +501,25 @@ function M.new(ui)
                 end
             end
             snapshot.initialKey = "check"
+            -- The keyboard's cursor opens where the next press belongs (2026-12-18): on Roll
+            -- Dice while the game waits for the roll, and on Continue once the result is in.
+            -- Roll Dice was in the last stop, four Tabs from where the check opened. The bonuses
+            -- keep their stops: they hold choices of their own.
+            if not controller then
+                if bindings.roll then snapshot.initialKey = "roll" end
+                if ready then
+                    snapshot.landKey = (bindings["action/SuccessButtons"] and "action/SuccessButtons")
+                        or (bindings["action/ContinueBtn"] and "action/ContinueBtn") or nil
+                end
+            end
         end
         if #snapshot.entries == 0 then return nil, "empty dialogue screen" end
         -- A graph stop is one contiguous group. Dice actions are discovered
         -- before and after the modifiers, so group them before building.
         local rank = { line = 1, replies = 2, modifiers = 3, added = 4, available = 5, history = 1, book = 1, actions = 6 }
+        -- The keyboard's check opens on Roll Dice: its buttons come after the check's own lines,
+        -- and the bonuses still to add are the next Tab from them.
+        if roll and not controller then rank = { line = 1, actions = 2, available = 3, added = 4, modifiers = 5 } end
         for i, row in ipairs(snapshot.entries) do row.order = i end
         table.sort(snapshot.entries, function(a, b)
             if a.stop ~= b.stop then return rank[a.stop] < rank[b.stop] end

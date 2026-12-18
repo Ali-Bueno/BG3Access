@@ -1023,7 +1023,8 @@ check(owns("TAB") and owns("ESCAPE") and not owns("LEFT") and not owns("SPACE") 
 nameField.props.Text = "New name"; step()
 check(entry(Host.snapshot(), "name").value == "New name", "native edited name is read back")
 step("TAB")
-check(nav.status().focus == "button/namingToGameplay" and owns("RETURN") and owns("LEFT"), "Tab leaves editing and restores graph actions")
+check(nav.status().focus == "button/namingToCompanion" and owns("RETURN") and owns("LEFT"),
+    "one Tab leaves editing and lands on the button that goes on: " .. tostring(nav.status().focus))
 ccModel.props.Validity.props.Name = false; continueName.props.IsEnabled = false
 check(entry(Host.snapshot(), "name").reason == "Invalid name"
     and not Host.perform(snapshot.context, "button/namingToCompanion", "activate"), "invalid name is announced and native continuation stays disabled")

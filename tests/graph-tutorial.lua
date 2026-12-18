@@ -96,8 +96,10 @@ check(#spoken == count, "an unchanged tutorial stays quiet")
 local keys = {}
 for _, k in ipairs(published.keys) do keys[k] = true end
 check(not keys.ESCAPE, "Escape not claimed")
-key(nav, "TAB")
-check(last():find("Previous page", 1, true), "Tab moves to the tutorial buttons")
+check(snapshot.initialKey == "button/TutorialFinishButton" and nav.status().focus == "button/TutorialFinishButton",
+    "the cursor opens on the button that goes on")
+key(nav, "HOME")
+check(last():find("Press Space to end your turn.", 1, true), "the text is the row above the buttons, in the same stop: " .. last())
 key(nav, "END")
 check(last():find("Continue", 1, true), "End reaches the finish button")
 key(nav, "RETURN")

@@ -256,9 +256,13 @@ function M.new(ui)
             binding.enabled = row.enabled ~= false
             signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.enabled)
         end
-        add({ key = "text", label = text, stop = "text", role = "Text" },
+        add({ key = "text", label = text, stop = "text", role = "Text", speechPosition = not modal and nil },
             { passive = true, control = bodyObject or root, document = bodyObject ~= nil,
               documentControl = bodyObject })
+        -- The modal tutorial is one stop, and its cursor opens on the button that goes on
+        -- (2026-12-18): the text is said as the window opens, so Enter turns the page or finishes
+        -- with no Tab first. The text is the row above the buttons, for Up to read it again.
+        local forward
         local progress = 0
         for _, button in ipairs(found.buttons) do
             local object = button.object
@@ -272,8 +276,9 @@ function M.new(ui)
                 local key = "button/" .. (button.name or (button.progress and ("progress" .. progress))
                     or tostring(#snapshot.entries))
                 if bindings[key] then key = key .. "/" .. #snapshot.entries end
-                add({ key = key, label = label, stop = "actions", role = "Button", activate = true,
-                    enabled = read(object, "IsEnabled") ~= false }, { control = object })
+                add({ key = key, label = label, stop = modal and "text" or "actions", role = "Button", activate = true,
+                    speechPosition = not modal and nil, enabled = read(object, "IsEnabled") ~= false }, { control = object })
+                if modal and button.name == "TutorialFinishButton" and read(object, "IsEnabled") ~= false then forward = key end
                 if not modal and read(object, "CommandParameter") == "CloseWidget" then snapshot.back = key end
             end
         end
@@ -282,7 +287,7 @@ function M.new(ui)
         local spoken = step and (title .. ". " .. step .. ". " .. text) or (title .. ". " .. text)
         snapshot.passiveScope = "tutorial/" .. token(widget.name) .. token(root)
         snapshot.passiveSpeech = { key = token(title) .. token(step) .. token(text), text = spoken }
-        snapshot.initialKey = "text"
+        snapshot.initialKey = forward or "text"
         snapshot.context = table.concat(signature)
         return snapshot, bindings
     end

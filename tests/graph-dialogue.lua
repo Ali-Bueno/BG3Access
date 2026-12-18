@@ -221,9 +221,14 @@ check(Host.perform(snapshot.context, "action/AddBonusButton", "activate") and ac
 check(Host.perform(snapshot.context, "roll", "activate") and actions[#actions] == die, "roll invokes die's native mouse handler")
 tick(nav)
 check(not entry(Host.snapshot(), "roll") and not entry(Host.snapshot(), "result"), "animation cannot start another roll or reveal outcome")
+roll.children[#roll.children + 1] = button("ContinueBtn", "Continue")
 rollModel.props.RollState = "ResultReady"; tick(nav)
 snapshot = assert(Host.snapshot())
-check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken].text, "Rolled 1"), "result announced when presentation is ready")
+check(snapshot.landKey == "action/ContinueBtn" and nav.status().focus == "action/ContinueBtn",
+    "with the result in, the cursor lands on Continue: " .. tostring(nav.status().focus))
+check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken - 1].text, "Rolled 1"), "result announced when presentation is ready")
+check(contains(spoken[#spoken].text, "Continue") and not spoken[#spoken].interrupt,
+    "and the cursor's landing on Continue is said after it, not over it: " .. tostring(spoken[#spoken].text))
 local beforeFinished = #spoken
 rollModel.props.RollState = "Finished"; tick(nav)
 check(#spoken == beforeFinished, "Finished does not repeat an already announced result")
@@ -264,9 +269,12 @@ check(rowWith(snapshot, "Guidance").stop == "available" and rowWith(snapshot, "G
 check(contains(rowWith(snapshot, "Bless").label, "from Astarion"), "else the party member whose list it is in")
 check(snapshot.stopTitles.available == "Available bonuses" and snapshot.stopTitles.added == "Added bonuses"
     and snapshot.stopTitles.modifiers == "Modifiers", "each group is named")
-key(nav, "TAB"); key(nav, "TAB")
+check(nav.status().focus == "roll", "the check opens on Roll Dice: " .. tostring(nav.status().focus))
+check(contains(snapshot.passiveSpeech.text, "Difficulty class 12. Available bonuses. ") and contains(snapshot.passiveSpeech.text, "Guidance")
+    and contains(snapshot.passiveSpeech.text, "Bless"), "the bonuses still to add are heard before the roll: " .. snapshot.passiveSpeech.text)
+key(nav, "TAB")
 check(contains(spoken[#spoken].text, "Available bonuses") and contains(spoken[#spoken].text, "Guidance"),
-    "the keyboard reaches the available bonuses: " .. spoken[#spoken].text)
+    "one Tab from Roll Dice reaches the available bonuses: " .. spoken[#spoken].text)
 key(nav, "RETURN"); tick(nav)
 snapshot = assert(Host.snapshot())
 check(rowWith(snapshot, "Guidance").stop == "added" and rowWith(snapshot, "Bless").stop == "available",

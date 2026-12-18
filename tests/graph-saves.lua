@@ -255,6 +255,8 @@ check(snapshot.key == "SaveName" and snapshot.title == "New save", "the name pop
 check(entry(snapshot, "name").nativeEdit and entry(snapshot, "name").label == "Name your save",
     "the name field is a native edit labelled by the subtitle")
 check(entry(snapshot, "button/AcceptBtn") and snapshot.back == "button/CloseBtn", "Save and Cancel are actions")
+check(snapshot.entries[2].key == "button/AcceptBtn" and snapshot.entries[#snapshot.entries].key == "button/CloseBtn",
+    "Save comes first, so Tab from the name lands on it; Cancel is Escape's")
 nav = Nav.new(Host, K)
 nav.start(); tick(nav)
 keys = {}

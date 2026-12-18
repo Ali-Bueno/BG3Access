@@ -708,7 +708,8 @@ function M.new(ui)
             end
         end, 4000, 48)
         local chosen
-        for s, option in ipairs(list(model, "OptionalItems")) do
+        local options = list(model, "OptionalItems")
+        for s, option in ipairs(options) do
             local item = read(option, "Object") or option
             local label, _, details = itemRow(item)
             local selected = picked[tostring(item)] == true
@@ -718,7 +719,9 @@ function M.new(ui)
                 add({ key = key, label = label, stop = "choose", selected = selected or nil, role = "TickBox" },
                     { passive = true, container = cells[tostring(item)], model = item, description = details })
             else
-            add({ key = key, label = label, stop = "choose", activate = true, selected = selected or nil, role = "TickBox" },
+            -- Its place is among the choices; the button that takes the reward shares their stop.
+            add({ key = key, label = label, stop = "choose", activate = true, selected = selected or nil, role = "TickBox",
+                position = { index = s, count = #options } },
                 button and { control = button, description = details, findTooltip = tipFinder(button) }
                 or { run = run(model, "ToggleOptionalItemCommand", item), description = details })
             end
@@ -738,7 +741,20 @@ function M.new(ui)
         end
         local found = named(root, { CloseButton = true })
         local accept = found.CloseButton and words(found.CloseButton)[1] or ui.translate("RewardAccept", "Take the reward")
-        add({ key = "accept", label = accept, stop = "actions", activate = true },
+        -- The reward is heard whole as it opens and taken without a Tab (2026-12-18): the quest,
+        -- who receives, what is given; the cursor opens on the first choice, and the button that
+        -- takes the reward is the last row under the choices. With nothing to choose the cursor
+        -- opens on that button. The quest's text and the given items were stops nothing said on
+        -- opening; they stay, to be read again and for Space on an item.
+        local whole = { snapshot.title, description, receiver and ui.format("RewardReceiver", "For %s", receiver) }
+        local given = {}
+        for _, row in ipairs(snapshot.entries) do if row.stop == "given" then given[#given + 1] = row.label end end
+        if #given > 0 then whole[#whole + 1] = snapshot.stopTitles.given .. ": " .. table.concat(given, ", ") end
+        local compact = {}
+        for i = 1, 4 do if whole[i] then compact[#compact + 1] = whole[i] end end
+        snapshot.title = ui.sentences(compact)
+        add({ key = "accept", label = accept, stop = #options > 0 and "choose" or "actions", activate = true,
+            speechPosition = false },
             found.CloseButton and { control = found.CloseButton } or { run = run(model, "GetRewardsAndClose") })
         snapshot.initialKey = chosen or snapshot.initialKey or "accept"
         return finish(tostring(model))
