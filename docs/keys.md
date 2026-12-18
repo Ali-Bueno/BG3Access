@@ -272,6 +272,11 @@ The action bar:
   Passives, Custom).
 - Enter: ready the action. On an action you cannot use, Enter says why.
 - Backspace: show or hide the higher levels of a spell that can be cast at a higher level.
+- Backslash (the key left of Enter; # on a German keyboard, * on a French one), then a number
+  key: put the action on that number key (1 to 0, then Minus and Equals). An action already on
+  another number key moves to the new one. The number keys then use it, in the world as in the
+  game. Backslash, then Backspace: take it off its number keys again. Escape cancels. An action
+  on a number key names its key.
 - Space: the action's tooltip.
 
 With an action readied (aiming):

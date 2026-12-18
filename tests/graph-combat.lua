@@ -9,7 +9,7 @@ local ran = {}
 local function cmd(name) return { Execute = function(_, arg) ran[#ran + 1] = { name, arg } end } end
 local function slot(name, props)
     props = props or {}
-    return { CanUse = props.canUse ~= false, HotKey = props.key, SlotType = props.type or "Spell",
+    return { CanUse = props.canUse ~= false, HotKey = props.key, SlotType = props.type or "Spell", SlotIndex = props.index,
         Content = { Name = name, PrototypeID = props.id or name, MainCost = props.cost, TargetingType = props.target,
             CostSummary = {}, SpellUpcast = {} } }
 end
@@ -20,7 +20,7 @@ local events = {
 }
 local pcp = {
     KeyboardHotBars = {
-        { HotBarType = "CommonHotBar", SlotList = { slot("Jump", { key = "CTRL + Z", cost = "BonusAction" }) } },
+        { HotBarType = "CommonHotBar", SlotList = { slot("Jump", { key = "CTRL + Z", cost = "BonusAction", index = 0 }) } },
         { HotBarType = "ClassHotBar", SlotList = { slot("Sacred Flame", { cost = "Action", target = "Target" }) } },
         { HotBarType = "ItemHotBar", SlotList = { slot("Potion", { type = "Item" }) } },
         { HotBarType = "FixedSideBar", SlotList = {} },
@@ -221,6 +221,37 @@ check(G.perform(bindings[jump.key], "activate") and ran[#ran][1] == "UseSlotComm
     "Enter on a slot readies it")
 check(chosen and chosen.spell ~= "" and chosen.name, "and the combat layer remembers the choice")
 _G.WorldUI = nil
+-- An action goes on a number key through the world host's request, with its bar and slot as the
+-- server knows them (Common = 0); the bar's own slots, not the variants deck, offer it.
+do
+    local asked
+    _G.WorldUI = { host = { hotkey = function(bar, slotIndex, number, name, action)
+        asked = { bar = bar, slot = slotIndex, number = number, name = name, action = action }; return true end } }
+    check(jump.assignKey and G.perform(bindings[jump.key], "assign", jump.key, 3) and asked and asked.bar == 0 and asked.slot == 0
+        and asked.number == 3 and asked.name == "Jump", "an action is asked onto number key 3 with its bar and slot")
+    check(asked.action and asked.action ~= "", "and with its own id, for the server to find it again: " .. tostring(asked.action))
+    _G.WorldUI = nil
+    check(not G.perform(bindings[jump.key], "assign", jump.key, 3), "with no world host nothing is asked and the key says so")
+    -- The same action sitting on a number key says that key on its own bar too.
+    local customBar = pcp.KeyboardHotBars[5]
+    customBar.SlotList = { slot("Jump", { key = "1", index = 0 }) }
+    local withKey = assert(G.inspect(widget))
+    local found
+    for _, e in ipairs(withKey.entries) do if e.key == "slot/CommonHotBar/Jump" then found = e end end
+    check(found and found.label:find("key 1", 1, true), "an action on a number key names it: " .. tostring(found and found.label))
+    -- The key after 0 is named as the world host names it in its answer, on both bars.
+    _G.WorldUI = { host = { numberKeyName = function(number) return number == 11 and "ß" or tostring(number) end } }
+    customBar.SlotList = { slot("Jump", { key = "-", index = 0 }) }
+    withKey = assert(G.inspect(widget))
+    local onCustom
+    for _, e in ipairs(withKey.entries) do
+        if e.key == "slot/CommonHotBar/Jump" then found = e elseif e.key == "slot/CustomHotBar/Jump" then onCustom = e end
+    end
+    check(found and found.label:find("key ß", 1, true) and onCustom and onCustom.label:find("key ß", 1, true),
+        "the bar and the answer name the key the same way: " .. tostring(found and found.label))
+    _G.WorldUI = nil
+    customBar.SlotList = {}
+end
 -- The pad's action radial: the graph follows the slot under the stick (ActionRadials.Tag), on
 -- the page the stick last moved on (HotBarList.Tag), each slot said as the bar says it.
 do
