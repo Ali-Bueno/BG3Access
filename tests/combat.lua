@@ -326,6 +326,72 @@ do
     w.tick(7)
     check(#w.spoken == said + 1 and not traced[#traced]:find("walk-first 8s", 1, true),
         "and is not followed further")
+    -- Enter at the cursor holds to the same rule, once the game's preview is for that point
+    -- (2026-12-13: the Jump to a landing behind a wall, "Jump at the cursor" said four times).
+    do
+        local j, jtraced, zoneAsked = nil, {}, nil
+        j = fixture({ trace = function(line) jtraced[#jtraced + 1] = line end,
+            pointPreviewMatches = function(_, _, zone) zoneAsked = zone; return j.pointMatch, "previews another point" end,
+            firingSpot = function() return j.spot end })
+        j.tick(1)
+        j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
+        j.position = { 0, 0, 0 }
+        j.pointMatch = true
+        j.preview = { canExecute = false, info = { "Must have advantage on the target." } }
+        j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 0 and j.last() == "Must have advantage on the target.",
+            "Enter on a point the game refuses says why and does not click: " .. j.last())
+        j.preview = { canExecute = false, info = { "Path is interrupted!" } }
+        j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 1 and j.last() == "Jump at the cursor", "a refusal the game's click walks past is clicked: " .. j.last())
+        j.tick(1.1)
+        check(j.last() == "Path is interrupted!", "and when nothing came of it, the game's reason is said: " .. j.last())
+        local said = #j.spoken
+        j.pointMatch = false
+        j.preview = { canExecute = false, info = { "Not enough space", "Path is interrupted!" } }
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        check(#j.used == 2 and #j.spoken == said + 1 and j.last() == "Jump at the cursor",
+            "a preview not known to be for this point does not stop the click: " .. j.last())
+        j.tick(1.1)
+        check(j.last() == "Not enough space, Path is interrupted!",
+            "but when nothing came of it, the game's reason is said (2026-12-13, the Jump in place): " .. j.last())
+        j.preview = { canExecute = true, info = {} }
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.tick(1.1)
+        check(j.last() == "Nothing happened", "with no reason given, that nothing happened: " .. j.last())
+        said = #j.spoken
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.position = { 4, 0, 1 }
+        j.tick(1.1)
+        check(#j.spoken == said + 1 and j.last() == "Jump at the cursor", "a click that moved the character says nothing more")
+        j.position = { 0, 0, 0 }
+        check(zoneAsked == true, "a cone pulled in toward the caster counts as this point's, as for I")
+        local why
+        for _, line in ipairs(jtraced) do if line:find("cursor preview not for", 1, true) then why = why or line end end
+        check(why and why:find("cursor preview not for 5.0/0.0/1.0: previews another point", 1, true),
+            "why a preview did not count is traced: " .. tostring(why))
+        -- A new press ends the watch on the click before: its refusal is not followed by that
+        -- click's "Nothing happened" (review, 2026-12-18).
+        j.pointMatch = false; j.preview = { canExecute = true, info = {} }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        j.pointMatch = true; j.preview = { canExecute = false, info = { "Not enough space" } }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        said = #j.spoken
+        j.tick(1.1)
+        check(#j.spoken == said and j.last() == "Not enough space", "the refusal is the last word: " .. j.last())
+        -- With no input controller nothing is checked or followed, as before.
+        j.pointMatch = nil; j.preview = { canExecute = false, info = { "Not enough space" } }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        said = #j.spoken
+        j.tick(1.1)
+        check(j.last() == "Jump at the cursor" and #j.spoken == said, "no controller: the click goes unfollowed")
+        -- Accepted, but its firing spot a walk away: followed, and nothing coming of it is said.
+        j.pointMatch = true; j.preview = { canExecute = true, info = {} }; j.spot = { 5, 0, 0 }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        j.tick(1.1)
+        check(j.last() == "Nothing happened", "a click whose firing spot was a walk away and that did nothing: " .. j.last())
+        j.spot = nil
+    end
     -- A new click ends the watch on the one before.
     w.combat.padConfirm()
     w.preview = { canExecute = true, hit = 85, info = {} }

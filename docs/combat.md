@@ -441,6 +441,22 @@ movement allows along the game's own route:
     moved nor struck while "Main Hand Attack on Web" was said. A click accepted with the game's
     firing spot a walk away is now followed by the same first look, and one that did none of the
     three says "Nothing happened".
+  - Enter at the cursor had been left out of all this. On 2026-12-13 the walk's jump put the
+    cursor on a landing behind a wall; the game's preview said "Path is interrupted!", Enter
+    clicked four times, nothing happened, and "Jump at the cursor" was said each time. Enter
+    now holds to the same rules as I, once the game's preview is for the point under the
+    cursor: a refusal is said and not clicked, one its click walks past is clicked and
+    followed. A preview not known to be for the point under the cursor is not taken for its
+    answer, and the click goes; but that click is followed too. The same day, after a fall,
+    the Jump at the character's own place was clicked three times under "Not enough space |
+    Path is interrupted!" and "Jump at the cursor" was said each time: the preview was not
+    taken for that point. Such a click that has done nothing by the first look says the game's
+    reason, or "Nothing happened" when it gave none, and why the preview did not count is
+    traced ("cursor preview not for"). A new press on a point ends the watch on the click
+    before it, so an old click's "Nothing happened" never follows a new refusal; a cone pulled
+    in toward the caster counts as the point's, as for I; with no input controller nothing is
+    checked or followed, as before. Not known from the game: whether a quick ground action out
+    of a fight that costs nothing and writes no log line is then called "Nothing happened".
 - That refusal had a second cause. ClientControl was on two party members, Shadowheart and
   "Us" (the intellect devourer), and `Nav.me()` took the first, Us, whose turn it was not and
   whose input controller was inactive. Routes and cuts were then measured from Us while the

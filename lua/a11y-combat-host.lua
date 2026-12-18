@@ -965,19 +965,22 @@ function M.new()
     -- Whether the game's preview is the readied spell at a point (a ground-only action aimed
     -- where the cursor rests): a Spell task for it whose target lies within WALK_NEAR. zone: a
     -- cone or square aimed at a creature's place, whose target the game pulls in along the line
-    -- from the caster, counts that way too (zoneTurn).
+    -- from the caster, counts that way too (zoneTurn). A second value says why not, for the trace.
     function h.pointPreviewMatches(point, spell, zone)
         local _, _, me = selected()
         local controller = me and soft(function() return me.ClientCharacter.InputController end)
         if not controller or type(point) ~= "table" then return nil end
         local task = soft(function() return controller.PreviewTask end)
-        if not task then return false end
-        if soft(function() return tostring(task.TaskType) end) ~= "Spell" then return false end
-        if sameSpell(soft(function() return task.Spell.Prototype end), spell) ~= true then return false end
+        if not task then return false, "no preview task" end
+        local kind = soft(function() return tostring(task.TaskType) end)
+        if kind ~= "Spell" then return false, "preview task " .. tostring(kind) end
+        local previewed = soft(function() return task.Spell.Prototype end)
+        if sameSpell(previewed, spell) ~= true then return false, "previews " .. tostring(previewed) end
         local at = soft(function() local p = task.Target.Position; return { p[1], p[2], p[3] } end)
-        if at == nil then return false end
+        if at == nil then return false, "preview target has no position" end
         if math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= WALK_NEAR then return true end
-        return zone == true and zoneTurn(_G.Nav.positionOf(me), at, point) ~= nil
+        if zone == true and zoneTurn(_G.Nav.positionOf(me), at, point) ~= nil then return true end
+        return false, string.format("preview target at %.1f/%.1f/%.1f", at[1], at[2], at[3])
     end
     function h.walkPreviewMatches(point)
         local _, _, me = selected()
