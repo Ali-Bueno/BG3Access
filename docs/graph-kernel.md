@@ -577,6 +577,14 @@ announce only the changed value or state. The navigator retains full focus
 announcements when moving between entries and suppresses unchanged snapshots.
 This also shortens toggle and other setting feedback without hiding their state.
 
+Details was offered on every preset until 2026-12-18, and from Balanced it opened Honour mode's
+details. The keyboard page draws that button on the Honour preset's own card (the card
+template's `MoreInfoButton` in `NewGameSettings.xaml`, shown by `IsHonour`), and the carousel
+draws the neighbouring cards beside the selected one, so the button was always on the screen.
+A button whose `DataContext` is one of the presets now belongs to that preset alone and is
+listed only while it is the selected one. The pad's `MoreInfoButton` sits on the page's model,
+not on a card, and is unchanged.
+
 ## Initial character-creation adapter: 2026-09-28
 
 `lua/a11y-graph-character.lua` maps the keyboard `CharacterCreation.xaml` main

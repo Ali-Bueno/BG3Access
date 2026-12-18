@@ -124,6 +124,14 @@ check(not Host.perform(snapshot.context, "preset", "adjust", -1)
 presetList.props.SelectedIndex = 1 -- selection reported after the game handles its real key
 snapshot = Host.snapshot()
 check(entry(snapshot, "preset").value == "Honour", "new selected value is read back")
+-- Details sits on the Honour preset's card, which the carousel draws beside the selected one.
+more.props.DataContext = model.props.Presets[2]
+presetList.props.SelectedIndex = 0
+check(not entry(Host.snapshot(), "button/MoreInfoButton"), "Details is not offered from another preset's card")
+presetList.props.SelectedIndex = 1
+snapshot = Host.snapshot()
+check(entry(snapshot, "button/MoreInfoButton") ~= nil, "Details is offered on the preset whose card holds it")
+more.props.DataContext = nil
 check(Host.perform(snapshot.context, "button/MoreInfoButton", "activate"), "Honour information invokes real button")
 local modalSnapshot = Host.snapshot()
 check(modalSnapshot.key:find("DMSettingsMoreInfo", 1, true) == 1, "modal wins regardless of widget traversal order")
