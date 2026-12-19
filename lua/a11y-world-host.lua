@@ -2986,11 +2986,14 @@ function M.new()
     -- A11y/way-back.json (one door per level, with its island) is taken over once, into the
     -- first playthrough file written after it, and then emptied: its doors may be another
     -- game's, but each is checked against the level's portals before it is offered, and a
-    -- player who updates would otherwise lose every way back at once.
+    -- player who updates would otherwise lose every way back at once. Emptied only once the
+    -- playthrough file is written (blindadventurer, review of #8, 2026-12-19: emptied first, a
+    -- game closed between the two lost every way back).
     -- rows[level][island]={row=portal row,source=its door end}, the island as a string key.
     local OLD_WAY_BACK="A11y/way-back.json"
+    -- True once the file is written (SaveFile answers false when it could not be).
     local function saveWayBack(s)
-        if s.file then soft(function() Ext.IO.SaveFile(s.file,Ext.Json.Stringify(s.rows)) end) end
+        return s.file~=nil and soft(function() return Ext.IO.SaveFile(s.file,Ext.Json.Stringify(s.rows))~=false end)==true
     end
     local function wayBack()
         local s=h.wayBackStore
@@ -3002,7 +3005,7 @@ function M.new()
         local saved=file and soft(function() return Ext.Json.Parse(Ext.IO.LoadFile(file)) end)
         local rows=type(saved)=="table" and saved or {}
         local store={file=file,key=key,scene=h.scene,rows=rows}
-        local changed=false
+        local changed,retire=false,false
         if file then
             local old=soft(function() return Ext.Json.Parse(Ext.IO.LoadFile(OLD_WAY_BACK)) end)
             for level,back in pairs(type(old)=="table" and old or {}) do
@@ -3012,7 +3015,7 @@ function M.new()
                     if rows[level][island]==nil then rows[level][island]={row=back.row,source=back.source}; changed=true end
                 end
             end
-            if type(old)=="table" and next(old)~=nil then soft(function() Ext.IO.SaveFile(OLD_WAY_BACK,"{}") end) end
+            retire=type(old)=="table" and next(old)~=nil
         end
         -- What was noted before the avatar was known goes into the file now, not only at the
         -- next jump.
@@ -3023,7 +3026,8 @@ function M.new()
             end
         end
         h.wayBackStore=store
-        if changed then saveWayBack(store) end
+        local written=not changed or saveWayBack(store)
+        if retire and written then soft(function() Ext.IO.SaveFile(OLD_WAY_BACK,"{}") end) end
         return rows
     end
     function h.noteJump(from,to)

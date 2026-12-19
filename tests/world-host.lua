@@ -1144,6 +1144,21 @@ do
     local third=reports["A11y/way-back-thirdhero.json"]
     check(third and third.A["2"].row==2 and not third.B and reports["A11y/way-back.json"]=="{}",
         "it is saved at once, a row without its island is left, and the old file is emptied")
+    -- The old file is emptied only after the new one is written, and kept when that fails.
+    local order,save={},Ext.IO.SaveFile
+    Ext.IO.SaveFile=function(name,data) order[#order+1]=name; return false end
+    reports["A11y/way-back.json"]={C={row=2,region=2,source={1,0,0}}}
+    avatars={{Uuid={EntityUuid="fifthhero"}}}; h.wayBackStore.scene=nil
+    wayBackRow()
+    check(#order==1 and order[1]=="A11y/way-back-fifthhero.json" and type(reports["A11y/way-back.json"])=="table",
+        "the old file is kept when the playthrough file could not be written: "..table.concat(order,","))
+    Ext.IO.SaveFile=function(name,data) order[#order+1]=name; return save(name,data) end
+    order={}; avatars={{Uuid={EntityUuid="sixthhero"}}}; h.wayBackStore.scene=nil
+    wayBackRow()
+    check(order[1]=="A11y/way-back-sixthhero.json" and order[2]=="A11y/way-back.json" and reports["A11y/way-back.json"]=="{}",
+        "the playthrough file is written before the old one is emptied: "..table.concat(order,","))
+    Ext.IO.SaveFile=save
+    reports["A11y/way-back.json"]="{}"
     -- Noted before the avatar is known: kept in memory, and written as soon as it is.
     avatars={}; h.wayBackStore=nil
     h.noteJump({100,0,101},{0,0,1})
