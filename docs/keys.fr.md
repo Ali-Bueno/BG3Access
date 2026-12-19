@@ -137,7 +137,8 @@ d'elles-mêmes : appuyez sur une flèche.
 
 Écran de jet de dés : le test, son degré de difficulté et les bonus proposés sont lus à
 l'ouverture, et le curseur est sur Lancer les dés : Entrée lance. Une fois le résultat connu, le
-curseur passe sur Continuer. Flèche haut depuis Lancer les dés relit le test et les
+curseur passe sur le résultat, et Flèche bas mène à Relancer (quand l'Inspiration le permet)
+puis à Continuer. Flèche haut depuis Lancer les dés relit le test et les
 modificateurs du jet ; Tab mène aux bonus que vous pouvez ajouter (chacun dit qui le donne), et
 Entrée sur un bonus l'ajoute ou le retire.
 

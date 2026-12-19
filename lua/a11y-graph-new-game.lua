@@ -48,7 +48,7 @@ function M.new(host)
             .. ":" .. tostring(model) .. ":" .. phase, entries = {}, title = host.translate("h46616d84g0ebag4586g9230gca30c54e7596", "Difficulty") }
         local bindings, buttons, prose, rows, order, byModel = {}, {}, {}, {}, {}, {}
         local checkboxParents, proseSeen = {}, {}
-        local unsupported, list, presetList, field, accept
+        local unsupported, list, presetList, field, countdown
         local modRows = {}
         local function add(entry, binding)
             if bindings[entry.key] then error("Duplicate new game control: " .. entry.key) end
@@ -154,13 +154,19 @@ function M.new(host)
                             stop = "actions", enabled = read(object, "IsEnabled") ~= false, activate = not controller },
                             binding = { control = object } }
                         local event = tostring(read(object, "BoundEvent") or "")
-                        -- The answer the game's own Enter gives (UIAccept): where a question opens.
-                        if dialog and not toggle and event == "UIAccept" then accept = accept or key end
                         if not toggle and (read(object, "CommandParameter") == "CloseWidget" or id == "CancelBtn"
                             or (dialog and id == "CancelButton")
                             or event == "UICancel" or event == "ToggleInGameMenu") then snapshot.back = key end
                     end
                 end
+                return true
+            end
+            -- The seconds a box counts down before it answers itself (MessageBox.xaml's
+            -- CountdownTimer, the Tag the game animates on GridRoot): kept apart from the text, so
+            -- the box stays one screen while it counts.
+            if dialog and kind == "TextBlock" and id == "CountdownTimer" then
+                local value = host.renderedText(object)
+                if value then countdown = { value = value, control = object, parent = tostring(parent) } end
                 return true
             end
             if dialog and kind == "TextBlock" then
@@ -184,18 +190,30 @@ function M.new(host)
             snapshot.key = snapshot.key .. "/" .. snapshot.title
             local baseContext = snapshot.context .. "/" .. snapshot.title
             snapshot.context = baseContext
-            -- A question is heard whole and answered with one key (2026-12-18). The keyboard
-            -- MessageBox says all its text when it opens and opens on the answer the game's own
-            -- Enter gives, so Enter confirms and Escape declines, with no Tab between hearing and
-            -- answering. Its lines sit above the answers in the one stop, for Up to read again.
-            -- It once opened on its first line alone, the question itself often a line further
-            -- down and the answers a Tab away. A box with a text field opens in the field, as
-            -- before; the other dialogs here (the difficulty's explanation) are read line by line.
+            -- A question is heard whole, and the player arrows to the answer (2026-12-19). The
+            -- keyboard MessageBox says all its text when it opens and opens on that text, its
+            -- first line, and the answers are the rows under its lines in one stop: Down, and
+            -- Down again, reaches each with nothing pressed on the way, so every answer is given
+            -- knowing what it does. A box with a choice of its own (the new game's "Enable
+            -- tutorials") has it as a row above the answers, as the game draws it. The box first
+            -- opened on its first line with the answers a Tab away; on 2026-12-18 it opened on
+            -- the answer the game's Enter gives, and a quick second Enter on Delete or Save then
+            -- confirmed the deletion or the overwrite before the question was heard, the new game
+            -- box was confirmed without its tutorials choice ever being said (blindadventurer,
+            -- review of #3, 2026-12-19). Each box opens there, and a box that replaces another
+            -- opens on its own text: the cursor is never kept from another box (resetFocus,
+            -- openFresh). A box with a text field still opens in the field; the other dialogs
+            -- here (the difficulty's explanation) are read line by line.
             local question = not controller and name == "MessageBox" and not field
+            -- The countdown is a line of the box on the pad and in the other dialogs, as before.
+            if countdown and not question then prose[#prose + 1] = countdown; countdown = nil end
             if question then
                 local whole = {}
                 for i, item in ipairs(prose) do whole[i] = item.value end
+                whole[#whole + 1] = countdown and countdown.value or nil
                 snapshot.title = host.sentences(whole)
+                -- The title already says the line the cursor opens on: it is not said twice.
+                snapshot.titleHoldsFocus, snapshot.resetFocus, snapshot.openFresh = true, true, true
             end
             for i, item in ipairs(prose) do
                 add({ key = "text/" .. i, label = item.value, stop = question and "actions" or "information",
@@ -203,17 +221,18 @@ function M.new(host)
                 snapshot.context = snapshot.context .. "/" .. item.value
             end
             if question then
-                for _, button in ipairs(buttons) do
-                    button.entry.speechPosition = false
-                    if button.entry.enabled and button.entry.role == "Button" then
-                        snapshot.initialKey = snapshot.initialKey or button.entry.key
-                    end
+                if countdown then
+                    -- The number is a row under the text, to read again; each second only the new
+                    -- number is said (passiveSpeech), the question once as the box opens. It once
+                    -- changed the box, and the whole question was said every second (review of #3).
+                    -- It is in neither the key nor the context, so the cursor stays where it is.
+                    add({ key = "countdown", label = countdown.value, stop = "actions", speechPosition = false },
+                        { passive = true, control = countdown.control })
+                    snapshot.passiveScope = "messagebox/" .. tostring(root) .. "/" .. tostring(model)
+                    snapshot.passiveSpeech = { key = countdown.value, text = countdown.value }
                 end
-                for _, button in ipairs(buttons) do
-                    if button.entry.key == accept and button.entry.enabled then snapshot.initialKey = accept end
-                end
-                -- No answer to give yet (all greyed out): it opens on its first line.
-                snapshot.initialKey = snapshot.initialKey or "text/1"
+                for _, button in ipairs(buttons) do button.entry.speechPosition = false end
+                snapshot.initialKey = "text/1"
             end
             if field then
                 add({ key = "field", label = host.translate("TextField", "text field"), value = field.value,

@@ -126,7 +126,11 @@ function M.new(host, K, T, P)
             local group = n.snapshot.stopTitles and n.snapshot.stopTitles[entry.stop]
             if group and group ~= entry.label then line = group .. ". " .. line end
         end
-        if title and line and (not entry or title ~= entry.label) then line = title .. ". " .. line
+        -- A title that already says the line the cursor opens on (a message box's whole text,
+        -- opening on its first line) is said alone.
+        if title and line and entry and n.snapshot.titleHoldsFocus and entry.label ~= ""
+            and title:find(entry.label, 1, true) then line = title
+        elseif title and line and (not entry or title ~= entry.label) then line = title .. ". " .. line
         elseif title and not line and n.snapshot.follow then line = title end
         local previous = from and entryFor(from)
         local previousStop = previous and previous.stop or fromStop

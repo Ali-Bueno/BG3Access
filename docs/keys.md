@@ -119,7 +119,8 @@ Lines are read as the game shows them. New replies are not read by themselves: p
 - Space on the line itself, when there are no replies: skip the line, as in the game.
 
 Dice roll screen: the check, its difficulty and the bonuses on offer are said as it opens, and
-the cursor is on Roll Dice: Enter rolls. Once the result is in, the cursor goes to Continue. Up
+the cursor is on Roll Dice: Enter rolls. Once the result is in, the cursor goes to the result,
+and Down reaches Roll again (where Inspiration allows it) and Continue. Up
 from Roll Dice reads the check and the roll's modifiers; Tab goes to the bonuses you can add
 (each says who gives it), and Enter on a bonus adds or removes it.
 

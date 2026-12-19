@@ -662,17 +662,28 @@ titles do not repeat when the first focused line already contains the title.
 The September 29 regression fixtures cover these corrections. BG3 was closed
 during validation; corrected live speech and scan timings still need testing.
 
-A question is heard whole and answered with one key (2026-12-18). The keyboard `MessageBox`
+A question is heard whole, and the player arrows to the answer. The keyboard `MessageBox`
 opened on its first line of text, the question itself often a line further down and the
-answers a Tab away: Down, Tab, Enter to say yes. RTAccess's general message box has the same
-shape, but its later prompts (`ExitLocationScreen`) say the whole prompt as the screen opens
-and open on Accept, and that is the rule taken here. All the box's text is the title, said
-once when it opens. The cursor opens on the answer the game's own Enter gives, the button
-bound to `UIAccept`, or the first enabled button where none is; so Enter confirms and Escape
-declines, as they do for a sighted player. The lines stay entries above the answers in the
-one stop, for Up to read them again, and nothing counts its place there. A box with a text
-field still opens in the field, and the difficulty's explanation (`DMSettingsMoreInfo`) is
-still read line by line. Not heard yet; a box with a countdown has not been met.
+answers a Tab away: Down, Tab, Enter to say yes. On 2026-12-18 it was changed to say all its
+text when it opens and to open on the answer the game's Enter gives (`UIAccept`), after
+RTAccess's later prompts (`ExitLocationScreen`). The review of #3 (2026-12-19) showed what
+that costs: a quick second Enter on Delete or Save confirmed the deletion or the overwrite
+before the question was heard, and the new game box opened below its "Enable tutorials"
+choice, so a player started without knowing the choice was there. The rule now is that the
+player always lands on the text and arrows down at least once, knowing what each answer does.
+All the box's text is the title, said once when it opens, and the cursor opens on its first
+line, which the title already holds and is not said again (`titleHoldsFocus`). The lines,
+a choice of the box's own (the tutorials checkbox, with its state, where the game draws it
+above the answers) and the answers are the rows of one stop, so Down walks from the text to
+each answer with no Tab, and Enter on the text presses nothing. Every box opens there, the
+destructive ones too: a box that replaces another, often under the same "Confirm" title, and
+the same box met again later in the session open on their own text, not where the last box
+was left (`resetFocus`, `openFresh`). A box that counts down (keep these display settings)
+says the seconds left with its question as it opens; each second after that says only the
+new number, and the number is a row under the text to read again. It once changed the whole
+box every second, and the whole question was said again each time. A box with a text field
+still opens in the field, and the difficulty's explanation (`DMSettingsMoreInfo`) is still
+read line by line. Not heard yet in the game.
 
 ### Guardian selection
 
@@ -949,7 +960,9 @@ A prompt opens there each time it comes up, not only the first time in a session
 navigator keeps a screen's cursor by its key, and the reaction, the reward and the save name
 box have one key for every prompt, so the second reaction of a session opened on Confirm,
 where the first had been left, with nothing chosen (found by review on 2026-12-19). These
-three carry `openFresh`: the navigator forgets their cursor when they close. `resetFocus`
+three carry `openFresh`: the navigator forgets their cursor when they close. The message box
+carries it too, with `resetFocus` for a box that replaces another under the same key (see the
+new game section). `resetFocus`
 does not fit them, since it resets on every change of the screen, and choosing a reaction is
 one.
 

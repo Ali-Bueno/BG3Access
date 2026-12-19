@@ -125,6 +125,7 @@ strzałkę.
 
 Ekran rzutu kością: test, jego Stopień Trudności i dostępne premie są czytane przy otwarciu,
 a kursor stoi na przycisku rzutu: Enter rzuca. Gdy wynik jest gotowy, kursor przechodzi na
+wynik, a strzałka w dół prowadzi do ponownego rzutu (gdy pozwala na to Inspiracja) i do
 Kontynuuj. Strzałka w górę z przycisku rzutu czyta test i modyfikatory rzutu; Tab prowadzi do
 premii, które możesz dodać (każda mówi, kto ją daje), a Enter na premii dodaje ją albo usuwa.
 
