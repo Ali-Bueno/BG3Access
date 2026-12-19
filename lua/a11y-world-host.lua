@@ -296,7 +296,7 @@ function M.new()
     function h.hotkey(bar,slot,number,name,action,character)
         if type(character)~="string" or character=="" or type(bar)~="number" or type(slot)~="number" or type(number)~="number" then return false end
         h.hotkeyCount=h.hotkeyCount+1
-        h.hotkeyAsked[h.hotkeyCount]={number=number,name=name}
+        h.hotkeyAsked[h.hotkeyCount]={number=number,name=name,action=action}
         h.hotkeyAsked[h.hotkeyCount-HOTKEY_KEPT]=nil
         h.diagnostic("hotkey-ask",{actor=character,bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount})
         return soft(function()
@@ -350,9 +350,15 @@ function M.new()
             local request=tonumber(snapshot.request)
             local asked=request and h.hotkeyAsked[request] or {}
             if request then h.hotkeyAsked[request]=nil end
-            h.diagnostic("hotkey-result",{ok=snapshot.ok,why=snapshot.why,number=snapshot.number,request=request})
-            local name=asked.name or h.translate("CombatAction","action")
-            if not snapshot.ok then h.speak(h.translate("NumberKeyRefused","The game did not take it"),true)
+            h.diagnostic("hotkey-result",{ok=snapshot.ok,why=snapshot.why,action=snapshot.action,number=snapshot.number,request=request})
+            -- What the server reports, not what was asked: the asked name only for the action the
+            -- server says it placed (review of #5, 2026-12-19: the answer named the asked action
+            -- over another one the server had put on the key).
+            local name=asked.name and snapshot.action~=nil and snapshot.action==asked.action and asked.name
+                or h.translate("CombatAction","action")
+            if not snapshot.ok and snapshot.why=="action not found" then
+                h.speak(h.format("NumberKeyNotFound","%s not found on its bar, no key changed",asked.name or name),true)
+            elseif not snapshot.ok then h.speak(h.translate("NumberKeyRefused","The game did not take it"),true)
             elseif snapshot.number==0 then h.speak(h.format("NumberKeyCleared","%s is on no number key",name),true)
             else h.speak(h.format("NumberKeySet","%s on key %s",name,h.numberKeyName(snapshot.number)),true) end
             return false

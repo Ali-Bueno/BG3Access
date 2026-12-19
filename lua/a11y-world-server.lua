@@ -414,39 +414,45 @@ function M.hotkey(actor,user,request,reply)
         end
     end
     local from,custom=bar(barIndex),bar(CUSTOM_BAR)
-    if not from or not custom then return reply(false,"action not found") end
-    -- The action the client named (request.action: a spell's or passive's PrototypeID, an
-    -- item's uuid) is taken where it now sits on that bar: a bar repacks when a potion is used
-    -- up, and the slot index the client read may hold another action by now. A name that matches
-    -- nothing on the bar is no proof the action is gone (the client's id may be written
-    -- differently), so then the slot asked for is taken, and the mismatch logged.
+    if not custom then return reply(false,"no hotbar") end
+    if not from then return reply(false,"action not found") end
+    -- The action the client named (request.action: a spell's PrototypeID, a passive's
+    -- PassiveName, an item's uuid; the same strings the server's elements hold in SpellId.Prototype,
+    -- Passive and Item) is taken where it now sits on that bar: a bar repacks when a potion is
+    -- used up, and the slot index the client read may hold another action by now. An action named
+    -- nowhere on the bar, or not named at all, is refused: the slot asked for was once taken
+    -- instead, and the client said the name it asked for over whatever was placed (blindadventurer,
+    -- review of #5, 2026-12-19). A passive's slot named nothing until then (it has no PrototypeID),
+    -- which was the case the fallback had covered.
     local named=type(request.action)=="string" and request.action~="" and request.action or nil
+    if not named then return reply(false,"action not found") end
     local function holdsNamed(e)
         for part in actionOf(e):gmatch("[^|]+") do if part==named then return true end end
         return false
     end
-    local atSlot,source
-    for _,e in ipairs(from.Elements or {}) do if e.Slot==slotIndex then atSlot=e end end
-    if named then
-        if atSlot and holdsNamed(atSlot) then source=atSlot
-        else for _,e in ipairs(from.Elements or {}) do if not source and holdsNamed(e) then source=e end end end
+    local source
+    for _,e in ipairs(from.Elements or {}) do if e.Slot==slotIndex and holdsNamed(e) then source=e end end
+    if not source then
+        for _,e in ipairs(from.Elements or {}) do if not source and holdsNamed(e) then source=e end end
     end
     if not source then
-        if named and atSlot then Ext.Utils.PrintWarning("[a11y] number key: "..named.." not found on bar "..barIndex..", slot taken as asked") end
-        source=atSlot
+        Ext.Utils.PrintWarning("[a11y] number key: "..named.." not found on bar "..barIndex)
+        return reply(false,"action not found")
     end
-    if not source then return reply(false,"action not found") end
+    -- Every answer from here names the action the game was asked to place, for the client to
+    -- say that and not only what it asked for.
+    local function answer(ok,why) return reply(ok,why,named) end
     local want=actionOf(source)
-    if want=="||" then return reply(false,"empty slot") end
+    if want=="||" then return answer(false,"empty slot") end
     local target
     if number>0 then
         target=slotOfKey(custom,number)
-        if not target then return reply(false,"no slot for that key") end
+        if not target then return answer(false,"no slot for that key") end
     end
     -- Already there: nothing to ask.
     if target then
         for _,e in ipairs(custom.Elements or {}) do
-            if e.Slot==target and actionOf(e)==want then return reply(true) end
+            if e.Slot==target and actionOf(e)==want then return answer(true) end
         end
     end
     local actorId=soft(function() return actor.Uuid.EntityUuid end)
@@ -472,7 +478,7 @@ function M.hotkey(actor,user,request,reply)
             system.AddSlot[actor]=adds
         end
     end)
-    if not ok then return reply(false,tostring(err)) end
+    if not ok then return answer(false,tostring(err)) end
     -- Looked at every LOOK_TICKS until the key holds the action and no other key does (taking
     -- off: no key holds it), or LOOK_LIMIT has passed.
     local ticks,sub=0,nil
@@ -496,8 +502,8 @@ function M.hotkey(actor,user,request,reply)
         local done=number==0 and not elsewhere or number>0 and holds and not elsewhere
         if not done and ticks<LOOK_LIMIT then return end
         Ext.Events.Tick:Unsubscribe(sub)
-        if number==0 then reply(done,not done and "still on a key" or nil)
-        else reply(done,not done and (holds and "still on another key" or "not on the key") or nil) end
+        if number==0 then answer(done,not done and "still on a key" or nil)
+        else answer(done,not done and (holds and "still on another key" or "not on the key") or nil) end
     end)
 end
 function M.listen()
@@ -523,10 +529,10 @@ function M.listen()
             -- The answer goes a few ticks later, when the event is dead: its user is read now
             -- (2026-12-18: read late, it failed unseen and no answer was ever said).
             local user=event.UserID
-            local function reply(ok,why)
+            local function reply(ok,why,action)
                 if not ok then Ext.Utils.PrintWarning("[a11y] number key refused: "..tostring(why)) end
                 local sent=soft(function() Ext.Net.PostMessageToUser(user,M.channel,
-                    Ext.Json.Stringify({hotkeyResult=true,ok=ok==true,why=why,number=number,request=asked})); return true end)
+                    Ext.Json.Stringify({hotkeyResult=true,ok=ok==true,why=why,action=action,number=number,request=asked})); return true end)
                 if not sent then Ext.Utils.PrintWarning("[a11y] number key answer could not be sent") end
             end
             local ok,err=pcall(M.hotkey,soft(function() return Ext.Entity.Get(request.actor) end),user,request.hotkey,reply)

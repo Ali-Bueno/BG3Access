@@ -62,9 +62,14 @@ the server knows, so Backslash is not offered there.
 Everything the client sends is checked on the server before it reaches the game's queue: a
 whole key number from 0 to 12, a key within the Custom bar's columns (`Bar.Width`) and a slot
 within its size, a bar and slot the character has, a slot that holds an action. The client
-names the action too (its PrototypeID, or an item's uuid), and the server takes it where it now
-sits on that bar, since a bar repacks when a potion is used up; a name it cannot match on the
-bar at all is logged and the slot asked for is taken. Each request carries a count the answer
+names the action too (a spell's PrototypeID, a passive's PassiveName, an item's uuid: the
+strings the server's hotbar element holds in `SpellId.Prototype`, `Passive` and `Item`), and the
+server takes it where it now sits on that bar, since a bar repacks when a potion is used up. An
+action it cannot find there by that name is refused, and the player hears it was not found and
+no key changed. Until the review of #5 the slot asked for was taken instead, and the answer said
+the name that was asked for over whatever the slot held; a passive, with no PrototypeID, was
+never named at all. The answer names the action the server placed, and the client says the
+name it asked for only when the two agree. Each request carries a count the answer
 echoes, so two keys asked in quick succession are each answered with their own action. The
 answer is said only once the Custom bar shows the change, looked at every ten ticks for about
 two seconds at most. The bar's lock does not stop it. Tried first as a one-off on a test

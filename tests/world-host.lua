@@ -325,7 +325,7 @@ do
     local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=="table" and copy(v) or v end; return o end
     Ext.System={ServerHotbar=system}; Ext.Types={Serialize=copy}
     Ext.Events={Tick={Subscribe=function(_,fn) ticks[#ticks+1]=fn; return #ticks end,Unsubscribe=function(_,i) ticks[i]=false end}}
-    local function reply(ok,why) answers[#answers+1]={ok=ok,why=why} end
+    local function reply(ok,why,action) answers[#answers+1]={ok=ok,why=why,action=action} end
     local function run(n) for _=1,n or 12 do for _,fn in ipairs(ticks) do if fn then fn() end end end end
     local function ask(request) system.AddSlot,system.RemoveSlot,ticks={},{},{}; S.hotkey(actor,65537,request,reply); return answers[#answers] end
     ask({bar=0,slot=0,number=3,action="Projectile_Jump"})
@@ -337,7 +337,8 @@ do
     check(#answers==before,"no answer before the game has had time to show it")
     custom.Elements={{Slot=4,SpellId={Prototype="Projectile_Jump"},Passive=""}}
     run()
-    check(answers[#answers].ok==true,"the answer comes once the key holds the action")
+    check(answers[#answers].ok==true and answers[#answers].action=="Projectile_Jump",
+        "the answer comes once the key holds the action, and names the action placed")
     -- Already there: nothing is asked, and it is said done.
     local said=ask({bar=0,slot=0,number=3,action="Projectile_Jump"})
     check(said and said.ok==true and not system.AddSlot[actor] and not system.RemoveSlot[actor],"an action already on the key is not asked again")
@@ -354,10 +355,18 @@ do
     ask({bar=0,slot=1,number=5,action="Projectile_Jump"})
     check(system.AddSlot[actor] and system.AddSlot[actor][1].Slot.SpellId.Prototype=="Projectile_Jump",
         "the action the client named is placed, not whatever sits in its old slot")
-    -- An id written in a way the server cannot match: the slot asked for is taken.
-    ask({bar=0,slot=1,number=5,action="Unknown"})
-    check(system.AddSlot[actor] and system.AddSlot[actor][1].Slot.SpellId.Prototype=="Projectile_FireBolt",
-        "a name found nowhere on the bar falls back to the slot asked for")
+    -- An action named nowhere on the bar, or not named at all, is refused: the slot asked for
+    -- once took Fire Bolt for it, and the client said the name it had asked for (review of #5).
+    local lost=ask({bar=0,slot=1,number=5,action="Shout_Rage"})
+    check(lost and lost.ok==false and lost.why=="action not found" and not system.AddSlot[actor] and not system.RemoveSlot[actor],
+        "a name found nowhere on the bar is refused, and nothing else goes on the key")
+    lost=ask({bar=0,slot=1,number=5})
+    check(lost and lost.ok==false and lost.why=="action not found" and not system.AddSlot[actor],"an action not named is refused")
+    -- A passive is found by its name, as the client sends it (PassiveName).
+    common.Elements[3]={Slot=2,SpellId={Prototype=""},Passive="NonLethal"}
+    ask({bar=0,slot=2,number=5,action="NonLethal"})
+    check(system.AddSlot[actor] and system.AddSlot[actor][1].Slot.Passive=="NonLethal","a passive is found by its name")
+    common.Elements[3]=nil
     -- Taking off: every key that holds it, and not said done while one still does.
     custom.Elements={{Slot=2,SpellId={Prototype="Projectile_Jump"},Passive=""}}
     ask({bar=0,slot=0,number=0,action="Projectile_Jump"})
@@ -372,13 +381,13 @@ do
         local a=ask(request)
         check(a and a.ok==false and not system.AddSlot[actor] and not system.RemoveSlot[actor],what)
     end
-    refused({bar=0,slot=0,number=2.5},"a key number that is not whole is refused")
-    refused({bar=0,slot=0,number=13},"a key past 12 is refused")
-    refused({bar=0,slot=-1,number=2},"a negative slot is refused")
+    refused({bar=0,slot=0,number=2.5,action="Projectile_Jump"},"a key number that is not whole is refused")
+    refused({bar=0,slot=0,number=13,action="Projectile_Jump"},"a key past 12 is refused")
+    refused({bar=0,slot=-1,number=2,action="Projectile_Jump"},"a negative slot is refused")
     refused({bar=0,slot=7,number=2},"a slot that holds nothing is refused")
-    refused({bar=9,slot=0,number=2},"a bar the character does not have is refused")
+    refused({bar=9,slot=0,number=2,action="Projectile_Jump"},"a bar the character does not have is refused")
     common.Elements[3]={Slot=2,SpellId={Prototype=""},Passive=""}
-    refused({bar=0,slot=2,number=2},"an empty element is refused")
+    refused({bar=0,slot=2,number=2,action="|"},"an empty element is refused")
     common.Elements[3]=nil
     custom.Width=4
     refused({bar=0,slot=0,number=5,action="Projectile_Jump"},"a key past the Custom bar's columns is refused")
@@ -519,12 +528,21 @@ do
     check(not h.hotkey(2,1,4,"Healing Potion","item-uuid") and #requests==count,"a bar of no known character sends nothing")
     local second=requests[#requests].hotkey.request
     check(first and second and first~=second,"each request has its own count")
-    check(h.accept({hotkeyResult=true,ok=true,number=4,request=second})==false and spoken[#spoken]:find("Healing Potion",1,true)
+    check(h.accept({hotkeyResult=true,ok=true,number=4,action="item-uuid",request=second})==false and spoken[#spoken]:find("Healing Potion",1,true)
         and spoken[#spoken]:find("4",1,true),"the later answer is said with its own action: "..tostring(spoken[#spoken]))
-    h.accept({hotkeyResult=true,ok=true,number=3,request=first})
+    h.accept({hotkeyResult=true,ok=true,number=3,action="Projectile_Jump",request=first})
     check(spoken[#spoken]:find("Jump",1,true) and spoken[#spoken]:find("3",1,true),"and the earlier with its own: "..tostring(spoken[#spoken]))
     h.accept({hotkeyResult=true,ok=true,number=0,request=first})
     check(not spoken[#spoken]:find("Jump",1,true),"an answer already given does not lend its name again: "..tostring(spoken[#spoken]))
+    -- What the server reports is said: the asked name only for the action it placed, and an
+    -- action it did not find by name as not found, with nothing changed (review of #5).
+    h.hotkey(0,1,3,"Cure Wounds","Target_CureWounds","player")
+    h.accept({hotkeyResult=true,ok=true,number=3,action="Shout_Rage",request=requests[#requests].hotkey.request})
+    check(not spoken[#spoken]:find("Cure Wounds",1,true),"another action placed is not said by the asked name: "..tostring(spoken[#spoken]))
+    h.hotkey(0,1,3,"Cure Wounds","Target_CureWounds","player")
+    h.accept({hotkeyResult=true,ok=false,why="action not found",number=3,action=nil,request=requests[#requests].hotkey.request})
+    check(spoken[#spoken]:find("Cure Wounds",1,true) and spoken[#spoken]:find("not found",1,true),
+        "an action the server did not find is said not found: "..tostring(spoken[#spoken]))
     local said=#spoken
     h.accept({hotkeyResult=true,ok=false,number=5,request=99})
     check(#spoken==said+1 and spoken[#spoken]:find("not take",1,true),"a refusal is said: "..tostring(spoken[#spoken]))

@@ -166,6 +166,14 @@ function M.new(ui)
         if _G.Lang and _G.Lang.keyLabel then text = _G.Lang.keyLabel(text) end
         return text
     end
+    -- What the server finds an action by on its bar, the string its hotbar element holds: a
+    -- spell's PrototypeID (SpellId.Prototype), a passive's PassiveName (Passive; a passive has no
+    -- PrototypeID, experiment-results 06.08), an item's uuid (Item). Nil for none of them, which
+    -- the server refuses rather than take whatever sits in the slot (review of #5, 2026-12-19).
+    local function actionId(content)
+        local id = read(content, "PrototypeID") or read(content, "PassiveName") or read(content, "EntityUUID")
+        return id ~= nil and tostring(id) ~= "" and tostring(id) or nil
+    end
     local function slotLabel(slot, content, item)
         local parts = {}
         local usable = read(slot, "CanUse") == true
@@ -783,7 +791,7 @@ function M.new(ui)
                         { slot = slot, usable = usable, findTooltip = slotTooltip(slot), description = description(content),
                           hotbar = barIndex and { bar = barIndex, slot = tonumber(read(slot, "SlotIndex")),
                               character = read(character, "EntityUUID") and tostring(read(character, "EntityUUID")) or nil,
-                              action = (read(content, "PrototypeID") or read(content, "EntityUUID")) and id or nil,
+                              action = actionId(content),
                               name = plain(read(content, "Name")) or label:match("^[^,]+") } })
                     snapshot.initialKey = snapshot.initialKey or key
                     if #upcasts > 1 and M.expanded[key] then

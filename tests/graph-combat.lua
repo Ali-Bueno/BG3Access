@@ -243,6 +243,20 @@ do
     check(galeJump and G.perform(galeBindings[galeJump.key], "assign", galeJump.key, 2) and asked.character == "gale",
         "after a change of character the action goes on the new character's bar: " .. tostring(asked.character))
     model.CurrentPlayer.SelectedCharacter = selected
+    -- A passive has no PrototypeID: it is named to the server by its PassiveName, the string
+    -- the server's element holds (review of #5: it went unnamed and the slot was taken as asked).
+    local commonList = pcp.KeyboardHotBars[1].SlotList
+    local passive = slot("Non-Lethal Attacks", { type = "Passive", index = 1 })
+    passive.Content.PrototypeID, passive.Content.PassiveName = nil, "NonLethal"
+    commonList[#commonList + 1] = passive
+    local withPassive, passiveBindings = assert(G.inspect(widget))
+    local passiveEntry
+    for _, e in ipairs(withPassive.entries) do
+        if passiveBindings[e.key] and passiveBindings[e.key].slot == passive then passiveEntry = e end
+    end
+    check(passiveEntry and G.perform(passiveBindings[passiveEntry.key], "assign", passiveEntry.key, 4) and asked.action == "NonLethal",
+        "a passive is named by its PassiveName: " .. tostring(asked and asked.action))
+    commonList[#commonList] = nil
     -- A bar that does not say whose it is asks nothing.
     local unnamed = bindings[jump.key].hotbar.character
     bindings[jump.key].hotbar.character = nil; asked = nil
