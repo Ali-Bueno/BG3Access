@@ -957,10 +957,16 @@ function M.new(host)
                             if read(child, "Name") == "base" then hover = child; return true end
                         end, 512, 24)
                     end
+                    -- A choice that cannot be picked hands Space no tooltip of the game's: an
+                    -- origin's holds the reason alone, and the host reads a row's tooltip before
+                    -- the description below, so a locked origin said why and not what it is
+                    -- (blindadventurer, review of #4, 2026-12-19). The reason is the description's
+                    -- first line instead.
+                    local tip = not (not enabled and reason) and (hover or control) or nil
                     bind({ key = key, label = name, stop = "choices", selected = selected,
                         enabled = enabled, reason = not enabled and reason or nil, activate = true, ready = control ~= nil },
                         { control = control, container = control, list = list, model = dc,
-                            selection = true, hover = hover, tooltipControl = hover or control,
+                            selection = true, hover = hover, tooltipControl = tip,
                             tooltipLabel = tooltipLabel,
                             description = function()
                                 -- A choice that cannot be picked: the game's reason, then what it is.

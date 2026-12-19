@@ -649,7 +649,11 @@ choice's own record, found in the game's static data by the choice's `Guid` (`Or
 `Race`, `ClassDescription`, `God`, `Background`); a background adds the descriptions of its
 passives, which are the sentence naming the skills it gives. The model's own `Description`
 comes first unless it still holds the formatter's `[1]` arguments. A choice that cannot be
-picked says the game's reason, then what it is. A list with no record kind keeps the host's
+picked says the game's reason, then what it is. A locked origin first said the reason alone
+(review of #4, 2026-12-19): its portrait carries the reason as its tooltip (CCLib_k
+`OriginPortraitTemplate`, `DisableReason`), and the host reads a row's tooltip before an
+adapter's description. Such a choice now hands Space no tooltip of the game's, and the reason
+is the description's first line. A list with no record kind keeps the host's
 reading of the model, and a lookup that finds nothing is traced once per kind ("record not
 found"), so a `Guid` that is not the record's shows in the log. Not heard in the game yet.
 

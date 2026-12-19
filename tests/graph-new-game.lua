@@ -343,6 +343,19 @@ check(Host.perform(snapshot.context, storyId, "focus") and focused == cc and foc
 check(Host.perform(snapshot.context, storyId, "activate") and ccModel.props.SelectedOrigin == storyOrigin,
     "Enter selects through the live IsSelected dependency property")
 check(not Host.perform(snapshot.context, lockedId, "activate"), "locked origin cannot be selected")
+-- The game hangs the reason on a locked origin's portrait as its tooltip (OriginPortraitTemplate,
+-- CCLib_k). Space says the reason, then what the origin is (review of #4, 2026-12-19).
+do
+    local base = lockedItem.children[1]
+    base.props.ToolTip = "Another player chose this origin"
+    lockedOrigin.props.Description = "A hero of the story."
+    local page = Host.tooltip(Host.snapshot().context, lockedId)
+    check(page and page.lines[1].text == "Another player chose this origin" and page.lines[2]
+        and page.lines[2].text == "A hero of the story.",
+        "Space on a locked origin says why it is locked, then what it is: " .. tostring(page and page.lines[1].text))
+    base.props.ToolTip, lockedOrigin.props.Description = nil, nil
+    snapshot = Host.snapshot()
+end
 check(not Host.perform(snapshot.context, "button/GameplayProceedButton", "activate"), "incomplete character cannot continue")
 local ccReader = Navigator.new(Host, K); ccReader.start()
 local function ccStep(key)
