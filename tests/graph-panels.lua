@@ -201,8 +201,35 @@ do
     local t = Host.snapshot()
     check(not t or t.key ~= "Trade", "a trade page not filled yet is not read: " .. tostring(t and t.title))
     empty.props.PriceModifierPercentage = 100; empty.props.TraderInventory = slots({ sword })
+    empty.props.PartyCharacterInventories = { node("ls.VMCharacter", { Name = "Tav", Inventory = slots({}) }) }
     t = Host.snapshot()
     check(t and t.key == "Trade" and t.title:find("Prices: 100%", 1, true), "and is read once it is filled")
+    -- A trader with nothing to sell at 0%: the model is filled (the party's goods are there), and
+    -- the page is read. It waited for goods or a modifier that never came (review of #3).
+    local bare = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 50, TraderInventoryGold = 0,
+        PriceModifierPercentage = 0, TraderInventory = slots({}),
+        PartyCharacterInventories = { node("ls.VMCharacter", { Name = "Tav", Inventory = slots({ potions }) }) } })
+    canvas.children = { hotbar, node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = bare },
+        { button("TradeCloseBtn", nil, {}) }) }
+    t = Host.snapshot()
+    check(t and t.key == "Trade" and t.title:find("Prices: 0%", 1, true) and entry(t, "trader/empty")
+        and t.initialKey == "trader/empty", "a trader with no goods at 0% is read at once: " .. tostring(t and t.title))
+    -- Should the party's list never come, the page is read as it stands after a second.
+    local savedTime, clock = Host.time, 5000
+    function Host.time() return clock end
+    local hollow = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 0, TraderInventoryGold = 0,
+        PriceModifierPercentage = 0, TraderInventory = slots({}), PartyCharacterInventories = {} })
+    canvas.children = { hotbar, node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = hollow },
+        { button("TradeCloseBtn", nil, {}) }) }
+    t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "an unfilled page waits")
+    clock = clock + 900
+    t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "still within its second")
+    clock = clock + 200
+    t = Host.snapshot()
+    check(t and t.key == "Trade", "and after a second it is read as it stands")
+    Host.time = savedTime
     canvas.children = savedChildren
 end
 check(Host.perform(s.context, "trader/sw", "activate") and last().name == "TradeItemCommand" and last().parameter == sword,

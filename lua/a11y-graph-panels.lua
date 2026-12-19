@@ -246,6 +246,9 @@ function M.new(ui)
     -- Prompts: the buttons with a BoundEvent, and BalanceOfferHolder, held X (ContextMenu).
     local TRADE_LISTS = { TraderInventoryContainer = "trader", PlayerOffer = "offer", TraderOffer = "traderOffer" }
     local TRADE_HELD = { BalanceOfferHolder = "ContextMenu" }
+    -- How long a keyboard trade page waits for its model to be filled before it is read as it
+    -- stands (ms), and the page being waited for: one at a time.
+    local TRADE_FILL_LIMIT, tradeWait = 1000, nil
     local trade = { WIDGETS = { Trade = true },
         present = function(widget) return read(widget.object, "Name") == "Trade" or twin(widget.object) end }
     function trade.inspect(widget)
@@ -412,9 +415,21 @@ function M.new(ui)
         end
         -- The page opens a moment before its model is filled: the price modifier still 0 and the
         -- trader's goods empty, and the opening said "Party gold: 0. Trader's gold: 0. Prices:
-        -- 0%. Empty" (heard 2026-12-18). It is read once they are there, as the pad's is.
-        if (tonumber(modifier) or 0) == 0 and #list(read(model, "TraderInventory"), "Slots") == 0 then
-            return nil, "trade page not built yet"
+        -- 0%. Empty" (heard 2026-12-18). It is read once the model is filled, as the pad's is.
+        -- The sign of a filled model is the party's goods list (PartyCharacterInventories): the
+        -- party always has a member, so the list is never empty once the model is there. The
+        -- first sign taken, a modifier other than 0 or some goods of the trader's, never came
+        -- for a trader with nothing to sell at 0%, and the window stayed silent for good
+        -- (blindadventurer, review of #3, 2026-12-19). Should the list still be empty after a
+        -- second, the page is read as it stands.
+        if #list(model, "PartyCharacterInventories") == 0 then
+            local now = ui.time and tonumber(ui.time()) or nil
+            if not tradeWait or tradeWait.model ~= tostring(model) then
+                tradeWait = { model = tostring(model), since = now }
+            end
+            if now and tradeWait.since and now - tradeWait.since < TRADE_FILL_LIMIT then
+                return nil, "trade page not built yet"
+            end
         end
         slots(read(model, "TraderInventory"), "trader", "trader")
         -- Each member's goods: the page binds the member's OwnerObject for the name and merges
