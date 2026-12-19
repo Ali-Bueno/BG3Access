@@ -540,6 +540,19 @@ do
     canvas.children = { hotbar, prompt("Goblin attacks Lae'zel: 12 to hit.") }; tick(); tick()
     check(nav.status().focus == "react/1/1/Shield" and saidSince(mark, "Goblin attacks"),
         "the next prompt opens on its first reaction again, not where the last one was left: " .. tostring(nav.status().focus))
+    -- A second reaction asked while the popup is still up: the same widget, another event. It
+    -- opens on its own first reaction, said whole, not on Confirm greyed out (review of #3).
+    press("RETURN"); press("DOWN")
+    check(nav.status().focus == "button/AcceptReactButton", "the player stands on Confirm: " .. tostring(nav.status().focus))
+    mark = #said
+    do
+        local up = canvas.children[2]
+        up.children = prompt("Wolf bites Astarion: 11 to hit.").children
+    end
+    tick(); tick()
+    check(nav.status().focus == "react/1/1/Shield" and saidSince(mark, "Wolf bites Astarion")
+        and not saidSince(mark, "unavailable"),
+        "a second reaction while the popup is up opens on its reaction: " .. tostring(nav.status().focus) .. " " .. tostring(said[#said]))
     canvas.children = { hotbar }; tick(); tick()
     -- Trade: a sale says the mode again, not the gold and the prices.
     tradeModel.props.Mode = "Trade"; tradeModel.props.TradePartyGold = 120

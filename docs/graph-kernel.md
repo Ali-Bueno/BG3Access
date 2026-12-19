@@ -962,7 +962,11 @@ box have one key for every prompt, so the second reaction of a session opened on
 where the first had been left, with nothing chosen (found by review on 2026-12-19). These
 three carry `openFresh`: the navigator forgets their cursor when they close. The message box
 carries it too, with `resetFocus` for a box that replaces another under the same key (see the
-new game section). `resetFocus`
+new game section). A prompt with `openFresh` that comes up again while the last one is still on
+the screen, about something else (its `titleScope`, the event's sentence), opens fresh as well:
+a second reaction asked while the popup was up kept the cursor on Confirm, greyed out with
+nothing chosen (review of #3, 2026-12-19). Two events with the very same sentence are not told
+apart this way. `resetFocus`
 does not fit them, since it resets on every change of the screen, and choosing a reaction is
 one.
 

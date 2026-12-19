@@ -310,6 +310,12 @@ function M.new(host, K, T, P)
         local rebuilt = changed and n.snapshot ~= nil and snapshot.rebuildScope ~= nil
             and n.snapshot.rebuildScope == snapshot.rebuildScope
         local reset = changed and not rebuilt and snapshot.resetFocus and n.stateContexts[snapshot.key] ~= snapshot.context
+        -- A prompt that opens fresh (openFresh) and comes up again while the last one is still on
+        -- the screen, about something else (a new titleScope: a second reaction asked while the
+        -- popup is up), is a new prompt: it opens on its own first choice. The cursor stayed on
+        -- Confirm, greyed out with nothing chosen (blindadventurer, review of #3, 2026-12-19).
+        reset = reset or (changed and not rebuilt and snapshot.openFresh and previous ~= nil
+            and previous.key == snapshot.key and previous.titleScope ~= snapshot.titleScope)
         local oldKey = n.lastKey
         local oldEntry = n.snapshot and oldKey and entryFor(oldKey)
         local oldEntries = n.snapshot and n.snapshot.entries
