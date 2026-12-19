@@ -295,12 +295,16 @@ end
 do
     local shown=fixture()
     shown.items[#shown.items+1]={id="pack",name="Old backpack",kind="containers",steal=true,position={0.5,0,0},visible=true}
+    shown.items[#shown.items+1]={id="chest",name="Travel chest",kind="containers",forbidden=true,position={0.55,0,0},visible=true}
     shown.items[#shown.items+1]={id="crate",name="Crate",kind="containers",position={0.6,0,0},visible=true}
     shown.tick(1); shown.key("PAGEDOWN")
     local said=shown.spoken[#shown.spoken] or ""
     check(said:find("Old backpack, containers, steal",1,true),"a thing someone else owns says steal: "..said)
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Crate",1,true) and not said:find("steal",1,true),"a thing nobody owns does not: "..said)
+    check(said:find("Travel chest, containers, forbidden",1,true) and not said:find("steal",1,true),
+        "a thing only forbidden to open says forbidden: "..said)
+    shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
+    check(said:find("Crate",1,true) and not said:find("steal",1,true) and not said:find("forbidden",1,true),"a thing nobody owns does not: "..said)
 end
 -- Quest targets: one row per quest, followed first; its targets are stepped inside the row.
 do

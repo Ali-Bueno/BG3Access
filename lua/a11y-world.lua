@@ -409,8 +409,12 @@ function M.new(host,keys,audio,combat,field)
         elseif item.locked then text=text..", "..T("h4dd067fegad9dg4b14gbb92g7e0633b95bbe", "locked")
         elseif item.closed then text=text..", "..T("h45dd6ce3g3693g410dga878g190758499fbb", "closed") end
         -- Taking it is stealing: the game turns the name red, and its pad list says "Steal" in
-        -- this word of its own (a11y-world-server, ownedByOther).
-        if item.steal then text=text..", "..T("h884b6c13g5338g497dga91bg582640938cf9", "steal") end
+        -- this word of its own. Forbidden: it cannot be taken, but opening or using it is a crime
+        -- all the same (an owned chest), which the game shows only in the context menu, and a
+        -- keyboard player uses the default action without it (2026-12-20). Both are the game's
+        -- own checks (a11y-world-host, h.illegal).
+        if item.steal then text=text..", "..T("h884b6c13g5338g497dga91bg582640938cf9", "steal")
+        elseif item.forbidden then text=text..", "..T("ForbiddenUse", "forbidden") end
         -- What else a sighted player sees on it (docs/world-navigation.md, object state): where a
         -- lever, button or plate stands, a flame (only with sayLit: every torch would have it),
         -- a visible effect in the game's name or ours, and the facing of what the story turned.

@@ -10,41 +10,6 @@ local function owns(owner,user)
     local peer=user>>16
     return peer>0 and peer<0xffff and user&0xffff==0 and owner>>16==peer
 end
--- Whether taking a thing is stealing: the game turns its name red then (WorldTooltips.xaml,
--- IsStealing; the pad's search list, HasIllegalInteraction). The game keeps who a thing belongs
--- to on the thing itself (eoc::ownership::OwneeCurrentComponent, set by the story's SetOwner
--- and its ownership areas). So: a living owner, not one of the party. The game's
--- eoc::ownership::OwnedAsLootComponent is no sign of a dead owner: every thing Nettie owns in
--- the druid grove carries it, and the game says Steal on them (probe, 2026-12-19).
--- The rule is read from the game's data, not from its code; the owner goes along for the log,
--- once per thing and owner (M.sentOwner), as a reading does.
-function M.ownedByOther(entity)
-    local owner=soft(function() return entity.OwneeCurrent.Ownee end)
-    if owner==nil or soft(function() return owner:IsAlive() end)~=true then return false end
-    if soft(function() return owner.PartyMember end)~=nil then return false end
-    return true,owner
-end
--- The things directly inside that belong to someone else, by id, or nil: the loot window
--- lists them, and a sighted player sees which of them are marked there. Asked only of a
--- container or body within STEAL_INSIDE_NEAR of the character: the loot window opens within
--- reach, and a town in sight is hundreds of owned things, each a second walk of its inventory
--- and an id in every snapshot.
-M.sentOwner={}
-local STEAL_INSIDE_NEAR=12
-local function placeOf(e)
-    return soft(function() local t=e.Transform.Transform.Translate; return {t[1],t[2],t[3]} end)
-end
-function M.ownedInside(entity)
-    local out
-    for _,inventory in ipairs(soft(function() return entity.InventoryOwner.Inventories end) or {}) do
-        for _,slot in pairs(soft(function() return inventory.InventoryContainer.Items end) or {}) do
-            local item=soft(function() return slot.Item end)
-            local id=item and uuid(item)
-            if id and M.ownedByOther(item) then out=out or {}; out[#out+1]=id end
-        end
-    end
-    return out
-end
 -- Whether a body or container holds a story item, one container deep (a bag in a chest).
 function M.holdsStoryItem(entity,depth)
     depth=depth or 0
@@ -210,11 +175,6 @@ function M.snapshot(actor,user,sequence,story,quests,regions)
     local out={actor=uuid(actor),sequence=sequence,entities={},states={},tiles={}}
     local actorId=out.actor
     out.entities[actorId]="allies"
-    local actorAt=placeOf(actor)
-    local function near(e,range)
-        local p=actorAt and placeOf(e)
-        return p~=nil and (p[1]-actorAt[1])^2+(p[2]-actorAt[2])^2+(p[3]-actorAt[3])^2<=range*range
-    end
     local count=0
     for _,entity in ipairs(visible) do
         local id=uuid(entity)
@@ -262,20 +222,6 @@ function M.snapshot(actor,user,sequence,story,quests,regions)
             -- 2026-11-27). Living characters are left out: the party carries story items too.
             if not isCharacter and soft(function() return Osi.IsStoryItem(id)==1 end) then state.story=true end
             if hasInventory and (dead or not isCharacter) and M.holdsStoryItem(entity) then state.storyInside=true end
-            if not isCharacter then
-                local theirs,owner=M.ownedByOther(entity)
-                if theirs then
-                    -- Stealing is taking: only a thing the game lets be picked up says it, by
-                    -- the server's own item flag (esv::Item Flags, CanBePickedUp; the template's
-                    -- property of that name). A door, a bed or a lever someone owns is not taken
-                    -- (blindadventurer, review of #8, 2026-12-19); what is owned inside a
-                    -- container is marked by item below. The owner still goes to the log.
-                    state.steal=soft(function() return entity.ServerItem.Flags.CanBePickedUp end)==true or nil
-                    local who=uuid(owner)
-                    if M.sentOwner[id]~=who then M.sentOwner[id]=who; state.owner=who end
-                end
-            end
-            if hasInventory and (dead or not isCharacter) and near(entity,STEAL_INSIDE_NEAR) then state.stealInside=M.ownedInside(entity) end
             if next(state) then out.states[id]=state end
             local hidden=false
             if isCharacter then

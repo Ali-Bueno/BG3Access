@@ -402,6 +402,7 @@
   <content contentuid="BG3AccessOncePerShortRest" version="1">une fois par repos court</content>
   <content contentuid="BG3AccessOncePerTurn" version="1">une fois par tour</content>
   <content contentuid="BG3AccessOpenState" version="1">ouvert</content>
+  <content contentuid="BG3AccessForbiddenUse" version="1">interdit</content>
   <content contentuid="BG3AccessOneOClock" version="1">à une heure</content>
   <content contentuid="BG3AccessOption" version="1">option</content>
   <content contentuid="BG3AccessOverloaded" version="1">surchargé</content>

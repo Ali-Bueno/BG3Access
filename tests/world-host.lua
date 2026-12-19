@@ -182,54 +182,6 @@ local noGrid=Server.snapshot(player,65536,1)
 check(noGrid and not noGrid.terrainAvailable and #noGrid.tiles==0 and noGrid.sightRange==18.5,
     "missing observer ground viewshed stays explicit and does not import a light's terrain")
 player.ServerAiGridViewshed=grid
--- Stealing, from the owner the game keeps on a thing (eoc::ownership::OwneeCurrent): an owner
--- outside the party makes taking it stealing, with the game's loot tag or without; the party's
--- own and a thing with no owner do not. The owner's id is sent once per thing; what is owned inside a body or
--- container only within reach.
-do
-    local function alive(id,party)
-        local who={Uuid={EntityUuid=id},PartyMember=party and {} or nil}
-        function who:IsAlive() return true end
-        return who
-    end
-    local trader=alive("trader")
-    check(Server.ownedByOther({OwneeCurrent={Ownee=trader}})==true,"a thing owned by someone outside the party is theirs")
-    check(not Server.ownedByOther({OwneeCurrent={Ownee=alive("ally",true)}}),"the party's own things are not stealing")
-    check(Server.ownedByOther({OwneeCurrent={Ownee=trader},OwnedAsLoot={}})==true,"the loot tag on a living owner's thing is still theirs")
-    check(not Server.ownedByOther({}),"a thing with no owner is not stealing")
-    local gone={Uuid={EntityUuid="gone"}}; function gone:IsAlive() return false end
-    check(not Server.ownedByOther({OwneeCurrent={Ownee=gone}}),"an owner that no longer exists owns nothing")
-    local ring={Uuid={EntityUuid="ring"},OwneeCurrent={Ownee=trader}}
-    local cup={Uuid={EntityUuid="cup"}}
-    local box={InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring},[1]={Item=cup}}}}}}}
-    local inside=Server.ownedInside(box)
-    check(inside and #inside==1 and inside[1]=="ring","what is owned inside a container is listed by id")
-    check(Server.ownedInside({})==nil,"nothing owned inside is nil")
-    -- In the snapshot: the item in sight is owned, the body holds an owned ring.
-    item.OwneeCurrent={Ownee=trader}
-    -- Stealing is taking: an owned thing the game does not let be picked up (a door, a bed, a
-    -- lever) says no Steal, and its owner still goes to the log (review of #8, 2026-12-19).
-    Server.sentOwner={}
-    local fixed=Server.snapshot(player,65536,1)
-    check(fixed.states.item and not fixed.states.item.steal and fixed.states.item.owner=="trader",
-        "an owned thing that cannot be picked up is not stealing, and its owner is sent")
-    item.ServerItem={Flags={CanBePickedUp=true}}
-    local saved=lootBody.InventoryOwner
-    lootBody.InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring}}}}}}
-    Server.sentOwner={}
-    local first=Server.snapshot(player,65536,1)
-    check(first.states.item and first.states.item.steal and first.states.item.owner=="trader",
-        "an owned thing in sight is marked, with its owner")
-    check(first.states.lootBody and first.states.lootBody.stealInside and first.states.lootBody.stealInside[1]=="ring",
-        "a body within reach names what is owned inside it")
-    local again=Server.snapshot(player,65536,1)
-    check(again.states.item.steal and again.states.item.owner==nil,"the owner goes along once, the mark every time")
-    lootBody.Transform.Transform.Translate={40,0,3}
-    local far=Server.snapshot(player,65536,1)
-    check(far.entities.lootBody and (far.states.lootBody==nil or far.states.lootBody.stealInside==nil),"a body out of reach, still in sight, is not searched for owned things")
-    lootBody.Transform.Transform.Translate={2,0,3}
-    item.OwneeCurrent=nil; item.ServerItem=nil; lootBody.InventoryOwner=saved; Server.sentOwner={}
-end
 local Host=module("a11y-world-host"); local h=Host.new(); local actor=h.context()
 check(_G.Pad.readerScope(_G.Pad.findWidgets())=="world","actual gameplay classifier recognizes the complete live keyboard HUD")
 check(actor and actor.movement==9 and #requests==1,"adapter discovers controlled actor and game movement resource")
@@ -339,13 +291,32 @@ do
     check(seenItem and seenItem.lit and seenItem.glow and not seenItem.effect and seenItem.effects
         and seenItem.effects[1]=="Force Curtain" and #seenItem.effects==1,"a flame, a glow and a named effect are read, a surface status is not")
     check(seenItem.switch=="off" and seenItem.facing=="east","a moved object faces a compass direction, a lever says where it stands")
-    check(not seenItem.steal and not h.stealing("item"),"a thing the server did not mark is not stealing")
-    h.states={item={switch="off",moved=true,steal=true,owner="someone",stealInside={"ring"}}}
-    h.noteOwned({item="objects"})
-    check(find("item").steal==true and h.stealing("item") and h.stealing("ring") and not h.stealing("drum"),
-        "a thing the server marked owned by another is stealing, and so is what it marked inside it")
-    h.states={item={switch="off",moved=true}}; h.noteOwned({item="objects"})
-    check(not h.stealing("ring"),"what was inside is forgotten once the container is seen without it")
+    -- Stealing is the game's own answer (Ext.Navigation.IllegalInteraction): Take says Steal,
+    -- Use alone (a chest someone owns) says forbidden; without the extender's answer nothing.
+    check(not seenItem.steal and not seenItem.forbidden and not h.stealing("item"),"without the game's answer nothing is said")
+    local answers,asked={},{}
+    local navigation=Ext.Navigation
+    Ext.Navigation=setmetatable({IllegalInteraction=function(entity)
+        local id=entity and entity.Uuid and entity.Uuid.EntityUuid
+        asked[#asked+1]=id
+        if answers[id] then return answers[id] end
+        return nil,"not an item"
+    end},{__index=navigation})
+    answers.item={Take=true,Use=true}
+    check(find("item").steal==true and h.stealing("item"),"a thing the game says is stealing to take says Steal")
+    answers.item={Take=false,Use=true}
+    local chest=find("item")
+    check(not chest.steal and chest.forbidden==true and not h.stealing("item"),"a thing only forbidden to open says forbidden, not Steal")
+    answers.item={Take=false,Use=false}
+    check(not find("item").forbidden,"a thing the game lets be taken and used says neither")
+    answers.item=nil
+    Ext.Navigation.IllegalInteraction=function() return nil,"missing symbol ecl::IsItemLegal" end
+    local unread,diagnostic=0,h.diagnostic
+    h.diagnostic=function(kind,...) if kind=="illegal-interaction-unread" then unread=unread+1 end return diagnostic(kind,...) end
+    find("item"); find("item")
+    h.diagnostic=diagnostic
+    check(unread==1,"a reason the extender cannot answer is logged once: "..unread)
+    Ext.Navigation=navigation
     item.StatusContainer={Statuses={a="PLAIN"}}; h.states={item={}}
     seenItem=find("item")
     check(seenItem.effect and not seenItem.glow and not seenItem.lit and not seenItem.facing,

@@ -693,30 +693,36 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   an open one can be walked through whatever its lock says. "Open" is the layer's own string:
   the game's handle for it is the button, and German reads it as "Öffnen", an order rather
   than a state (2026-12-08).
-- **Stealing:** "Steal", the game's own word from its pad search list, on a thing that
-  belongs to someone outside the party: the game turns such a name red (`IsStealing` in
-  `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). The server reads the
-  owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns, and
-  sends `steal` in the thing's state when
-  the game lets it be picked up (the server item flag `CanBePickedUp`: stealing is taking, and
-  until the review of #8 on 2026-12-19 an owned door, bed or lever said "Steal" too), and
-  the owned things inside a container or body within 12 m as `stealInside` (the loot window
-  opens within reach; a town in sight is hundreds of owned things); the loot window marks
-  those rows the same way. The rule is read from the game's data, not its code, so each owner
-  is logged once (`object-owner`, with whether the thing says Steal; the server sends the
-  owner's id once per thing, picked up or not) to hold
-  against what the game itself marks (2026-12-18, after a ring taken from a webbed backpack
-  in the Whispering Depths brought its ettercap). Unlike "open" above, the game's own word is
-  kept here: "Steal" is how the game itself marks such a thing on the pad's search list, the
-  layer already says it there, and a word of our own would name one state two ways. Open, for
-  the game to settle through that log: whether a fresh body's things say "steal" (the
-  extender's `IsAlive` says only that the owner still exists, not that it lives). The game's
-  `OwnedAsLoot` was first read as what a dead owner leaves free to take; it is not: every
-  thing Nettie owns in the druid grove carries it while she lives, and the game says Steal on
-  them (a probe of every ownership fact, 2026-12-19), so the rule no longer reads it. Also
-  open: whether things without an owner of their own inside an owned
-  chest are red in the game, which the rule does not mark; and that a thing taken and put
-  back is said "stolen, steal".
+- **Stealing and forbidden use:** "Steal", the game's own word from its pad search list, on a
+  thing that is a crime to take: the game turns such a name red (`IsStealing` in
+  `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). "Forbidden", our own
+  word, on a thing that cannot be taken but is a crime to open or use, such as someone's
+  travel chest: the game shows that only in its context menu, and a keyboard player uses the
+  default action without opening it (2026-12-20). Neither is our rule. Both come from the
+  game's own client checks through `Ext.Navigation.IllegalInteraction` in the fork:
+  `ecl::IsItemLegal` (taking; its negation is what the tooltip and search list show) and
+  `ecl::IsItemUseLegal` (using, which the context menu asks when taking is not legal). Read
+  from the executable, the game counts a thing as someone's only when it carries both
+  `OwnedAsLoot` and `OwneeCurrent`, the owner is not in the party or recruited, and its
+  template does not set `IgnoreGenerics`; using it is still legal when the template is
+  `IsPublicDomain` or the use is sitting, lying, standing, a ladder or a restraint. The loot
+  window asks the same check by item. Whether a crime is noticed is the game's crime system
+  (`Crimes.lsx` in Shared): a witness within the crime's range, 20 m for `Steal`, 12 m and
+  heard for `UseForbiddenItem`, 10 m and silent while sneaking, so a theft nobody saw has no
+  consequence.
+
+  What this replaced, and why: a server rule over the same ownership data, built
+  2026-12-18 and corrected twice on 2026-12-19. It first left out `OwnedAsLoot` as a dead
+  owner's leavings; a probe of every ownership fact showed the druid grove's things carry it
+  while Nettie lives, and the game's check shows it is in fact the mark that makes a thing
+  someone's, so the spider's webbed things, owned but without it, are no theft. It then said
+  Steal only on what can be picked up, after the review of #8 (an owned door, bed or lever
+  said it), which silenced chests whose opening the game punishes: a travel chest opened in
+  sight of Nettie cost approval at once. Reading the game's own check ended the guessing.
+  Unlike "open" above, the game's own word is kept for Steal: it is how the game itself marks
+  such a thing on the pad's search list. A failed check is logged once per reason
+  (`illegal-interaction-unread`) and says nothing. Open: that a thing taken and put back is
+  said "stolen, steal".
 - **Containers and corpses:** "empty" when opened with nothing left, "not searched" when
   never opened. This mirrors the game's `ContainerState` in `WorldTooltips.xaml`, which shows
   "Name - Empty" and "Name*". The client reads `HasOpened` and the contents; contents of a
