@@ -77,7 +77,9 @@ never named at all. The answer names the action the server placed, and the clien
 name it asked for only when the two agree. Each request carries a count the answer
 echoes, so two keys asked in quick succession are each answered with their own action. The
 answer is said only once the Custom bar shows the change, looked at every ten ticks for about
-two seconds at most. The bar's lock does not stop it. Tried first as a one-off on a test
+two seconds at most for the add and as long again for the removals. A refusal is said with its
+reason where the player can act on it: an action not found on its bar, a key past the Custom
+bar's columns (the bar's name, then "no slot for key 8"); every other one as the game not taking it. The bar's lock does not stop it. Tried first as a one-off on a test
 character: taken at once, key 1 then readied Jump in the world; placing and taking off heard
 for a spell, a potion and an item on keys 1, 2 and 5. Each action on a number key names it on
 its own bar too ("key 1"), as the answer names it: Minus and Equals by the key's printed sign

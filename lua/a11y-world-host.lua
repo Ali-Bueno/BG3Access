@@ -358,6 +358,11 @@ function M.new()
                 or h.translate("CombatAction","action")
             if not snapshot.ok and snapshot.why=="action not found" then
                 h.speak(h.format("NumberKeyNotFound","%s not found on its bar, no key changed",asked.name or name),true)
+            elseif not snapshot.ok and snapshot.why=="no slot for that key" then
+                -- A key past the Custom bar's columns fires nothing; said with the bar's name in the
+                -- game's words (review of #5: refused, but the player did not hear why).
+                h.speak(h.format("NumberKeyPastBar","%s: no slot for key %s",
+                    h.translate("he8bcb230g4306g4c9cg9e7eg60623c783f61","Custom"),h.numberKeyName(tonumber(snapshot.number) or 0)),true)
             elseif not snapshot.ok then h.speak(h.translate("NumberKeyRefused","The game did not take it"),true)
             elseif snapshot.number==0 then h.speak(h.format("NumberKeyCleared","%s is on no number key",name),true)
             else h.speak(h.format("NumberKeySet","%s on key %s",name,h.numberKeyName(snapshot.number)),true) end

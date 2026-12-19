@@ -559,6 +559,9 @@ do
     h.accept({hotkeyResult=true,ok=false,why="action not found",number=3,action=nil,request=requests[#requests].hotkey.request})
     check(spoken[#spoken]:find("Cure Wounds",1,true) and spoken[#spoken]:find("not found",1,true),
         "an action the server did not find is said not found: "..tostring(spoken[#spoken]))
+    -- A key past the Custom bar's columns is refused with its reason (review of #5).
+    h.accept({hotkeyResult=true,ok=false,why="no slot for that key",number=8,request=99})
+    check(spoken[#spoken]:find("no slot for key 8",1,true),"a key past the bar says why: "..tostring(spoken[#spoken]))
     local said=#spoken
     h.accept({hotkeyResult=true,ok=false,number=5,request=99})
     check(#spoken==said+1 and spoken[#spoken]:find("not take",1,true),"a refusal is said: "..tostring(spoken[#spoken]))
