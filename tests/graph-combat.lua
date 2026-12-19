@@ -227,11 +227,27 @@ _G.WorldUI = nil
 -- server knows them (Common = 0); the bar's own slots, not the variants deck, offer it.
 do
     local asked
-    _G.WorldUI = { host = { hotkey = function(bar, slotIndex, number, name, action)
-        asked = { bar = bar, slot = slotIndex, number = number, name = name, action = action }; return true end } }
+    _G.WorldUI = { host = { hotkey = function(bar, slotIndex, number, name, action, character)
+        asked = { bar = bar, slot = slotIndex, number = number, name = name, action = action, character = character }; return true end } }
     check(jump.assignKey and G.perform(bindings[jump.key], "assign", jump.key, 3) and asked and asked.bar == 0 and asked.slot == 0
         and asked.number == 3 and asked.name == "Jump", "an action is asked onto number key 3 with its bar and slot")
     check(asked.action and asked.action ~= "", "and with its own id, for the server to find it again: " .. tostring(asked.action))
+    check(asked.character == "tav", "and for the character whose bar it is: " .. tostring(asked.character))
+    -- A change of character with the bar open (F2): the bar read again is the new character's,
+    -- and its actions go on the new character's keys, not the one selected before (review of #5).
+    local selected = model.CurrentPlayer.SelectedCharacter
+    model.CurrentPlayer.SelectedCharacter = setmetatable({ EntityUUID = "gale" }, { __index = selected })
+    local galeSnapshot, galeBindings = assert(G.inspect(widget))
+    local galeJump
+    for _, e in ipairs(galeSnapshot.entries) do if e.key == "slot/CommonHotBar/Jump" then galeJump = e end end
+    check(galeJump and G.perform(galeBindings[galeJump.key], "assign", galeJump.key, 2) and asked.character == "gale",
+        "after a change of character the action goes on the new character's bar: " .. tostring(asked.character))
+    model.CurrentPlayer.SelectedCharacter = selected
+    -- A bar that does not say whose it is asks nothing.
+    local unnamed = bindings[jump.key].hotbar.character
+    bindings[jump.key].hotbar.character = nil; asked = nil
+    check(not G.perform(bindings[jump.key], "assign", jump.key, 3) and not asked, "a bar of no known character asks nothing")
+    bindings[jump.key].hotbar.character = unnamed
     _G.WorldUI = nil
     check(not G.perform(bindings[jump.key], "assign", jump.key, 3), "with no world host nothing is asked and the key says so")
     -- The same action sitting on a number key says that key on its own bar too.

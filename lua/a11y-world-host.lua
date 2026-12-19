@@ -273,8 +273,10 @@ function M.new()
         end)==true
     end
     -- An action of the bar put on a number key (1 to 12) or taken off every number key (0),
-    -- for the selected character: the server asks the game's hotbar system (a11y-world-server,
-    -- M.hotkey) and answers once the game has done it, and only then is it said.
+    -- for the character whose bar it is (character, the bar's EntityUUID; h.actor is not read
+    -- again while the bar is open, review of #5, 2026-12-19): the server asks the game's hotbar
+    -- system (a11y-world-server, M.hotkey) and answers once the game has done it, and only then
+    -- is it said.
     -- The game's number keys, by the Custom bar's slot they fire: 1 to 9, 0, then Minus and
     -- Equals, named in the player's language for a layout of that language (German ß and ´).
     local NUMBER_KEY_NAMES={"1","2","3","4","5","6","7","8","9","0"}
@@ -291,15 +293,14 @@ function M.new()
     -- does not put another action on the key. Only the last few unanswered are kept.
     local HOTKEY_KEPT=8
     h.hotkeyAsked,h.hotkeyCount={},0
-    function h.hotkey(bar,slot,number,name,action)
-        local actor=h.actor
-        if not actor or not actor.id or type(bar)~="number" or type(slot)~="number" or type(number)~="number" then return false end
+    function h.hotkey(bar,slot,number,name,action,character)
+        if type(character)~="string" or character=="" or type(bar)~="number" or type(slot)~="number" or type(number)~="number" then return false end
         h.hotkeyCount=h.hotkeyCount+1
         h.hotkeyAsked[h.hotkeyCount]={number=number,name=name}
         h.hotkeyAsked[h.hotkeyCount-HOTKEY_KEPT]=nil
-        h.diagnostic("hotkey-ask",{actor=actor.id,bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount})
+        h.diagnostic("hotkey-ask",{actor=character,bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount})
         return soft(function()
-            Ext.Net.PostMessageToServer(M.channel,Ext.Json.Stringify({actor=actor.id,
+            Ext.Net.PostMessageToServer(M.channel,Ext.Json.Stringify({actor=character,
                 hotkey={bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount}}))
             return true
         end)==true

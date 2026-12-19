@@ -53,7 +53,9 @@ boards, NONUSHASH, and both are taken), then a number key, and the server
 (`a11y-world-server.lua`, `M.hotkey`) asks the system to put that action on the key's Custom
 slot. What held that key is removed, and so is the action on any other key: it moves, as a
 drag moves it, and is not copied. An action already on the key is not asked again. Backslash
-then Backspace takes the action off every number key. The keyboard's bars are told from the
+then Backspace takes the action off every number key. The request names the character whose bar is read, not the
+world layer's own, which is not read again while the bar is open (after F2 it named the one
+selected before). The keyboard's bars are told from the
 pad's by `Bar.Controller`. The filtered and variants views (`SingleHotBar`) have no bar index
 the server knows, so Backslash is not offered there.
 

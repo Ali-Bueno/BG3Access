@@ -507,10 +507,16 @@ end
 -- is said with the name of the action it was asked for, also when two cross.
 do
     local was=h.actor; h.actor={id="player"}
-    check(h.hotkey(0,0,3,"Jump","Projectile_Jump") and requests[#requests].hotkey.action=="Projectile_Jump",
+    check(h.hotkey(0,0,3,"Jump","Projectile_Jump","player") and requests[#requests].hotkey.action=="Projectile_Jump",
         "the request names the action, for the server to find it")
     local first=requests[#requests].hotkey.request
-    h.hotkey(2,1,4,"Healing Potion","item-uuid")
+    -- The character whose bar it is, not the world host's own: after F2 with the bar open
+    -- h.actor still names the one selected before (review of #5, 2026-12-19).
+    h.actor={id="former"}
+    h.hotkey(2,1,4,"Healing Potion","item-uuid","player")
+    check(requests[#requests].actor=="player","the request goes to the character whose bar is shown: "..tostring(requests[#requests].actor))
+    local count=#requests
+    check(not h.hotkey(2,1,4,"Healing Potion","item-uuid") and #requests==count,"a bar of no known character sends nothing")
     local second=requests[#requests].hotkey.request
     check(first and second and first~=second,"each request has its own count")
     check(h.accept({hotkeyResult=true,ok=true,number=4,request=second})==false and spoken[#spoken]:find("Healing Potion",1,true)

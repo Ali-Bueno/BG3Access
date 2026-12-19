@@ -773,12 +773,16 @@ function M.new(ui)
                         label = label .. ", " .. F("CombatKey", "key %s", numberKeys[id])
                     end
                     local upcasts = (not item) and list(content, "SpellUpcast") or {}
-                    -- An action on a bar the server knows can be put on a number key (Backslash).
+                    -- An action on a bar the server knows can be put on a number key (Backslash),
+                    -- on the bar of the character it is shown for: the world host's own character
+                    -- is not read again while the bar is open, and after F2 the request went to
+                    -- the one selected before (blindadventurer, review of #5, 2026-12-19).
                     local barIndex = M.BAR_INDEX[kind]
                     local key = add({ key = "slot/" .. kind .. "/" .. id, label = label, stop = "actions", region = region,
                         activate = true, secondary = #upcasts > 1 or nil, assignKey = barIndex ~= nil or nil },
                         { slot = slot, usable = usable, findTooltip = slotTooltip(slot), description = description(content),
                           hotbar = barIndex and { bar = barIndex, slot = tonumber(read(slot, "SlotIndex")),
+                              character = read(character, "EntityUUID") and tostring(read(character, "EntityUUID")) or nil,
                               action = (read(content, "PrototypeID") or read(content, "EntityUUID")) and id or nil,
                               name = plain(read(content, "Name")) or label:match("^[^,]+") } })
                     snapshot.initialKey = snapshot.initialKey or key
@@ -980,8 +984,8 @@ function M.new(ui)
         -- comes as the press's direction; key is the entry's own key.
         if action == "assign" then
             local hotbar, host = binding.hotbar, _G.WorldUI and _G.WorldUI.host
-            if not (hotbar and hotbar.slot and host and host.hotkey) then return false end
-            return host.hotkey(hotbar.bar, hotbar.slot, direction, hotbar.name, hotbar.action)
+            if not (hotbar and hotbar.slot and hotbar.character and host and host.hotkey) then return false end
+            return host.hotkey(hotbar.bar, hotbar.slot, direction, hotbar.name, hotbar.action, hotbar.character)
         end
         if action ~= "activate" then return false end
         -- A section tab: the game's own button is clicked.
