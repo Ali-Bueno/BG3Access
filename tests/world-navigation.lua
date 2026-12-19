@@ -1015,6 +1015,46 @@ for _,use in ipairs({true,false}) do
             "with the setting off the walk stops at the passage and says how to go through: "..said)
     end
 end
+-- Unexplored places behind a door are one row under the door's id (host.unexploredPlaces); once
+-- through, each place has its own row under its own id, and the walk goes on to the place it set
+-- out for, the row staying selected (blindadventurer, review of #8, 2026-12-19: the walk went
+-- back and forth through the hatch, or stopped with "Unexplored or blocked").
+do
+    local g=fixture()
+    local cave={id="place/A/CAVE",name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,520},visible=true}
+    local yard={id="place/A/YARD",name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,560},visible=true}
+    local row={id="placedoor/A/3",name="2 unexplored places",kind="places",placeRow=true,marker=true,near=3,
+        position={0,0,10},visible=true,entrance=true,door=3,passage="hatch",behind=2,
+        placeId=cave.id,places={[cave.id]=true,[yard.id]=true}}
+    g.items[#g.items+1]=row
+    local hatch={id="hatch",entity="hatch entity",name="Wooden hatch",kind="exits",position={0,0,10},visible=false}
+    local resolve=g.host.resolve
+    g.host.resolve=function(id) if id=="hatch" then return hatch end return resolve(id) end
+    g.host.passageName=function() return "wooden hatch" end
+    g.host.path=function(from,to)
+        if from[1]>=100 then return {reached=true,cost=20,nodes={{500,0,510},{to[1],0,to[3]-2}},destination={to[1],0,to[3]-2}} end
+        return {reached=true,cost=9,nodes={{0,0,5},{0,0,9}},destination={0,0,9}}
+    end
+    g.key("PAGEUP",2)
+    while g.nav.status().selected~=row.id and #g.spoken<40 do g.key("PAGEDOWN") end
+    check(g.nav.status().selected==row.id,"the door's row of places is selected: "..tostring(g.nav.status().selected))
+    g.key("I")
+    check(g.acted[#g.acted] and g.acted[#g.acted].position[3]==9,"the walk goes to the door first: "..(g.spoken[#g.spoken] or ""))
+    g.actor({context="A/player",position={0,0,9},entity="player",name="Player",combat=false}); g.tick(0.1)
+    check(g.acted[#g.acted].target=="hatch entity" and (g.spoken[#g.spoken] or ""):find("Going through wooden hatch",1,true),
+        "at the door the walk goes through it: "..(g.spoken[#g.spoken] or ""))
+    -- Through it: the door's row is gone, each place has its own.
+    for i=#g.items,1,-1 do if g.items[i]==row then table.remove(g.items,i) end end
+    g.items[#g.items+1]=yard; g.items[#g.items+1]=cave
+    g.actor({context="A/player",position={500,0,500},entity="player",name="Player",combat=false})
+    g.tick(0.1); g.tick(2); g.tick(0.1)
+    local on=g.acted[#g.acted]; local said=g.spoken[#g.spoken] or ""
+    check(on and on.move and on.position[1]==500 and on.position[3]==518 and said:find("Moving",1,true),
+        "through the door the walk goes on to the place it set out for: "..said)
+    check(g.nav.status().selected==cave.id,"and the place's own row is selected: "..tostring(g.nav.status().selected))
+end
 -- A passage the game keeps from plain use (live 2026-12-13, the stony crevice: InteractionDisabled,
 -- I did nothing) is said and not walked to; a walk to a passage that stops a few metres short
 -- (the game's approach to the item) uses it from there.

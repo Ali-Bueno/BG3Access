@@ -3522,13 +3522,20 @@ function M.new()
                     end
                 end
                 local first=item.door and not name and behind[item.door]
-                if first then first.behind=first.behind+1
+                if first then first.behind=first.behind+1; first.places[item.id]=true
                 else
                     -- The row is the door's, not its first place's: the scanner keeps its place on
                     -- a row and a walk its target by the id, and the first place's id went with
                     -- that place once it was explored, while the row stayed for the others.
+                    -- Through the door each place has its own row again, under its own id: the
+                    -- row keeps its first place (placeId) and every place behind it (places), so a
+                    -- walk that went through finds where it was going (a11y-world watchPassage;
+                    -- blindadventurer, review of #8, 2026-12-19: in a fixture with a hatch the walk
+                    -- went back and forth through it, or stopped with "Unexplored or blocked").
                     if item.door and not name then
-                        item.behind=1; behind[item.door]=item; item.id="placedoor/"..level.."/"..tostring(item.door)
+                        item.behind=1; behind[item.door]=item
+                        item.placeId=item.id; item.places={[item.id]=true}
+                        item.id="placedoor/"..level.."/"..tostring(item.door)
                     end
                     out[#out+1]=item; h.markers[item.id]=item
                 end

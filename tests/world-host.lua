@@ -1877,6 +1877,11 @@ do
     for _,item in ipairs(out) do if item.entrance then door=item elseif item.id:find("YARD") then yard=item end end
     check(#out==2 and door and yard and door.name=="2 unexplored places" and door.leads=="entrance",
         "two nameless places behind one door are one row: "..tostring(door and door.name).." of "..#out)
+    -- The row keeps the ids of the places behind it, for the walk on the far side (watchPassage).
+    local behind={}; for place in pairs(door.places or {}) do behind[#behind+1]=place:match("[^/]+$") end
+    table.sort(behind)
+    check(table.concat(behind,",")=="HALL,VAULT" and door.places[door.placeId or ""],
+        "the door's row keeps the places behind it and its first: "..table.concat(behind,",").." / "..tostring(door.placeId))
     local id=door.id
     local named={}; ph.unexploredPlaces(named,{position={-50,0,-50}},{placeNames=true})
     check(#named==3,"named, each place behind the door keeps its row: "..#named)

@@ -949,7 +949,8 @@ function M.new(host,keys,audio,combat,field)
             speak(p.name and F("GoingThroughPassageNamed","Going through %s",p.name) or T("GoingThroughPassage","Going through the passage"))
         end
         local now=host.time()
-        n.passageWatch={from=copy(n.actor.position),last=copy(n.actor.position),at=now,item=p.item,guide=p.guide,count=p.count,passage=p}
+        n.passageWatch={from=copy(n.actor.position),last=copy(n.actor.position),at=now,item=p.item,guide=p.guide,count=p.count,passage=p,
+            selected=p.item~=nil and p.item.id~=nil and n.selected==p.item.id or nil}
         journal("passage",{target=p.item and p.item.name,passage=p.id,count=p.count})
         if host.actChecked then host.actChecked(n.actor,thing.position,thing.entity,said)
         else said(host.act(n.actor,thing.position,thing.entity,false)) end
@@ -983,7 +984,20 @@ function M.new(host,keys,audio,combat,field)
         n.passageWatch=nil
         local item=pw.item
         if item and item.id then
-            for _,it in ipairs(n.items) do if it.id==item.id then item=it; break end end
+            local found
+            for _,it in ipairs(n.items) do if it.id==item.id then found=it; break end end
+            -- A door's row of unexplored places (host.unexploredPlaces) is gone on the far side,
+            -- where each place has its own row: its first place, else of the others behind it the
+            -- one nearest the cursor. A row the player had selected stays selected under its new id.
+            if not found and item.places then
+                for _,it in ipairs(n.items) do if it.id==item.placeId then found=it; break end end
+                if not found then for _,it in ipairs(n.items) do if item.places[it.id] then found=it; break end end end
+                if found and pw.selected and (n.selected==nil or n.selected==item.id) then
+                    for i,id in ipairs(n.tour or {}) do if id==item.id then n.tour[i]=found.id end end
+                    n.selected=found.id; n.tourAnchor=found.id
+                end
+            end
+            item=found or item
         end
         journal("arrive",{target=item and item.name,result="passageCrossed",passages=pw.count})
         n.passageChain=pw.count
