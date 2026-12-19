@@ -75,11 +75,45 @@ do
     check(jump==nil and walled>0,"with walls everywhere, no jump: "..tostring(walled))
     -- Every candidate walled (a cliff, a cave rim): the rays are capped, and a jump beside one
     -- already walled costs none (review of 2026-12-18: 189 candidates, 189 rays in one frame).
-    check(rays<=J.defaults.walls and rays==rayCount and found>rays,
+    check(rays<=J.defaults.walls and rays==rayCount,"the wall rays stay within their cap: "..rays)
+    -- This map has fewer candidates than the cap of 100 (review of #7, 2026-12-19); a smaller
+    -- cap shows it holding.
+    rays=0
+    jump,found,_,walled,rayCount=J.find(g,nav,{0,0,0},goal,{walls=24})
+    check(jump==nil and rays==24 and rayCount==24 and found>rays,
         "the wall rays are capped below the candidates: "..rays.." rays for "..found.." candidates")
     rays=0
     local spent={exhausted=function() return true end,from=nav.from,to=nav.to}
     check(J.find(g,spent,{0,0,0},goal)==nil and rays==0,"with the search's time spent no ray is asked")
+end
+-- A house in the gap, straight toward the target, with the open gap beside it (review of #7,
+-- 2026-12-19): the grid reads the house's roof as a hole, as it read the Blighted Village rock,
+-- and every ray across it strikes a wall. Tried in score order alone, the 24 rays ran out on
+-- landings behind a house 8 m wide or more; landings are tried round the character first.
+do
+    local wide={}
+    function wide.heights(x,z)
+        if math.abs(x)>20 or z<-10 or z>30 then return nil end
+        if z>3 and z<7 then return nil end
+        return {z>=7 and 0.5 or 0}
+    end
+    function wide.blocked() return false end
+    for _,width in ipairs({8,10,12,16}) do
+        local rays=0
+        -- Whether the ray from a to b passes over the house: |x| within half its width, z 4..6.
+        function wide.wall(a,b)
+            rays=rays+1
+            for t=0,1,0.02 do
+                local x,z=a[1]+(b[1]-a[1])*t,a[3]+(b[3]-a[3])*t
+                if math.abs(x)<=width/2 and z>=4 and z<=6 then return true end
+            end
+            return false
+        end
+        local jump=J.find(wide,nav,{0,0,0},goal)
+        check(jump and math.abs(jump.landing[1])>width/2 and jump.landing[3]>=7,
+            "beside a house "..width.." m wide the jump is offered: x "..tostring(jump and jump.landing[1]))
+        check(rays<=J.defaults.walls,"and within the rays' cap: "..rays)
+    end
 end
 -- The gap test on its own, as the radar asks it at an edge: from the near edge straight across.
 do

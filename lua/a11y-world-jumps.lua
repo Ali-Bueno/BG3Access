@@ -12,7 +12,8 @@
 -- directions, at most `up` higher or `drop` lower, with a real hole on the way (no ground near
 -- the takeoff's height, not a wall) and outside the flooded ground. Landings nearer the target
 -- than their takeoff are grouped (`group` m) and tried cheapest first: walk to the takeoff,
--- the jump, and the straight line on from the landing. A jump is kept when the game routes from
+-- the jump, and the straight line on from the landing; the cheapest of each bearing round the
+-- character before the second of any (`sectors`). A jump is kept when the game routes from
 -- its landing to the target, and to its takeoff from the character, and nothing solid stands
 -- between takeoff and landing (grid.wall). The game's own preview of the Jump decides at the
 -- edge whether the character can make it.
@@ -49,7 +50,8 @@ M.defaults={
     dirs=16,
     group=3,       -- landings this near count as one
     tries=8,       -- landings checked with the game's routes
-    walls=24,      -- physics rays asked for walls in one search; one each costs a ray
+    walls=100,     -- physics rays asked for walls in one search; one each costs a ray
+    sectors=16,    -- landings are tried round the character by bearing, one sector at a time
     wallSame=1,    -- a jump whose takeoff and landing both lie this near a walled one is walled too
 }
 
@@ -173,7 +175,21 @@ function M.find(grid,nav,from,goal,options)
             end
         end
     end
-    table.sort(found,function(a,b) if a.score~=b.score then return a.score<b.score end return a.gap<b.gap end)
+    -- Cheapest first, but round the character: the cheapest landing of each bearing (`sectors`
+    -- round `from`), then the second of each, and so on. In score order alone a house 8 m wide
+    -- or more beyond the gap took every ray on landings behind it before the open gap beside it
+    -- was reached, and no jump was offered (blindadventurer, review of #7, 2026-12-19: 48 rays
+    -- for a house 10 m wide, 58 for 12 m, 80 for 16 m).
+    local function cheaper(a,b) if a.score~=b.score then return a.score<b.score end return a.gap<b.gap end
+    table.sort(found,cheaper)
+    local inSector={}
+    for _,j in ipairs(found) do
+        local a=math.atan(j.landing[3]-from[3],j.landing[1]-from[1])
+        local sector=math.floor((a/(2*math.pi)+0.5)*o.sectors+0.5)%o.sectors
+        inSector[sector]=(inSector[sector] or 0)+1
+        j.round=inSector[sector]
+    end
+    table.sort(found,function(a,b) if a.round~=b.round then return a.round<b.round end return cheaper(a,b) end)
     local kept,tried,walled,rays,walls={},0,0,0,{}
     for _,j in ipairs(found) do
         local near=false
@@ -182,7 +198,9 @@ function M.find(grid,nav,from,goal,options)
         -- ray is a physics query: on a cliff or a cave rim every candidate can be walled (189 in
         -- one search, review of 2026-12-18), so the rays share the search's time and a cap, and
         -- a jump beside one already walled (takeoff and landing both within wallSame) is taken
-        -- as walled without another ray.
+        -- as walled without another ray. What one ray costs in the game is not measured yet; the
+        -- cap was 24 and ran out behind a house (above), and at 100 it is the search's time
+        -- (nav.exhausted, 0.6 s in the host) that bounds the rays.
         if not near and grid.wall then
             for _,w in ipairs(walls) do
                 if distance(w.takeoff,j.takeoff)<o.wallSame and distance(w.landing,j.landing)<o.wallSame then

@@ -829,9 +829,17 @@ upright face on the way (`M.wallAcross`, which passes over floors and the ray's 
 a shape: the probe's rays all struck one right where they began, wherever that was put), and
 the dropped ones are logged as `walled` in `route-jump`. The recorded hits are the test's case.
 The ray runs level, 1.5 m above the higher end, so it does not slope into the takeoff ledge's
-own face on a jump down. Each ray is a physics query: a search asks at most 24
-(`walls`), within its time, and a jump beside one already walled (takeoff and landing both
+own face on a jump down. Each ray is a physics query: a search asks at most 100
+(`walls`), within its 0.6 s, and a jump beside one already walled (takeoff and landing both
 within 1 m) is taken as walled without another; on a cliff every candidate can be walled.
+The cap was 24 at first, and the review of this change (2026-12-19) found it ran out behind
+a house 8 m wide or more standing in the way: in score order every ray went to landings
+behind the house before the open gap beside it was reached (48 rays for a house 10 m wide,
+58 for 12 m, 80 for 16 m). So the landings are now tried round the character: the cheapest
+in each of 16 bearings from the character first, then the second of each, and so on; in the
+test's houses of 8 to 16 m the jump beside them comes after four to six rays. What one ray
+costs in the game has not been measured yet; the search's time limit, not the cap, is what
+bounds the rays now.
 A real gap the game jumps has not been probed yet; the windmill's is the one to walk.
 
 Not done yet from the ideas: Enhanced Leap and Misty Step, jumps in the scanner and the exits
