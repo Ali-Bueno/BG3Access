@@ -1803,7 +1803,11 @@ On a graph screen a letter now searches the stop the cursor is in. The design is
 Access's (`TypeAheadSearch`, itself from OniAccess), written anew here in the navigator: each
 letter joins what was typed and the cursor goes to the best entry it finds, a label that
 begins with it before one with a word that begins with it before one that holds it anywhere,
-in the screen's own order within each. One letter pressed again and again walks every entry it
+in the screen's own order within each. Every place a label holds what was typed is tried, so
+"л" goes to "Зелье лечения" by its second word though "Зелье" holds an "л" too, and a word
+also begins after an opening quote, bracket or dash, the non-ASCII ones included (« » „ “ ‹ ›
+and their kind, `WORD_START`), so "ж" finds "Книга «Жрецы»". The first version tried only the
+first place and knew only ASCII signs (blindadventurer, review of #2, 2026-12-19). One letter pressed again and again walks every entry it
 finds. While a search stands, Up and Down walk its hits, Space is a letter, Backspace takes
 the last letter back and Escape ends it; any other key ends it without a word and does what
 it always does. A search stands for 1.5 seconds after its last letter (`SEARCH_PAUSE`; a

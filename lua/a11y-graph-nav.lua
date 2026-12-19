@@ -89,20 +89,43 @@ function M.new(host, K, T, P)
         return s ~= nil and n.snapshot ~= nil and s.context == n.snapshot.context and cur ~= nil
             and s.key == cur.key and n.reader.depth() == 0 and host.time() - s.since < SEARCH_PAUSE
     end
+    -- What starts a word besides a space or an ASCII sign: the quotes, brackets, dashes and
+    -- spaces of the game's languages outside ASCII, so "ж" finds "Книга «Жрецы»"
+    -- (blindadventurer, review of #2, 2026-12-19). By code point: « » ‹ › ‘ ’ ‚ ‛ “ ” „ ‟
+    -- ¡ ¿, the no-break space, the dashes and the ellipsis.
+    local WORD_START = {}
+    for _, code in ipairs({ 0xA0, 0xA1, 0xAB, 0xBB, 0xBF, 0x2010, 0x2011, 0x2012, 0x2013, 0x2014,
+        0x2015, 0x2018, 0x2019, 0x201A, 0x201B, 0x201C, 0x201D, 0x201E, 0x201F, 0x2026, 0x2039,
+        0x203A, 0x202F }) do WORD_START[code] = true end
+    -- Whether the letter at byte `at` of a folded label begins a word: the character before it,
+    -- read whole (a « is two bytes), is a space, a sign or one of WORD_START.
+    local function beginsWord(label, at)
+        local i = at - 1
+        while i > 1 and label:byte(i) >= 0x80 and label:byte(i) < 0xC0 do i = i - 1 end
+        local ok, code = pcall(utf8.codepoint, label, i)
+        if not ok then return false end
+        if code < 0x80 then return string.char(code):match("[%s%p]") ~= nil end
+        return WORD_START[code] == true
+    end
     -- The entries of the cursor's stop that what was typed finds, best first: a label that
     -- begins with it, then one with a word that begins with it, then one that holds it
-    -- anywhere. Within each, the screen's own order.
+    -- anywhere. Within each, the screen's own order. Every place the label holds it is tried,
+    -- not only the first: "л" goes to "Зелье лечения" by its second word, though "Зелье" holds
+    -- an "л" too (blindadventurer, review of #2, 2026-12-19).
     local function searchHits(typed, stop)
         local tiers = { {}, {}, {} }
         for _, entry in ipairs(n.snapshot.entries) do
             if entry.stop == stop and type(entry.label) == "string" and entry.label ~= "" then
                 local ok, label = pcall(fold, entry.label)
                 local at = ok and label:find(typed, 1, true)
-                if at then
-                    local before = at > 1 and label:sub(at - 1, at - 1) or nil
-                    local tier = at == 1 and 1 or (before:match("[%s%p]") and 2 or 3)
-                    tiers[tier][#tiers[tier] + 1] = entry.key
+                local tier
+                while at do
+                    if at == 1 then tier = 1; break end
+                    if beginsWord(label, at) then tier = 2; break end
+                    tier = tier or 3
+                    at = label:find(typed, at + 1, true)
                 end
+                if tier then tiers[tier][#tiers[tier] + 1] = entry.key end
             end
         end
         local hits = {}

@@ -261,6 +261,15 @@ do
     check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared"), "Backspace takes back the whole ß")
     step()
     check(#errors == 0, "a label that is not valid UTF-8 is passed over: " .. tostring(errors[1]))
+    -- A later word is found though an earlier word holds the letter (review of #2, 2026-12-19):
+    -- "л" stands inside "Ёлка" and "Зелье" alike, but begins "лечения".
+    typed("л")
+    check(focus() == "button/PotionButton", "a word start anywhere in a label comes before a letter inside a word: " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- An opening quote begins a word: "ж" stands inside "Ножи", but begins "«Жрецы»".
+    typed("ж")
+    check(focus() == "button/BookButton", "a word after an opening quote is a word start: " .. tostring(focus()))
+    step("ESCAPE"); step()
     -- The search ends by itself after a pause (review of #2, 2026-12-19): the list is whole
     -- again, and Space, Backspace and Escape are no longer the search's.
     local function pause() tick = tick + 1600; n.tick() end
