@@ -293,6 +293,10 @@ do
     typed("п"); tick = tick + 1200; typed("р")
     check(focus() == "button/ProfileButton" and owns("BACKSPACE"), "a letter within the pause goes on with the search")
     step("ESCAPE"); step()
+    -- Up and Down walking the hits keep it standing too: each step starts the pause again.
+    typed("п"); tick = tick + 1200; step("DOWN"); tick = tick + 1200; step("DOWN")
+    check(focus() == "button/HelpButton" and owns("BACKSPACE"), "Down walking the hits keeps the search standing: " .. tostring(focus()))
+    step("ESCAPE"); step()
     -- A search ends with its screen: back on the menu, Escape is not the search's.
     typed("п")
     step()

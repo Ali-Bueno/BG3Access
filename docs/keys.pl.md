@@ -87,7 +87,7 @@ który mod czyta.
   sama litera jeszcze raz przechodzi do następnej pasującej pozycji. Zaraz po literze
   strzałki w górę i w dół chodzą po znalezionych pozycjach, spacja jest częścią wpisywanego
   tekstu, Backspace cofa ostatnią literę, a Escape kończy wyszukiwanie (drugi Escape zamyka
-  ekran). Półtorej sekundy po ostatniej literze wyszukiwanie kończy się samo: kursor zostaje
+  ekran). Półtorej sekundy po ostatniej literze lub ostatnim naciśnięciu strzałki w górę lub w dół wyszukiwanie kończy się samo: kursor zostaje
   tam, gdzie jest, cała grupa wraca, a spacja znowu otwiera podpowiedź. Każdy inny klawisz od
   razu kończy wyszukiwanie i robi to, co zawsze. Litery są takie, jakie wpisuje twój układ
   klawiatury, a znaki diakrytyczne nie mają znaczenia: „a” znajdzie też „ą”. Przy układzie

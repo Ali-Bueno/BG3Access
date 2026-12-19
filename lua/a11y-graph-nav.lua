@@ -83,7 +83,7 @@ function M.new(host, K, T, P)
         return table.concat(out)
     end
     -- A search stands only where it was made: on its screen, with the cursor on its hit, and
-    -- only until SEARCH_PAUSE has passed since its last letter (s.since).
+    -- only until SEARCH_PAUSE has passed since its last letter or hit (s.since).
     local function searchStands()
         local s, cur = n.search, n.state and n.state.curKey
         return s ~= nil and n.snapshot ~= nil and s.context == n.snapshot.context and cur ~= nil
@@ -705,9 +705,11 @@ function M.new(host, K, T, P)
     -- again and again walks every entry it finds. While the search stands, Up and Down walk
     -- its hits, Space is a letter, Backspace takes the last one back and Escape ends it. Any
     -- other key ends it without a word and does what it always does. It stands SEARCH_PAUSE
-    -- after its last letter (a Space or a Backspace counts, a letter that found nothing too;
-    -- Up and Down do not) and then ends without a word, the cursor where it is: so Space right
-    -- after a hit is a letter, and a moment later it opens the tooltip again.
+    -- after its last letter or its last hit (a Space or a Backspace counts, a letter that found
+    -- nothing too, and Up and Down walking the hits: a player listening to one hit a moment
+    -- longer must not find the next Down walking the whole list) and then ends without a word,
+    -- the cursor where it is: so Space right after a hit is a letter, and a moment later it
+    -- opens the tooltip again.
     local function endSearch(said)
         if not n.search then return end
         n.search = nil
@@ -715,6 +717,7 @@ function M.new(host, K, T, P)
     end
     local function showHit(before)
         local key = n.search.hits[n.search.at]
+        n.search.since = host.time()
         n.graph:focus(key)
         clearTooltips()
         n.waitingTooltip = nil

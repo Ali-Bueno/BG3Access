@@ -85,7 +85,7 @@ map, the inventory, camp, rewards, reactions and every other screen the mod read
   again goes to the next entry that fits. Right after a letter, Up and Down move between the
   entries found, Space is part of what you type, Backspace takes the last letter back and
   Escape ends the search (a second Escape closes the screen). A second and a half after the
-  last letter the search ends by itself: the cursor stays where it is, the whole group is back,
+  last letter or the last Up or Down the search ends by itself: the cursor stays where it is, the whole group is back,
   and Space opens the tooltip again. Any other key ends the search at once and does what it
   always does. A letter that finds nothing says "No match" and is not kept. The letters are
   those your keyboard layout types, and accents do not matter. With a Latin layout on, names

@@ -95,7 +95,7 @@ les autres écrans que le mod lit.
   affinent la recherche. La même lettre à nouveau va à l'entrée suivante qui correspond. Juste
   après une lettre, flèche haut et flèche bas passent d'une entrée trouvée à l'autre, Espace
   fait partie de ce que vous tapez, Retour arrière efface la dernière lettre et Échap termine la
-  recherche (un second Échap ferme l'écran). Une seconde et demie après la dernière lettre, la
+  recherche (un second Échap ferme l'écran). Une seconde et demie après la dernière lettre ou le dernier Haut ou Bas, la
   recherche se termine d'elle-même : le curseur reste où il est, tout le groupe revient et
   Espace ouvre de nouveau l'infobulle. Toute autre touche termine la recherche aussitôt et fait
   ce qu'elle fait toujours. Une lettre qui ne trouve rien dit « Aucun résultat » et n'est pas

@@ -1811,7 +1811,8 @@ first place and knew only ASCII signs (blindadventurer, review of #2, 2026-12-19
 finds. While a search stands, Up and Down walk its hits, Space is a letter, Backspace takes
 the last letter back and Escape ends it; any other key ends it without a word and does what
 it always does. A search stands for 1.5 seconds after its last letter (`SEARCH_PAUSE`; a
-Space, a Backspace and a letter that finds nothing count as letters, Up and Down do not) and
+Space, a Backspace and a letter that finds nothing count as letters, and so does each step of
+Up and Down through the hits) and
 then ends by itself, without a word: the cursor stays where it is, the list is whole again,
 and Space opens the tooltip, Backspace and Escape do their own jobs. The first version had no
 end but Escape and another key, and ten minutes later Down still went from hit to hit while
