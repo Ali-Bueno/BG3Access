@@ -302,13 +302,16 @@ do
         if answers[id] then return answers[id] end
         return nil,"not an item"
     end},{__index=navigation})
-    answers.item={Take=true,Use=true}
-    check(find("item").steal==true and h.stealing("item"),"a thing the game says is stealing to take says Steal")
-    answers.item={Take=false,Use=true}
+    answers.item={Take=true,Use=true,PickUp=true}
+    check(find("item").steal==true and h.stealing("item"),"someone's thing that can be picked up says Steal")
+    answers.item={Take=true,Use=true,PickUp=false}
     local chest=find("item")
-    check(not chest.steal and chest.forbidden==true and not h.stealing("item"),"a thing only forbidden to open says forbidden, not Steal")
-    answers.item={Take=false,Use=false}
-    check(not find("item").forbidden,"a thing the game lets be taken and used says neither")
+    check(not chest.steal and chest.forbidden==true and not h.stealing("item"),"someone's chest that cannot be taken says forbidden")
+    answers.item={Take=true,Use=false,PickUp=false}
+    local bench=find("item")
+    check(not bench.steal and not bench.forbidden,"someone's bench, free to sit on and not to be taken, says neither")
+    answers.item={Take=false,Use=false,PickUp=true}
+    check(not find("item").steal and not find("item").forbidden,"a thing nobody owns says neither")
     answers.item=nil
     Ext.Navigation.IllegalInteraction=function() return nil,"missing symbol ecl::IsItemLegal" end
     local unread,diagnostic=0,h.diagnostic

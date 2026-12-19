@@ -375,10 +375,12 @@ function M.new()
     end
     -- Whether taking a thing, and using it (opening a container), is a crime, as the game itself
     -- decides it on the client (Ext.Navigation.IllegalInteraction, the checks behind the red name
-    -- of its world tooltip and search list, and behind its context menu). Take is what the game
-    -- marks red and calls stealing; Use alone is a chest that cannot be taken but is someone's
-    -- to open. Asked of items only, as the game asks; an answer the extender cannot give is
-    -- logged once per reason ("illegal-interaction-unread") and says nothing.
+    -- of its world tooltip and search list, and behind its context menu). Take is illegal on
+    -- everything someone owns, and Use only where taking is (a bench stays free to sit on), so
+    -- PickUp, from the item's own template, says which is meant: taking what can be picked up,
+    -- using (opening) what cannot. Asked of items only, as the game asks; an answer the
+    -- extender cannot give is logged once per reason ("illegal-interaction-unread") and says
+    -- nothing.
     h.illegalUnread={}
     function h.illegal(entity)
         local ask=Ext.Navigation and Ext.Navigation.IllegalInteraction
@@ -392,11 +394,19 @@ function M.new()
         end
         return nil
     end
+    -- Steal: someone's, and a thing that can be taken. Forbidden: someone's, cannot be taken,
+    -- and a crime to open or use (a chest); a bed or bench someone owns is neither.
+    function h.crime(entity)
+        local answer=h.illegal(entity)
+        if not answer or not answer.Take then return nil end
+        if answer.PickUp then return "steal" end
+        if answer.Use then return "forbidden" end
+        return nil
+    end
     -- The loot window asks by item id: taking it from there is stealing.
     function h.stealing(id)
         local entity=id and soft(function() return Ext.Entity.Get(id) end)
-        local answer=entity and h.illegal(entity)
-        return answer~=nil and answer.Take==true
+        return entity~=nil and h.crime(entity)=="steal"
     end
     function h.accept(snapshot)
         if type(snapshot)=="table" and snapshot.moveResult then
@@ -1618,9 +1628,8 @@ function M.new()
         end
         -- Someone else's: the game's own answer, Steal when taking it is a crime, forbidden when
         -- only opening or using it is (h.illegal).
-        local illegal=h.illegal(entity)
-        if illegal and illegal.Take then out.steal=true
-        elseif illegal and illegal.Use then out.forbidden=true end
+        local crime=h.crime(entity)
+        if crime=="steal" then out.steal=true elseif crime=="forbidden" then out.forbidden=true end
         if type(state)=="table" then
             out.switch=state.switch
             -- Facing only for an object the story has turned or moved (the server's

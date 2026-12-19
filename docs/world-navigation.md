@@ -705,8 +705,13 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   from the executable, the game counts a thing as someone's only when it carries both
   `OwnedAsLoot` and `OwneeCurrent`, the owner is not in the party or recruited, and its
   template does not set `IgnoreGenerics`; using it is still legal when the template is
-  `IsPublicDomain` or the use is sitting, lying, standing, a ladder or a restraint. The loot
-  window asks the same check by item. Whether a crime is noticed is the game's crime system
+  `IsPublicDomain` or the use is sitting, lying, standing, a ladder or a restraint. So the
+  take check is illegal on everything someone owns, a bed and a chest alike, and the use check
+  only narrows it; which of the two a player meets is whether the thing can be picked up at
+  all, the `CanBePickedUp` of the item's own template, which the function also returns: Steal
+  on someone's thing that can be taken, forbidden on someone's thing that cannot and is a crime
+  to use, nothing on a bench or bed someone owns (the first build said Steal on all of them,
+  2026-12-20). The loot window asks the same check by item. Whether a crime is noticed is the game's crime system
   (`Crimes.lsx` in Shared): a witness within the crime's range, 20 m for `Steal`, 12 m and
   heard for `UseForbiddenItem`, 10 m and silent while sneaking, so a theft nobody saw has no
   consequence.
