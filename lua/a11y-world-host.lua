@@ -378,7 +378,8 @@ function M.new()
     -- things inside it. The loot window asks by item (h.stealing), and it can stay open after
     -- its container left the answer, so what was inside is kept per container and replaced
     -- each time that container is seen again. Each owner is written to the log once
-    -- ("object-owner"), with whether the client holds the owner too; the server sends the owner
+    -- ("object-owner"), with whether the thing says Steal (only one that can be picked up) and
+    -- whether the client holds the owner too; the server sends the owner
     -- once per thing, so the one last heard is kept for the log. Both are forgotten with the
     -- states when the scene changes.
     h.ownedInside,h.ownerLogged={},{}
@@ -398,6 +399,7 @@ function M.new()
                 local who=owner and soft(function() return Ext.Entity.Get(owner) end)
                 h.diagnostic("object-owner",{id=id,name=entity and soft(function() return _G.Nav.nameOf(entity) end) or nil,
                     owner=owner,ownerName=who and soft(function() return _G.Nav.nameOf(who) end) or nil,inside=inside and #inside or nil,
+                    steal=type(state)=="table" and state.steal or false,
                     clientOwner=entity and soft(function() return entity.OwneeCurrent.Ownee end)~=nil or false,
                     clientLoot=entity and soft(function() return entity.OwnedAsLoot end)~=nil or false})
             end

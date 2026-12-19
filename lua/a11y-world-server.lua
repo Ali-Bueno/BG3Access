@@ -265,7 +265,12 @@ function M.snapshot(actor,user,sequence,story,quests,regions)
             if not isCharacter then
                 local theirs,owner=M.ownedByOther(entity)
                 if theirs then
-                    state.steal=true
+                    -- Stealing is taking: only a thing the game lets be picked up says it, by
+                    -- the server's own item flag (esv::Item Flags, CanBePickedUp; the template's
+                    -- property of that name). A door, a bed or a lever someone owns is not taken
+                    -- (blindadventurer, review of #8, 2026-12-19); what is owned inside a
+                    -- container is marked by item below. The owner still goes to the log.
+                    state.steal=soft(function() return entity.ServerItem.Flags.CanBePickedUp end)==true or nil
                     local who=uuid(owner)
                     if M.sentOwner[id]~=who then M.sentOwner[id]=who; state.owner=who end
                 end

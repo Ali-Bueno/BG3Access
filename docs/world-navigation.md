@@ -697,11 +697,14 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   belongs to someone outside the party: the game turns such a name red (`IsStealing` in
   `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). The server reads the
   owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns and
-  what a dead owner left as loot (`OwnedAsLoot`), and sends `steal` in the thing's state and
+  what a dead owner left as loot (`OwnedAsLoot`), and sends `steal` in the thing's state when
+  the game lets it be picked up (the server item flag `CanBePickedUp`: stealing is taking, and
+  until the review of #8 on 2026-12-19 an owned door, bed or lever said "Steal" too), and
   the owned things inside a container or body within 12 m as `stealInside` (the loot window
   opens within reach; a town in sight is hundreds of owned things); the loot window marks
   those rows the same way. The rule is read from the game's data, not its code, so each owner
-  is logged once (`object-owner`; the server sends the owner's id once per thing) to hold
+  is logged once (`object-owner`, with whether the thing says Steal; the server sends the
+  owner's id once per thing, picked up or not) to hold
   against what the game itself marks (2026-12-18, after a ring taken from a webbed backpack
   in the Whispering Depths brought its ettercap). Unlike "open" above, the game's own word is
   kept here: "Steal" is how the game itself marks such a thing on the pad's search list, the

@@ -207,6 +207,13 @@ do
     check(Server.ownedInside({})==nil,"nothing owned inside is nil")
     -- In the snapshot: the item in sight is owned, the body holds an owned ring.
     item.OwneeCurrent={Ownee=trader}
+    -- Stealing is taking: an owned thing the game does not let be picked up (a door, a bed, a
+    -- lever) says no Steal, and its owner still goes to the log (review of #8, 2026-12-19).
+    Server.sentOwner={}
+    local fixed=Server.snapshot(player,65536,1)
+    check(fixed.states.item and not fixed.states.item.steal and fixed.states.item.owner=="trader",
+        "an owned thing that cannot be picked up is not stealing, and its owner is sent")
+    item.ServerItem={Flags={CanBePickedUp=true}}
     local saved=lootBody.InventoryOwner
     lootBody.InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring}}}}}}
     Server.sentOwner={}
@@ -221,7 +228,7 @@ do
     local far=Server.snapshot(player,65536,1)
     check(far.entities.lootBody and (far.states.lootBody==nil or far.states.lootBody.stealInside==nil),"a body out of reach, still in sight, is not searched for owned things")
     lootBody.Transform.Transform.Translate={2,0,3}
-    item.OwneeCurrent=nil; lootBody.InventoryOwner=saved; Server.sentOwner={}
+    item.OwneeCurrent=nil; item.ServerItem=nil; lootBody.InventoryOwner=saved; Server.sentOwner={}
 end
 local Host=module("a11y-world-host"); local h=Host.new(); local actor=h.context()
 check(_G.Pad.readerScope(_G.Pad.findWidgets())=="world","actual gameplay classifier recognizes the complete live keyboard HUD")
