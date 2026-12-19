@@ -326,71 +326,116 @@ do
     w.tick(7)
     check(#w.spoken == said + 1 and not traced[#traced]:find("walk-first 8s", 1, true),
         "and is not followed further")
-    -- Enter at the cursor holds to the same rule, once the game's preview is for that point
-    -- (2026-12-13: the Jump to a landing behind a wall, "Jump at the cursor" said four times).
+    -- Enter at the cursor holds to the same rule, on the game's settled answer for that point
+    -- (2026-12-13: the Jump to a landing behind a wall, "Jump at the cursor" said four times),
+    -- waited for as Enter on a creature waits (review of #6, 2026-12-19).
     do
         local j, jtraced, zoneAsked = nil, {}, nil
         j = fixture({ trace = function(line) jtraced[#jtraced + 1] = line end,
             pointPreviewMatches = function(_, _, zone) zoneAsked = zone; return j.pointMatch, "previews another point" end,
+            answerSettled = function() return j.quiet ~= false end,
+            areaKind = function() return j.area end,
             firingSpot = function() return j.spot end })
+        local function settle() j.tick(0.05); j.tick(0.05) end
         j.tick(1)
         j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
         j.position = { 0, 0, 0 }
         j.pointMatch = true
         j.preview = { canExecute = false, info = { "Must have advantage on the target." } }
         j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 0 and j.last() == "Aiming Jump", "Enter on a point waits for the game's answer there: " .. j.last())
+        settle()
         check(#j.used == 0 and j.last() == "Must have advantage on the target.",
-            "Enter on a point the game refuses says why and does not click: " .. j.last())
+            "a settled refusal is said and not clicked: " .. j.last())
+        local said = #j.spoken
+        j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 0 and #j.spoken == said + 1 and j.last() == "Must have advantage on the target.",
+            "an answer already settled for the point and still the game's is used at once: " .. j.last())
+        -- A passing refusal is not final: the game's answer still changing when Enter is
+        -- pressed is waited for (review of #6, 2026-12-19).
+        j.quiet = false
+        j.preview = { canExecute = false, info = { "Not enough space" } }
+        j.combat.action("interactCursor", { cursor = { 4, 0, 1 } })
+        settle()
+        check(#j.used == 0 and j.last() ~= "Not enough space", "an answer still changing is not taken: " .. j.last())
+        j.preview = { canExecute = true, info = {} }; j.quiet = nil
+        j.tick(0.05)
+        check(#j.used == 1 and j.last() == "Jump at the cursor", "the answer it settles on decides: " .. j.last())
         j.preview = { canExecute = false, info = { "Path is interrupted!" } }
         j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
-        check(#j.used == 1 and j.last() == "Jump at the cursor", "a refusal the game's click walks past is clicked: " .. j.last())
+        settle()
+        check(#j.used == 2 and j.last() == "Jump at the cursor", "a refusal the game's click walks past is clicked: " .. j.last())
         j.tick(1.1)
         check(j.last() == "Path is interrupted!", "and when nothing came of it, the game's reason is said: " .. j.last())
-        local said = #j.spoken
+        -- No answer for the point within PREVIEW_GIVE_UP: clicked, as on main, and followed. The
+        -- host says so for both of the review's cases (a preview for a point 3 m out on the same
+        -- line with the cursor 8 m out; one for the floor with the cursor 5 m up; the host's
+        -- part below), so neither is refused.
+        said = #j.spoken
         j.pointMatch = false
         j.preview = { canExecute = false, info = { "Not enough space", "Path is interrupted!" } }
-        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
-        check(#j.used == 2 and #j.spoken == said + 1 and j.last() == "Jump at the cursor",
-            "a preview not known to be for this point does not stop the click: " .. j.last())
+        j.combat.action("interactCursor", { cursor = { 8, 0, 0 } })
+        settle()
+        check(#j.used == 2 and #j.spoken == said, "a preview not for this point is no refusal: " .. j.last())
+        j.tick(1)
+        check(#j.used == 3 and #j.spoken == said + 1 and j.last() == "Jump at the cursor",
+            "and the click goes once the game never answered for the point: " .. j.last())
+        check(zoneAsked == false, "a jump takes no point on the line from the caster for the cursor's")
         j.tick(1.1)
         check(j.last() == "Not enough space, Path is interrupted!",
             "but when nothing came of it, the game's reason is said (2026-12-13, the Jump in place): " .. j.last())
-        j.preview = { canExecute = true, info = {} }
-        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
-        j.tick(1.1)
-        check(j.last() == "Nothing happened", "with no reason given, that nothing happened: " .. j.last())
-        said = #j.spoken
-        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
-        j.position = { 4, 0, 1 }
-        j.tick(1.1)
-        check(#j.spoken == said + 1 and j.last() == "Jump at the cursor", "a click that moved the character says nothing more")
-        j.position = { 0, 0, 0 }
-        check(zoneAsked == true, "a cone pulled in toward the caster counts as this point's, as for I")
         local why
         for _, line in ipairs(jtraced) do if line:find("cursor preview not for", 1, true) then why = why or line end end
-        check(why and why:find("cursor preview not for 5.0/0.0/1.0: previews another point", 1, true),
+        check(why and why:find("cursor preview not for 8.0/0.0/0.0: previews another point", 1, true),
             "why a preview did not count is traced: " .. tostring(why))
+        j.preview = { canExecute = true, info = {} }
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.tick(1.1); j.tick(1.1)
+        check(j.last() == "Nothing happened", "with no reason given, that nothing happened: " .. j.last())
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.tick(1.1)
+        said = #j.spoken
+        j.position = { 4, 0, 1 }
+        j.tick(1.1)
+        check(#j.spoken == said and j.last() == "Jump at the cursor", "a click that moved the character says nothing more")
+        j.position = { 0, 0, 0 }
+        -- A cone or a square takes its target pulled in toward the caster for the point's, as for I.
+        j.area = "zone"; j.pointMatch = true
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        check(zoneAsked == true, "a cone or square counts its target pulled in toward the caster")
+        settle(); j.area = nil
         -- A new press ends the watch on the click before: its refusal is not followed by that
         -- click's "Nothing happened" (review, 2026-12-18).
         j.pointMatch = false; j.preview = { canExecute = true, info = {} }
         j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        j.tick(1.1)
         j.pointMatch = true; j.preview = { canExecute = false, info = { "Not enough space" } }
         j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        settle()
         said = #j.spoken
         j.tick(1.1)
         check(#j.spoken == said and j.last() == "Not enough space", "the refusal is the last word: " .. j.last())
         -- With no input controller nothing is checked or followed, as before.
         j.pointMatch = nil; j.preview = { canExecute = false, info = { "Not enough space" } }
+        local used = #j.used
         j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        check(#j.used == used + 1, "no controller: the click goes at once")
         said = #j.spoken
         j.tick(1.1)
-        check(j.last() == "Jump at the cursor" and #j.spoken == said, "no controller: the click goes unfollowed")
+        check(j.last() == "Jump at the cursor" and #j.spoken == said, "and unfollowed")
         -- Accepted, but its firing spot a walk away: followed, and nothing coming of it is said.
         j.pointMatch = true; j.preview = { canExecute = true, info = {} }; j.spot = { 5, 0, 0 }
         j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
-        j.tick(1.1)
+        settle(); j.tick(1.1)
         check(j.last() == "Nothing happened", "a click whose firing spot was a walk away and that did nothing: " .. j.last())
         j.spot = nil
+        -- The cursor moved on before the answer came: the press is let go, as for a creature.
+        j.pointMatch = false
+        used = #j.used
+        j.combat.action("interactCursor", { cursor = { 7, 0, 1 } })
+        j.combat.restAt({ 9, 0, 1 })
+        j.tick(1.1); j.tick(1.1)
+        check(#j.used == used, "a press on a point the cursor has left is not clicked")
     end
     -- A new click ends the watch on the one before.
     w.combat.padConfirm()
@@ -1144,6 +1189,14 @@ do
     check(h.pointPreviewMatches({ 10, 0, 0 }, "Zone_Thunderwave", true) == true, "a zone's target pulled in along the line matches")
     check(h.pointPreviewMatches({ 10, 0, 0 }, "Zone_Thunderwave") == false, "but not for a point aimed at")
     check(h.pointPreviewMatches({ 0, 0, 10 }, "Zone_Thunderwave", true) == false, "nor another way from the caster")
+    -- A jump is no zone: a preview for a point 3 m out on the line from the caster is not one for
+    -- the cursor 8 m out on it, nor one for the floor for the same spot 5 m up; within the game's
+    -- high ground it is the same point (blindadventurer, review of #6, 2026-12-19).
+    preview.Spell, preview.Target = { Prototype = "Projectile_Jump" }, { Position = { 3, 0, 0 } }
+    check(h.pointPreviewMatches({ 8, 0, 0 }, "Projectile_Jump", false) == false, "a jump's preview 3 m out is not the cursor's 8 m out")
+    preview.Target = { Position = { 4, 0, 0.3 } }
+    check(h.pointPreviewMatches({ 4, 5, 0.3 }, "Projectile_Jump") == false, "nor the floor's for the spot 5 m up")
+    check(h.pointPreviewMatches({ 4, 1, 0.3 }, "Projectile_Jump") == true, "a metre up is the same point")
     preview.Target = { Target = imp }
     preview.Spell = { Prototype = "Projectile_FireBolt" }
     -- The preview says what the cursor shows: the hit chance only while the game shows it, no

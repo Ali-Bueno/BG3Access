@@ -457,6 +457,16 @@ movement allows along the game's own route:
     in toward the caster counts as the point's, as for I; with no input controller nothing is
     checked or followed, as before. Not known from the game: whether a quick ground action out
     of a fight that costs nothing and writes no log line is then called "Nothing happened".
+    The review of #6 (2026-12-19) found two ways this refused what the game allows. The
+    preview was read at the press, so a passing answer could be taken as final; Enter on a
+    point now waits for the game's answer there as Enter on a creature does, by the rule the
+    cursor's rest uses (settled: the task for the point, then a frame that changes nothing,
+    PREVIEW_GIVE_UP at most), and decides then; an answer already settled for that point and
+    still the game's is used at once, and one that never comes clicks and follows as above.
+    And any point on the line from the caster counted as the cursor's, at any height: a jump
+    previewed 3 m out was refused for the cursor 8 m out, and the floor's preview for the same
+    spot 5 m up. Only a cone or a square counts its pulled-in target now, and a point's preview
+    must lie within the game's high ground (HighGroundThreshold, 2.3 m) above or below it.
 - That refusal had a second cause. ClientControl was on two party members, Shadowheart and
   "Us" (the intellect devourer), and `Nav.me()` took the first, Us, whose turn it was not and
   whose input controller was inactive. Routes and cuts were then measured from Us while the
