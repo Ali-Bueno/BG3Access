@@ -200,7 +200,10 @@ do
     local snake = node("ls.LSButton", { Name = "SnakeButton", Content = "Wąż", IsEnabled = true })
     local street = node("ls.LSButton", { Name = "StreetButton", Content = "Straße", IsEnabled = true })
     local broken = node("ls.LSButton", { Name = "BrokenButton", Content = "\xff\xfeп", IsEnabled = true })
-    main.children = { newGame, options, profile, help, ueber, tree, snake, street, broken }
+    local knives = node("ls.LSButton", { Name = "KnivesButton", Content = "Ножи", IsEnabled = true })
+    local potion = node("ls.LSButton", { Name = "PotionButton", Content = "Зелье лечения", IsEnabled = true })
+    local book = node("ls.LSButton", { Name = "BookButton", Content = "Книга «Жрецы»", IsEnabled = true })
+    main.children = { newGame, options, profile, help, ueber, tree, snake, street, knives, potion, book, broken }
     main.VisualChildrenCount = #main.children
     step(); step()
     typed("п")
@@ -258,6 +261,29 @@ do
     check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared"), "Backspace takes back the whole ß")
     step()
     check(#errors == 0, "a label that is not valid UTF-8 is passed over: " .. tostring(errors[1]))
+    -- The search ends by itself after a pause (review of #2, 2026-12-19): the list is whole
+    -- again, and Space, Backspace and Escape are no longer the search's.
+    local function pause() tick = tick + 1600; n.tick() end
+    typed("п"); typed("п"); typed("п")
+    check(focus() == "button/HelpButton", "the third entry with the letter")
+    pause()
+    check(not owns("ESCAPE") and not owns("BACKSPACE"), "after a pause the search is over and Escape and Backspace are the game's")
+    step("DOWN")
+    check(focus() == "button/AboutButton", "after a pause Down walks the whole list again, from where the cursor stayed: " .. tostring(focus()))
+    -- Space right after a letter is typed; after a pause it does its own job again.
+    typed("п")
+    local count = #spoken
+    pause()
+    step("SPACE")
+    check(spoken[#spoken] ~= localized.f("TypeAheadNoMatch", "No match: %s", "п ") and #spoken > count
+        and focus() == "button/OptionsButton" and not owns("ESCAPE"),
+        "after a pause Space is no letter: " .. tostring(spoken[#spoken]))
+    if n.status().tooltipDepth > 0 then step("ESCAPE") end
+    step()
+    -- A letter keeps the search standing: typed slowly but within the pause, it narrows on.
+    typed("п"); tick = tick + 1200; typed("р")
+    check(focus() == "button/ProfileButton" and owns("BACKSPACE"), "a letter within the pause goes on with the search")
+    step("ESCAPE"); step()
     -- A search ends with its screen: back on the menu, Escape is not the search's.
     typed("п")
     step()

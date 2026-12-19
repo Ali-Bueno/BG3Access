@@ -4,6 +4,10 @@ local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
 -- Within this window the same screen coming back in the other mode is the same screen.
 local TWIN_GRACE = 1500
+-- The search by typing ends by itself this long after its last letter: the list is whole
+-- again and Space, Backspace, Escape and the arrows do their own jobs (blindadventurer,
+-- review of #2, 2026-12-19: ten minutes later Down still went from hit to hit).
+local SEARCH_PAUSE = 1500
 
 -- The pad on a followed screen, through the extender's PadInput chords and the buttons of
 -- a11y-world-keys.lua (P). Back + Y opens the tooltip reader where the game's cursor is, as
@@ -78,11 +82,12 @@ function M.new(host, K, T, P)
         end
         return table.concat(out)
     end
-    -- A search stands only where it was made: on its screen, with the cursor on its hit.
+    -- A search stands only where it was made: on its screen, with the cursor on its hit, and
+    -- only until SEARCH_PAUSE has passed since its last letter (s.since).
     local function searchStands()
         local s, cur = n.search, n.state and n.state.curKey
         return s ~= nil and n.snapshot ~= nil and s.context == n.snapshot.context and cur ~= nil
-            and s.key == cur.key and n.reader.depth() == 0
+            and s.key == cur.key and n.reader.depth() == 0 and host.time() - s.since < SEARCH_PAUSE
     end
     -- The entries of the cursor's stop that what was typed finds, best first: a label that
     -- begins with it, then one with a word that begins with it, then one that holds it
@@ -676,7 +681,10 @@ function M.new(host, K, T, P)
     -- typed and the cursor goes to the best entry of its stop that it finds; the same letter
     -- again and again walks every entry it finds. While the search stands, Up and Down walk
     -- its hits, Space is a letter, Backspace takes the last one back and Escape ends it. Any
-    -- other key ends it without a word and does what it always does.
+    -- other key ends it without a word and does what it always does. It stands SEARCH_PAUSE
+    -- after its last letter (a Space or a Backspace counts, a letter that found nothing too;
+    -- Up and Down do not) and then ends without a word, the cursor where it is: so Space right
+    -- after a hit is a letter, and a moment later it opens the tooltip again.
     local function endSearch(said)
         if not n.search then return end
         n.search = nil
@@ -702,7 +710,8 @@ function M.new(host, K, T, P)
         end
         local at = 1
         for i, key in ipairs(hits) do if key == keep then at = i; break end end
-        n.search = { typed = typed, units = units, hits = hits, at = at, stop = stop, context = n.snapshot.context }
+        n.search = { typed = typed, units = units, hits = hits, at = at, stop = stop, context = n.snapshot.context,
+            since = host.time() }
         showHit(before)
         return true
     end
@@ -714,6 +723,7 @@ function M.new(host, K, T, P)
         -- stays that one letter.
         if standing and standing.letter == folded then
             standing.at = standing.at % #standing.hits + 1
+            standing.since = host.time()
             showHit(before)
             return
         end
@@ -722,8 +732,11 @@ function M.new(host, K, T, P)
         if standing and standing.letter then units = { standing.letter }
         elseif standing then for i, unit in ipairs(standing.units) do units[i] = unit end end
         units[#units + 1] = folded
-        -- A letter that finds nothing leaves the search as it stood, its walking letter too.
-        if search(units, before, entry.stop) and not standing then n.search.letter = folded end
+        -- A letter that finds nothing leaves the search as it stood, its walking letter too,
+        -- and keeps it standing: the player is still typing.
+        if search(units, before, entry.stop) then
+            if not standing then n.search.letter = folded end
+        elseif standing then standing.since = host.time() end
     end
 
     local function readerKey(key)
