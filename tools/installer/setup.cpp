@@ -22,9 +22,10 @@
 // (modsettings.lsx); removes what the old installer (releases 0.1-0.6) left (the GustavX
 // graft, the speech companion); copies the files, backing up any foreign file in bin as
 // <name>.before-bg3access; sets DebugLoadSE and DisableUpdates in
-// bin\ScriptExtenderUpdaterConfig.json and DeveloperMode and LogRuntime in
-// ScriptExtenderSettings.json (the Script Extender's runtime log, which a bug report needs);
-// keeps Windows crash dumps of bg3.exe and bg3_dx11.exe (Windows Error Reporting LocalDumps,
+// bin\ScriptExtenderUpdaterConfig.json and DeveloperMode, LogRuntime and InsanityCheck in
+// ScriptExtenderSettings.json (the Script Extender's runtime log, which a bug report needs, and
+// the removal of the game's crash guard, which loads no mod after one crash); removes that
+// guard's folder if a crash left it; keeps Windows crash dumps of bg3.exe and bg3_dx11.exe (Windows Error Reporting LocalDumps,
 // unless the player has set them up already); switches the mod on in modsettings.lsx; asks to
 // accept Larian's mod policy in PlayerProfiles\Public\config.lsf (the game loads no mod
 // without it) and switches off the game's edge panning there (a mouse pointer left at a screen
@@ -74,7 +75,7 @@
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "uuid.lib")
 
-static const wchar_t kSetupVersion[] = L"1.8";
+static const wchar_t kSetupVersion[] = L"1.9";
 #ifdef BG3ACCESS_REPO
 static const wchar_t kDefaultRepo[] = BG3ACCESS_REPO;
 #else
@@ -2686,6 +2687,32 @@ static bool SetOption(const Paths& p, const Record& old, const char* file, const
     return WriteText(path, s, err);
 }
 
+// The game's crash guard: after an unclean exit the game leaves the folder ModCrashSanityCheck
+// in the per-user folder, and while it is there the game loads no mod at all. Nothing says so:
+// modsettings.lsx keeps the mod, the Script Extender starts, and the mod never does. So it went
+// for a player on 2026-12-19: ten crashes at start, then eight starts without the mod, a
+// reinstall among them; deleting the folder brought the mod back. BG3 Mod Manager removes the folder by default since its 1.0.12.3; the
+// Script Extender does with InsanityCheck (set below), when the game reaches the main menu,
+// but by then the game has chosen that start's mods, so one start after each crash stays
+// silent. The installer runs with the game closed and removes a folder left behind at once.
+static std::wstring CrashGuardDir(const Paths& p) { return p.appData + L"\\ModCrashSanityCheck"; }
+
+static void ClearCrashGuard(const Paths& p, std::wstring& report) {
+    std::wstring dir = CrashGuardDir(p);
+    if (!DirExists(dir)) { Log(L"crash guard: no " + dir); return; }
+    DeleteTree(dir);
+    if (DirExists(dir)) {
+        Log(L"crash guard: FAILED to remove " + dir + L": " + ErrText(GetLastError()));
+        report += T(L"\n- после вылета игра выключила все моды, и установщик не смог включить их снова. Удалите папку ",
+                    L"\n- after a crash the game switched every mod off, and the installer could not switch them back on. Delete the folder ") +
+                  dir;
+        return;
+    }
+    Log(L"crash guard: removed " + dir);
+    report += T(L"\n- после вылета игра выключила все моды: они снова включены",
+                L"\n- after a crash the game had switched every mod off: they are on again");
+}
+
 static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
     ok = false;
     std::wstring head = std::wstring(kMod) + L" " + pkg.version + L":\n";
@@ -2797,7 +2824,11 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
         // in its default folder Script Extender Logs beside Mods. Off by default, and without
         // it a bug report has nothing of the layer's own lines. EnableLogging stays as it is:
         // it adds the Osiris story trace, some 80 MB a session that the layer never needs.
-        !SetOption(p, old, "ScriptExtenderSettings.json", "LogRuntime", "true", record, err)) {
+        !SetOption(p, old, "ScriptExtenderSettings.json", "LogRuntime", "true", record, err) ||
+        // The Script Extender removes the game's crash guard on its way to the main menu (see
+        // ClearCrashGuard): after a crash the next start is still without mods, the one after
+        // it is not.
+        !SetOption(p, old, "ScriptExtenderSettings.json", "InsanityCheck", "true", record, err)) {
         WriteText(p.record, record, err);
         return head + T(L"не удалось изменить настройки Script Extender: ", L"could not change the Script Extender settings: ") + err;
     }
@@ -2832,8 +2863,9 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
         report += T(L"\n- мод включён в списке модов игры", L"\n- the mod is switched on in the game's mod list");
     }
 
-    // Larian's mod policy: without it the game loads no mod.
+    // Larian's mod policy: without it the game loads no mod; nor after a crash.
     LarianModPolicy(p, old, record, report);
+    ClearCrashGuard(p, report);
     // The camera stays on the character whatever edge the mouse pointer was left on.
     EdgePanning(p, old, record, report);
 

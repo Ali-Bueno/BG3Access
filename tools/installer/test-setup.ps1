@@ -119,6 +119,8 @@ Check (($log | Select-String 'ни разу не запускалась|never be
 Check (-not (Test-Path "$G\bin\BG3ScriptExtender.dll")) 'changes nothing'
 
 Write-Host 'install:'
+# A crash left the game's guard behind: with it there the game loads no mod.
+New-Item -ItemType Directory -Force "$app\ModCrashSanityCheck" | Out-Null
 $log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)
 $record = Read-Text "$app\Script Extender\A11y\install.txt"
 Check (Test-Path "$G\bin\BG3ScriptExtender.dll") 'Script Extender in bin'
@@ -128,6 +130,7 @@ $cfg = Read-Text "$G\bin\ScriptExtenderUpdaterConfig.json" | ConvertFrom-Json
 Check ($cfg.DebugLoadSE -eq $true -and $cfg.DisableUpdates -eq $true -and $cfg.TargetVersion -eq '1.2.3') 'DebugLoadSE and DisableUpdates set, other options kept'
 $se = Read-Text "$G\bin\ScriptExtenderSettings.json" | ConvertFrom-Json
 Check ($se.DeveloperMode -eq $true -and $se.LogRuntime -eq $true -and $null -eq $se.EnableLogging) 'DeveloperMode and the runtime log set, the Osiris log left alone'
+Check ($se.InsanityCheck -eq $true -and -not (Test-Path "$app\ModCrashSanityCheck") -and ($log | Select-String 'crash guard: removed').Count -eq 1) "the game's crash guard removed, and InsanityCheck set to remove it after later crashes"
 $wer = Get-ItemProperty "HKCU:\$werKey\bg3_dx11.exe" -ErrorAction SilentlyContinue
 Check ($wer -and $wer.CustomDumpFlags -eq 0x141 -and $wer.DumpType -eq 0 -and (Get-Item "HKCU:\$werKey\bg3_dx11.exe").GetValue('DumpFolder', $null, 'DoNotExpandEnvironmentNames') -eq '%LOCALAPPDATA%\CrashDumps' -and (Test-Path "HKCU:\$werKey\bg3.exe")) 'Windows crash dumps on for both exes'
 Check (-not (Test-Path "$G\Data\Mods\GustavX")) 'old graft removed'
@@ -141,7 +144,7 @@ Check ($keys -match '"ToggleMap": \[ "ctrl\+key:m" \]' -and $keys -match '"UICop
 Check ($null -ne ($keys | ConvertFrom-Json)) 'inputconfig_p1.json parses'
 Check ($keys -match '"UIAccept": \[ "key:kp_enter", "key:return", "c:a" \]' -and $keys -match '"ToggleInfo": \[[^\]]*"c:dpad_Down"') 'the pad defaults kept beside the keyboard ones'
 Check ((Read-Text "$steam\userdata\123\config\localconfig.vdf") -match '"LaunchOptions"\s+"--skip-launcher"') 'Steam launch option --skip-launcher'
-Check ($record -match 'wer=bg3.exe' -and $record -match 'wer=bg3_dx11.exe' -and $record -match 'json=ScriptExtenderSettings.json\|LogRuntime\|\*') 'record holds the crash dumps and the log options'
+Check ($record -match 'wer=bg3.exe' -and $record -match 'wer=bg3_dx11.exe' -and $record -match 'json=ScriptExtenderSettings.json\|LogRuntime\|\*' -and $record -match 'json=ScriptExtenderSettings.json\|InsanityCheck\|\*') 'record holds the crash dumps, the log options and InsanityCheck'
 Check ($record -match 'steamlaunch=123\|' -and $record -match 'keysfile=created' -and $record -match 'json=ScriptExtenderUpdaterConfig.json\|DebugLoadSE\|false') 'record holds what to undo'
 $doc = Read-Config
 Check ((Config-Value $doc 'WasLarianModPolicyAccepted') -eq '1' -and (Config-Value $doc 'MusicVolume') -eq '50' -and (Config-Value $doc 'ShowFirstTimeSetup') -eq '0') "Larian's mod policy accepted in place, other settings kept"
