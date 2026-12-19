@@ -342,15 +342,31 @@ do
     -- Already there: nothing is asked, and it is said done.
     local said=ask({bar=0,slot=0,number=3,action="Projectile_Jump"})
     check(said and said.ok==true and not system.AddSlot[actor] and not system.RemoveSlot[actor],"an action already on the key is not asked again")
-    -- Onto another key: the one holding it there is cleared, and the action moves, as a drag moves it.
+    -- Onto another key: the one holding it there is cleared, and the action moves, as a drag moves
+    -- it; but only once the key holds it (review of #5: removed first, a refused add left the key
+    -- empty).
     custom.Elements={{Slot=4,SpellId={Prototype="Projectile_Jump"},Passive=""},{Slot=2,SpellId={Prototype="Projectile_FireBolt"},Passive=""}}
     ask({bar=0,slot=0,number=2,action="Projectile_Jump"})
+    check(system.AddSlot[actor] and system.AddSlot[actor][1].SlotIndex==2 and not system.RemoveSlot[actor],
+        "placing onto a taken key asks the add first, and removes nothing yet")
+    before=#answers
+    run()
+    check(not system.RemoveSlot[actor] and #answers==before,"while the key does not hold it, nothing is removed")
+    custom.Elements={{Slot=4,SpellId={Prototype="Projectile_Jump"},Passive=""},{Slot=2,SpellId={Prototype="Projectile_FireBolt"},Passive=""},
+        {Slot=2,SpellId={Prototype="Projectile_Jump"},Passive=""}}
+    run()
     local removed={}
     for _,r in ipairs(system.RemoveSlot[actor] or {}) do removed[r.SlotIndex]=r.Slot.SpellId.Prototype end
-    check(removed[2]=="Projectile_FireBolt" and removed[4]=="Projectile_Jump" and system.AddSlot[actor][1].SlotIndex==2,
-        "placing onto a taken key removes what held it, and the action leaves its old key")
+    check(removed[2]=="Projectile_FireBolt" and removed[4]=="Projectile_Jump" and #system.RemoveSlot[actor]==2,
+        "once the key holds it, what held the key goes, and the action leaves its old key")
     custom.Elements={{Slot=2,SpellId={Prototype="Projectile_Jump"},Passive=""}}
     run(); check(answers[#answers].ok==true,"and it is done once only the new key holds it")
+    -- An add the game never takes leaves every key as it was.
+    custom.Elements={{Slot=2,SpellId={Prototype="Projectile_FireBolt"},Passive=""}}
+    ask({bar=0,slot=0,number=2,action="Projectile_Jump"})
+    before=#answers; run(120)
+    check(#answers==before+1 and answers[#answers].ok==false and not system.RemoveSlot[actor],
+        "a refused add removes nothing, and the key keeps what it held")
     -- The bar repacked: the slot asked for now holds another action, the named one is taken.
     ask({bar=0,slot=1,number=5,action="Projectile_Jump"})
     check(system.AddSlot[actor] and system.AddSlot[actor][1].Slot.SpellId.Prototype=="Projectile_Jump",

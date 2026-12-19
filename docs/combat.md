@@ -52,7 +52,10 @@ Enter, # on a German board and * on a French one; SDL reports it as BACKSLASH or
 boards, NONUSHASH, and both are taken), then a number key, and the server
 (`a11y-world-server.lua`, `M.hotkey`) asks the system to put that action on the key's Custom
 slot. What held that key is removed, and so is the action on any other key: it moves, as a
-drag moves it, and is not copied. An action already on the key is not asked again. Backslash
+drag moves it, and is not copied. The add is asked first, and the removals only once the key
+holds the action, so an add the game refuses leaves every key as it was (until the review of #5
+both went into the queues at once, and a refused add left the key empty). An action already on
+the key is not asked again. Backslash
 then Backspace takes the action off every number key. The wait for the number ends after five
 seconds, and on a change of screen or character, saying nothing; until the review of #5 it had
 no end, and a number key ten minutes later, or on the next character's bar, was still taken.

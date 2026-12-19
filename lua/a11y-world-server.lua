@@ -449,61 +449,91 @@ function M.hotkey(actor,user,request,reply)
         target=slotOfKey(custom,number)
         if not target then return answer(false,"no slot for that key") end
     end
-    -- Already there: nothing to ask.
-    if target then
-        for _,e in ipairs(custom.Elements or {}) do
-            if e.Slot==target and actionOf(e)==want then return answer(true) end
+    local actorId=soft(function() return actor.Uuid.EntityUuid end)
+    -- The keyboard's Custom bar as the game holds it at this moment, read afresh each time: a game
+    -- object kept across ticks is dead.
+    local function customNow()
+        local fresh=actorId and Ext.Entity.Get(actorId) or actor
+        local now=fresh.HotbarContainer
+        for _,b in ipairs(now.Containers[now.ActiveContainer]) do
+            if b.Index==CUSTOM_BAR and (tonumber(soft(function() return b.Controller end)) or 0)==0 then return b end
         end
     end
-    local actorId=soft(function() return actor.Uuid.EntityUuid end)
-    local ok,err=pcall(function()
+    local function holds(b)
+        for _,e in ipairs(b and b.Elements or {}) do if e.Slot==target and actionOf(e)==want then return true end end
+        return false
+    end
+    -- What is to go. Taking off: wherever the action sits. Placing: whatever else holds the key,
+    -- and the action on any other key, so it moves as a mouse drag moves it, not copied.
+    local function stale(b)
+        local out={}
+        for _,e in ipairs(b and b.Elements or {}) do
+            local same=actionOf(e)==want
+            if (number==0 and same) or (number>0 and (e.Slot==target)~=same) then out[#out+1]=e end
+        end
+        return out
+    end
+    local function queueRemoves(list)
         local removes=system.RemoveSlot[actor] and Ext.Types.Serialize(system.RemoveSlot[actor]) or {}
-        local function remove(e)
+        for _,e in ipairs(list) do
             removes[#removes+1]={field_0=false,RemoveSpells=false,HotbarIndex=CUSTOM_BAR,Slot=Ext.Types.Serialize(e),
                 SlotIndex=e.Slot,IgnoreRequirements=true,field_61=false}
         end
-        for _,e in ipairs(custom.Elements) do
-            -- Taking off: wherever the action sits. Placing: whatever holds the key now, and the
-            -- action on any other key, so it moves as a mouse drag moves it, not copied.
-            local same=actionOf(e)==want
-            if (number==0 and same) or (number>0 and (e.Slot==target)~=same) then remove(e) end
-        end
-        if #removes>0 then system.RemoveSlot[actor]=removes end
-        if number>0 then
+        system.RemoveSlot[actor]=removes
+    end
+    -- Placing adds first and removes only once the key holds the action: the old action was
+    -- once removed before the new one was added, so an add the game refused left the key empty
+    -- (blindadventurer, review of #5, 2026-12-19). Now a refused add leaves every key as it was.
+    -- Taking off, and an action already on the key, have only removals to ask.
+    local phase="remove"
+    local ok,err=pcall(function()
+        if number>0 and not holds(custom) then
             local slot=Ext.Types.Serialize(source)
             slot.Slot,slot.IsNew,slot.Delete=target,false,false
             local adds=system.AddSlot[actor] and Ext.Types.Serialize(system.AddSlot[actor]) or {}
             adds[#adds+1]={ForceAdd=true,field_1=false,HotbarIndex=CUSTOM_BAR,HotBarController=0,Slot=slot,
                 SlotIndex=target,AllowDuplicates=true}
             system.AddSlot[actor]=adds
+            phase="add"
+        else
+            local list=stale(custom)
+            -- Already there and nowhere else: nothing to ask.
+            if #list==0 then phase="done" else queueRemoves(list) end
         end
     end)
     if not ok then return answer(false,tostring(err)) end
-    -- Looked at every LOOK_TICKS until the key holds the action and no other key does (taking
-    -- off: no key holds it), or LOOK_LIMIT has passed.
+    if phase=="done" then return answer(true) end
+    -- Looked at every LOOK_TICKS: the add until the key holds the action, then the removals
+    -- until nothing stale is left (taking off: no key holds it), each for LOOK_LIMIT at most.
     local ticks,sub=0,nil
+    local function finish(done,why)
+        Ext.Events.Tick:Unsubscribe(sub)
+        answer(done,not done and why or nil)
+    end
     sub=Ext.Events.Tick:Subscribe(function()
         ticks=ticks+1
         if ticks%LOOK_TICKS~=0 then return end
-        local holds,elsewhere=false,false
-        soft(function()
-            local fresh=actorId and Ext.Entity.Get(actorId) or actor
-            local now=fresh.HotbarContainer
-            for _,b in ipairs(now.Containers[now.ActiveContainer]) do
-                if b.Index==CUSTOM_BAR and (tonumber(soft(function() return b.Controller end)) or 0)==0 then
-                    for _,e in ipairs(b.Elements) do
-                        if actionOf(e)==want then
-                            if e.Slot==target then holds=true else elsewhere=true end
-                        end
-                    end
-                end
-            end
-        end)
-        local done=number==0 and not elsewhere or number>0 and holds and not elsewhere
-        if not done and ticks<LOOK_LIMIT then return end
-        Ext.Events.Tick:Unsubscribe(sub)
-        if number==0 then answer(done,not done and "still on a key" or nil)
-        else answer(done,not done and (holds and "still on another key" or "not on the key") or nil) end
+        local b=soft(customNow)
+        -- A bar that cannot be read is no proof of anything: looked at again, within the limit.
+        if not b then
+            if ticks>=LOOK_LIMIT then finish(false,"no hotbar") end
+            return
+        end
+        if phase=="add" then
+            if holds(b) then
+                local list=stale(b)
+                if #list==0 then return finish(true) end
+                local queued,why=pcall(queueRemoves,list)
+                if not queued then return finish(false,tostring(why)) end
+                phase,ticks="remove",0
+            elseif ticks>=LOOK_LIMIT then finish(false,"not on the key") end
+            return
+        end
+        local held=number==0 or holds(b)
+        if held and #stale(b)==0 then return finish(true) end
+        if ticks>=LOOK_LIMIT then
+            finish(false,number==0 and "still on a key" or (held and "still on another key" or "not on the key"))
+        end
     end)
 end
 function M.listen()
