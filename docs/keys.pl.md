@@ -52,12 +52,13 @@ przepadło:
 - Ctrl+R: walka dwiema broniami
 - Ctrl+U: tryb turowy
 
-Trzy kolejne przenoszą się z innego powodu. W menu i na ekranach gry litery przeszukują listę,
-na której jesteś, a J, H i P to klawisze gry otwierające jeden panel z wnętrza innego:
+Trzy kolejne dostają Ctrl z innego powodu. W menu i na ekranach gry litery przeszukują listę,
+na której jesteś, a J, H i P to klawisze gry otwierające jeden panel z wnętrza innego. W
+świecie same klawisze działają dalej; na ekranie naciskaj je z Ctrl:
 
-- Ctrl+J: dziennik
-- Ctrl+H: alchemia
-- Ctrl+P: inspiracja
+- J, na ekranie Ctrl+J: dziennik
+- H, na ekranie Ctrl+H: alchemia
+- P, na ekranie Ctrl+P: inspiracja
 
 Usunięcie moda instalatorem przywraca te klawisze do stanu sprzed instalacji.
 
@@ -349,7 +350,7 @@ Enterem potwierdzasz albo odmawiasz.
 - F1 do F4, [ i ]: zmiana członka drużyny. Mod mówi, kim teraz sterujesz.
 - Escape: menu gry.
 - Ctrl+M: mapa; z niej podróż do punktu orientacyjnego.
-- Ctrl+J: dziennik: zadania i cele.
+- J (na ekranie Ctrl+J): dziennik: zadania i cele.
 
 ## Ustawienia moda
 

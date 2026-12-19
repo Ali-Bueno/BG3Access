@@ -59,13 +59,14 @@ pour que vous les gardiez toutes :
 - Ctrl+R : combat à deux armes
 - Ctrl+U : mode combat
 
-Trois autres passent sur Ctrl pour une autre raison. Dans un menu ou un écran du jeu, une lettre
+Trois autres reçoivent Ctrl pour une autre raison. Dans un menu ou un écran du jeu, une lettre
 cherche dans la liste où vous êtes, et J, H et P sont les touches du jeu qui ouvrent un panneau
-depuis un autre :
+depuis un autre. Dans le monde, les touches seules marchent toujours ; dans un écran, ajoutez
+Ctrl :
 
-- Ctrl+J : journal
-- Ctrl+H : alchimie
-- Ctrl+P : inspiration
+- J, ou Ctrl+J dans un écran : journal
+- H, ou Ctrl+H dans un écran : alchimie
+- P, ou Ctrl+P dans un écran : inspiration
 
 Désinstaller le mod avec l'installateur remet ces touches comme elles étaient.
 
@@ -379,7 +380,7 @@ flèches pour choisir, Entrée pour confirmer ou refuser.
 - Échap : le menu du jeu.
 - Ctrl+M : la carte ; c'est depuis elle que vous faites un voyage rapide vers un point de
   passage.
-- Ctrl+J : le journal : quêtes et objectifs.
+- J (Ctrl+J dans un écran) : le journal : quêtes et objectifs.
 
 ## Réglages du mod
 

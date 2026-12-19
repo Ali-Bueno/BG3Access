@@ -52,12 +52,13 @@ all of them:
 - Ctrl+R: dual wielding
 - Ctrl+U: combat mode
 
-Three more move for another reason. In a menu or a game screen a letter searches the list you
-are in, and J, H and P are the game's keys that open one panel from inside another:
+Three more get Ctrl for another reason. In a menu or a game screen a letter searches the list
+you are in, and J, H and P are the game's keys that open one panel from inside another. In the
+world the plain keys keep working; inside a screen use Ctrl:
 
-- Ctrl+J: journal
-- Ctrl+H: alchemy
-- Ctrl+P: inspiration
+- J, or Ctrl+J inside a screen: journal
+- H, or Ctrl+H inside a screen: alchemy
+- P, or Ctrl+P inside a screen: inspiration
 
 Removing the mod with the installer puts these keys back as they were.
 
@@ -335,7 +336,7 @@ confirm or decline.
 - F1 to F4, [ and ]: switch party members. The mod says who you now control.
 - Escape: the game menu.
 - Ctrl+M: the map; travel to a waypoint from it.
-- Ctrl+J: the journal: quests and objectives.
+- J (Ctrl+J inside a screen): the journal: quests and objectives.
 
 ## Mod settings
 

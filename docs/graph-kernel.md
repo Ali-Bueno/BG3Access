@@ -1825,8 +1825,12 @@ for a search left standing.
 This reverses a rule from the first keyboard model, that ordinary text keys pass through to
 the game. What made it possible is that the game's actions on plain letters had already moved
 to Ctrl for the world's keys. Three were left that answer inside a screen, the panel keys
-J (journal), H (alchemy) and P (inspiration), and they move to Ctrl with the rest
-(`tools/rebind-vanilla.ps1`, the installer's `kKeyMoves`). The game's Y and U (previous and
+J (journal), H (alchemy) and P (inspiration). They get Ctrl + the key as a second binding
+beside the plain one (`tools/rebind-vanilla.ps1`, the installer's `kKeyMoves` with `keep`):
+inside a screen the letter searches and Ctrl+J opens the journal, and in the world, where
+nothing searches and the mod does not take them, plain J still does. The first version moved
+them off the plain keys altogether, and in the world they then did nothing (blindadventurer,
+review of #2, 2026-12-19). The game's Y and U (previous and
 next tab inside a screen) are given up: the tabs are a stop of their own. The digits stay the
 game's; Ctrl, Alt and GUI chords stay the game's.
 
