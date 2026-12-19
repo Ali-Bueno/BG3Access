@@ -5,6 +5,10 @@ local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN
 -- the key left of Enter on a German board (#), starts it, and the next number key places it.
 -- The game fires the Custom bar's slots with 1 to 0, Minus and Equals (UISelectSlot1..12).
 local ASSIGN_KEYS = { "BACKSLASH", "NONUSHASH" }
+-- The wait for that number ends on its own after ASSIGN_WAIT ms, and on any change of screen or
+-- of character (the bar's context names the character): it once took a number key ten minutes
+-- later, and on the next character's bar (blindadventurer, review of #5, 2026-12-19).
+local ASSIGN_WAIT = 5000
 local NUMBER_KEYS = { NUM_1 = 1, NUM_2 = 2, NUM_3 = 3, NUM_4 = 4, NUM_5 = 5, NUM_6 = 6, NUM_7 = 7, NUM_8 = 8,
     NUM_9 = 9, NUM_0 = 10, MINUS = 11, EQUALS = 12 }
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
@@ -260,6 +264,7 @@ function M.new(host, K, T, P)
         n.active, n.snapshot, n.graph, n.lastKey, n.lastText = false, nil, nil, nil, nil
         n.waitingFocus = nil
         n.waitingTooltip = nil
+        n.assigning = nil
         n.pendingAttach = nil
         n.pendingBrowse = nil
         n.focusUnheard = nil
@@ -318,6 +323,7 @@ function M.new(host, K, T, P)
             host.release()
             n.waitingFocus = nil
             n.waitingTooltip = nil
+            n.assigning = nil
             n.reader.clear()
             n.padBrowsed = nil
             n.focusUnheard = nil
@@ -670,7 +676,8 @@ function M.new(host, K, T, P)
         -- every number key, Escape gives up; any other key gives up and does what it does.
         local assigning = n.assigning
         n.assigning = nil
-        if assigning and assigning.key == before and assigning.context == n.snapshot.context then
+        if assigning and assigning.key == before and assigning.context == n.snapshot.context
+            and host.time() < assigning.deadline then
             local number = NUMBER_KEYS[key]
             if number or key == "BACKSPACE" or key == "ESCAPE" then
                 if key == "ESCAPE" then host.speak(host.translate("NumberKeyCancelled", "Cancelled"), true); return false end
@@ -683,7 +690,7 @@ function M.new(host, K, T, P)
             end
         end
         if (key == "BACKSLASH" or key == "NONUSHASH") and entry.assignKey and entry.enabled ~= false then
-            n.assigning = { key = before, context = n.snapshot.context }
+            n.assigning = { key = before, context = n.snapshot.context, deadline = host.time() + ASSIGN_WAIT }
             host.speak(host.translate("NumberKeyChoose", "Press a number key. Backspace takes it off its keys, Escape cancels"), true)
             return false
         end
@@ -942,6 +949,8 @@ function M.new(host, K, T, P)
                 if not n.active or event.context ~= n.padContext or n.padContext ~= "graph/pad/" .. n.context then break end
                 padOperate(event.chord)
             end
+            -- The wait for a number key lets the number keys go when its time is up.
+            if n.assigning and now >= n.assigning.deadline then n.assigning = nil end
             local pending = n.waitingTooltip
             if pending then
                 if pending.context ~= n.snapshot.context or pending.key ~= n.state.curKey.key then n.waitingTooltip = nil

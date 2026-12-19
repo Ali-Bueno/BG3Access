@@ -127,7 +127,7 @@ No game assets are included in the source change.
 | Enter / keypad Enter | Activate the current button or checkbox |
 | Escape | Invoke the screen's actual close command when one is available |
 | Space | Open the focused entry's tooltip reader |
-| Backslash on an entry with `assignKey` | Choose a number key for it (the action bar's actions); until one is pressed, the number keys, Backspace and Escape are the graph's too |
+| Backslash on an entry with `assignKey` | Choose a number key for it (the action bar's actions); until one is pressed, for at most five seconds and while the screen and its character stay, the number keys, Backspace and Escape are the graph's too |
 
 Ctrl/Alt/system shortcuts and ordinary text keys pass through, except Ctrl+F1, which
 names the keys the graph takes on the focused entry (Enter where it activates, Backspace where

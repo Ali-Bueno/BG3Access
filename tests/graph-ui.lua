@@ -883,6 +883,25 @@ do
         "while choosing, Backspace takes off rather than right-clicking")
     press("TAB"); tick()
     check(bar.status().focus == "turn" and not owned.BACKSLASH, "an entry that cannot be assigned does not own Backslash")
+    -- The wait has an end: after five seconds the number keys are the game's again, and a late
+    -- number places nothing (review of #5: ten minutes later it still took the next one).
+    press("TAB")
+    check(bar.status().focus:find("^slot/"), "back on an action: " .. tostring(bar.status().focus))
+    count = #performed
+    press("BACKSLASH")
+    check(owned.NUM_1, "choosing a key takes the number keys")
+    for _ = 1, 50 do tick() end
+    check(not owned.NUM_1 and not owned.ESCAPE and owned.BACKSLASH, "after five seconds the wait ends and the number keys are let go")
+    events[#events + 1] = { owned.context, "NUM_4" }; tick()
+    check(#performed == count, "a number key after the wait places nothing")
+    -- A change of character with the wait open (the bar's context names the character) ends it.
+    press("BACKSLASH")
+    check(owned.NUM_1, "choosing again")
+    screen = { key = screen.key, context = "bar/gale", title = screen.title, entries = screen.entries }
+    tick()
+    check(not owned.NUM_1, "a change of character ends the wait")
+    events[#events + 1] = { owned.context, "NUM_4" }; tick()
+    check(#performed == count, "and the new character's bar takes no number from it")
     bar.stop()
 end
 check(#errors == 0, table.concat(errors, "\n"))
