@@ -967,8 +967,14 @@ check(Host.tooltip(snapshot.context, "ability/Strength").lines[1].text == "Stren
     "score tooltip opens its real label owner")
 local bonusRow = "bonus/1/+2"
 check(entry(snapshot, bonusRow) and entry(snapshot, bonusRow).adjust and entry(snapshot, bonusRow).value == "empty"
-    and entry(snapshot, bonusRow).label == "Assign Bonus +2" and not entry(snapshot, bonusRow).activate,
+    and entry(snapshot, bonusRow).label == "Assign Bonus +2",
     "a bonus is one row named by the section and the bonus, with the ability that holds it as its value")
+-- Enter on an empty bonus presses nothing and says how to place it (review of #4, 2026-12-19).
+beforeClicks = clicks
+check(entry(snapshot, bonusRow).activate and Host.perform(snapshot.context, bonusRow, "activate")
+    and spoken[#spoken] == "Empty. Left and Right place it." and clicks == beforeClicks
+    and bonusModels[2].props.Improvement == 0 and bonusModels[3].props.Improvement == 0,
+    "Enter on an empty bonus says how to place it and presses nothing: " .. tostring(spoken[#spoken]))
 check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
     "Right on an empty bonus reaches the first ability the game allows, though the first of all is switched off")
 snapshot = Host.snapshot()

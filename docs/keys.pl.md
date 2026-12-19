@@ -103,7 +103,8 @@ klawiszy.
 - Tab i Shift+Tab: przejście między strefami strony.
 - Strzałki: ruch w obrębie strefy.
 - Strzałki w lewo i w prawo: podniesienie lub obniżenie cechy; przeniesienie premii (+2, +1)
-  na poprzednią lub następną cechę; zmiana opcji wyglądu. Enter na przypisanej premii ją zdejmuje.
+  na poprzednią lub następną cechę, z pominięciem tej, która ma drugą premię; zmiana opcji
+  wyglądu. Enter na przypisanej premii ją zdejmuje, na pustej mówi, jak ją przypisać.
 - Enter: wybór.
 - Spacja: podpowiedź bieżącego wyboru. Na rasie, klasie, pochodzeniu, bóstwie lub postaci
   imiennej czyta opis właśnie tego wyboru, wybranego lub nie; przy pochodzeniu także

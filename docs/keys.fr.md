@@ -113,8 +113,9 @@ respécialisation et le grimoire utilisent les mêmes touches.
 - Tab et Maj+Tab : passer d'une zone de la page à l'autre.
 - Flèches : se déplacer dans une zone.
 - Flèches gauche et droite : augmenter ou baisser une valeur de caractéristique ; déplacer un
-  bonus (+2, +1) vers la caractéristique précédente ou suivante ; changer une option
-  d'apparence. Entrée sur un bonus attribué le retire.
+  bonus (+2, +1) vers la caractéristique précédente ou suivante, en passant celle qui porte
+  l'autre bonus ; changer une option d'apparence. Entrée sur un bonus attribué le retire ; sur
+  un bonus vide, elle dit comment le placer.
 - Entrée : choisir.
 - Espace : infobulle du choix en cours. Sur une race, une classe, un historique, une divinité
   ou une origine, lit la description de ce choix-là, choisi ou non ; un historique nomme aussi

@@ -750,7 +750,8 @@ local function characterAdapterFor()
         characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, renderedText = renderedText, walk = walk,
             class = class, children = children, translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
-            record = record, stat = glossaryEnv.stat, handleText = handleText })
+            record = record, stat = glossaryEnv.stat, handleText = handleText,
+            speak = function(line) H.speak(line, true) end })
     end
     return characterAdapter
 end

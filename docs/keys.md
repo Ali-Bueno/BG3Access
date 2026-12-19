@@ -100,7 +100,8 @@ the final confirmation. Level-up, respec and the spellbook use the same keys.
 - Tab and Shift+Tab: move between zones of the page.
 - Arrows: move within a zone.
 - Left and Right: raise or lower an ability score; move a bonus (+2, +1) to the ability before
-  or after; change an appearance option. Enter on a bonus that is placed takes it off.
+  or after, passing the one that holds the other bonus; change an appearance option. Enter on
+  a bonus that is placed takes it off; on an empty one it says how to place it.
 - Enter: choose.
 - Space: tooltip of the current choice. On a race, class, background, deity or origin it reads
   that one's own description, chosen or not; a background also names the skills it gives.

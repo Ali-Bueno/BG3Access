@@ -737,12 +737,18 @@ nearest ability before and after, passing any the game has switched off. The row
 the button that holds the bonus, else to its column, which the game never switches off: the
 host refuses any action on a control that is off, and the first ability's button can be off
 while the bonus is still free. Enter on a placed bonus presses its own button, which the game
-turns into taking it off (`DeselectAbilityBonus`, the `CanDecrease` trigger). This replaces
+turns into taking it off (`DeselectAbilityBonus`, the `CanDecrease` trigger); Enter on an
+empty bonus (fresh, after Reset, or taken off) presses nothing and says "Empty. Left and Right
+place it.", where it was silent until the review of #4 (2026-12-19). This replaces
 the separate row for the remaining points described above. Reset and Use
 recommended follow, named with the points' caption, and the skills' button with the skills'
 caption, all in the stop of the choices; the Actions stop keeps the page's own buttons. Not
-heard in the game. Not known from the fixtures: what the game does when a bonus is moved onto
-the ability that holds the other one.
+heard in the game. Not known from the fixtures, nor from the game's pages: what the game does
+when a bonus is moved onto the ability that holds the other one. The column's buttons bind no
+`IsEnabled` of their own, so whether one is on comes from `SelectAbilityBonus` in the game's
+code; it might move the bonus and leave the other empty without a word, or refuse and hold the
+row there (review of #4, 2026-12-19). Left and Right therefore pass over the ability that holds
+another bonus as over one switched off, which is right under either rule.
 
 The skills overlay is a separate graph context and modal boundary. Race, class,
 and expertise columns expose visible checkboxes and their selected/allowed

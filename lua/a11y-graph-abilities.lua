@@ -229,13 +229,22 @@ function M.new(host)
                     -- that is off, and Right on an empty bonus must reach the first ability it
                     -- allows even when the first of all is off. Enter on a held bonus presses its
                     -- button, which the game turns into taking it off (DeselectAbilityBonus, the
-                    -- CanDecrease trigger in CharacterCreation.xaml).
+                    -- CanDecrease trigger in CharacterCreation.xaml). Enter on an empty bonus (fresh,
+                    -- after Reset, or taken off) has nothing to press, and was silent: it says how
+                    -- to place it (blindadventurer, review of #4, 2026-12-19).
                     local holding = at and buttons[at].enabled and buttons[at].control or nil
                     local binding = { control = holding or c.object, adjustButtons = { before, after },
                         tooltipControl = held and abilityTips[held] }
+                    if not at then
+                        binding.layer = function(action)
+                            if action ~= "activate" then return nil end
+                            host.speak(host.translate("AbilityBonusEmpty", "Empty. Left and Right place it."))
+                            return true
+                        end
+                    end
                     add("choices", "bonus/" .. index .. "/" .. c.bonus, section and (section .. " " .. c.bonus) or c.bonus,
                         binding,
-                        { adjust = true, enabled = true, activate = holding ~= nil,
+                        { adjust = true, enabled = true, activate = holding ~= nil or not at,
                             value = held and (abilityNames[held] or tostring(held))
                                 or host.translate("h823595e6g550fg4614gb1ddgdcd323bb4c69", "empty") })
                 end
