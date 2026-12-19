@@ -229,17 +229,58 @@ check(Host.perform(snapshot.context, "action/AddBonusButton", "activate") and ac
 check(Host.perform(snapshot.context, "roll", "activate") and actions[#actions] == die, "roll invokes die's native mouse handler")
 tick(nav)
 check(not entry(Host.snapshot(), "roll") and not entry(Host.snapshot(), "result"), "animation cannot start another roll or reveal outcome")
-roll.children[#roll.children + 1] = button("ContinueBtn", "Continue")
-rollModel.props.RollState = "ResultReady"; tick(nav)
+local continue = button("ContinueBtn", "Continue")
+roll.children[#roll.children + 1] = continue
+-- The bonus area has faded out by then (BonussesTitle.FadeOut as the dice roll).
+addBonus.props.Opacity = 0
+rollModel.props.RollState = "ResultReady"
+local beforeResult = #spoken
+tick(nav)
 snapshot = assert(Host.snapshot())
-check(snapshot.landKey == "action/ContinueBtn" and nav.status().focus == "action/ContinueBtn",
-    "with the result in, the cursor lands on Continue: " .. tostring(nav.status().focus))
-check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken - 1].text, "Rolled 1"), "result announced when presentation is ready")
-check(contains(spoken[#spoken].text, "Continue") and not spoken[#spoken].interrupt,
-    "and the cursor's landing on Continue is said after it, not over it: " .. tostring(spoken[#spoken].text))
+check(snapshot.landKey == "result" and nav.status().focus == "result",
+    "with the result in, the cursor lands on the result: " .. tostring(nav.status().focus))
+check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken].text, "Rolled 1")
+    and #spoken == beforeResult + 1, "the result is said once as it arrives, and the landing on it says nothing more")
+-- The game shows the Inspiration reroll about 0.2 s after the result, a row above Continue
+-- (ActiveRoll.xaml FailButtons). The cursor stays on the result; Down reaches the reroll and says it.
+table.insert(roll.children, #roll.children, button("RollAgainButton", "Roll again"))
+tick(nav); tick(nav)
+check(nav.status().focus == "result", "the reroll coming later does not move the cursor: " .. tostring(nav.status().focus))
+local beforeEnter = #actions
+key(nav, "RETURN"); tick(nav)
+check(#actions == beforeEnter, "Enter on the result presses nothing")
+key(nav, "DOWN")
+check(nav.status().focus == "action/RollAgainButton" and contains(spoken[#spoken].text, "Roll again"),
+    "Down from the result reaches the reroll and says it: " .. tostring(spoken[#spoken].text))
+key(nav, "DOWN")
+check(nav.status().focus == "action/ContinueBtn", "and Continue is the row under it")
 local beforeFinished = #spoken
 rollModel.props.RollState = "Finished"; tick(nav)
 check(#spoken == beforeFinished, "Finished does not repeat an already announced result")
+-- A success: the fail panel's Continue is there and greyed out (FailButtons IsEnabled False) as
+-- the result comes in. Nothing says "Continue, unavailable" over the result (review of #3).
+do
+    local wonModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 10,
+        FinalResult = 17, Success = true, CanRespondToCommands = true })
+    local wonDie = node("Grid", { Name = "DieHolder" })
+    wonDie.action = function() wonModel.props.RollState = "StartRoll" end
+    local won = node("ls.UIWidget", { Name = "ActiveRoll", DataContext = wonModel }, {
+        node("StackPanel", { Name = "headerSection" }, { text("Athletics"), text("Ability Check") }), wonDie })
+    canvas.children = { widget, won }; tick(nav)
+    check(nav.status().focus == "roll", "the won roll opens on Roll Dice")
+    key(nav, "RETURN"); tick(nav)
+    local greyed = button("ContinueBtn", "Continue")
+    greyed.props.IsEnabled = false
+    won.children[#won.children + 1] = greyed
+    wonModel.props.RollState = "ResultReady"
+    local before = #spoken
+    tick(nav); tick(nav)
+    local heard = {}
+    for i = before + 1, #spoken do heard[#heard + 1] = spoken[i].text end
+    heard = table.concat(heard, " | ")
+    check(nav.status().focus == "result" and contains(heard, "Success") and not contains(heard, "unavailable")
+        and not contains(heard, "Continue"), "a success says its result and nothing over it: " .. heard)
+end
 canvas.children = { widget, roll, node("ls.UIWidget", { Name = "LoadingScreen" }) }; tick(nav)
 check(not nav.active and not published, "loading cancels dialogue and dice input")
 -- The bonus area's three kinds of row, and a bonus added from the keyboard: the cursor stays on

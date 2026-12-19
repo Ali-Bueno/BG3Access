@@ -436,8 +436,8 @@ function M.new(host, K, T, P)
                 -- from available to added. A row that vanished under the keyboard cursor (Roll
                 -- Dice, once pressed) leaves the graph's guess unsaid.
                 local now, was = entryFor(key), oldEntry and oldEntry.key
-                -- On the keyboard the screen itself can move the cursor (landKey: Continue once
-                -- the roll's result is in), and the new place is said as the pad's is.
+                -- On the keyboard the screen itself can move the cursor (landKey: the roll's
+                -- result once it is in), and the new place is said as the pad's is.
                 local moved = (snapshot.follow and snapshot.focusKey ~= nil or landed) and key ~= was
                 local regrouped = key == was and now
                     and (oldEntry.stop ~= now.stop or oldEntry.label ~= now.label)
@@ -462,9 +462,10 @@ function M.new(host, K, T, P)
                     and host.format(snapshot.swapFormat[1], snapshot.swapFormat[2], left[1].label, entered[1].label)
                 if swapped then shifted = {} end
                 -- The passive line just said (the check, then its difficulty class) is not cut
-                -- off by the cursor, nor said again where the cursor rests on it.
+                -- off by the cursor, nor said again where the cursor rests on it, or where the
+                -- screen lands it there (the roll's result, said as it arrives).
                 local heard = spoken and now and now.label ~= "" and spoken:find(now.label, 1, true)
-                local said = (moved or regrouped) and not (heard and not moved)
+                local said = (moved or regrouped) and not (heard and (landed or not moved))
                     and not (swapped and key == entered[1].key)
                 if swapped then host.speak(swapped, not spoken) end
                 if said then announce(nil, nil, oldEntry and oldEntry.stop, spoken ~= nil or swapped ~= false)

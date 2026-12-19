@@ -917,8 +917,14 @@ is the choice. Each prompt, as it is now on the keyboard; the controller twins a
   it was a stop of its own that nothing said. The cursor opens on the first usable reaction,
   as before, and Confirm and Do not react are the rows under the reactions. A reaction's
   place is counted among the reactions only.
-- Skill check (`a11y-graph-dialogue.lua`). The cursor opens on Roll Dice, and lands on
-  Continue once the result is in (`landKey`); both were in the last of five stops. The
+- Skill check (`a11y-graph-dialogue.lua`). The cursor opens on Roll Dice, which was in the
+  last of five stops. Once the result is in, the cursor lands on the result (`landKey`), said
+  once as it arrives, and the answers are the rows under it: Roll again where Inspiration
+  allows it, then Continue. It first landed on Continue: the reroll, which the game shows about
+  0.2 s after the result and a row above Continue, went unsaid and Enter took the failure, and
+  after a success the landing said "Continue, unavailable" over the result (review of #3,
+  2026-12-19). The landing is made once per result, so the reroll coming later does not move
+  the cursor; Down reaches it. The
   check's buttons now come after its own lines and the bonuses still to add are the next Tab.
   Since Enter now rolls at once, the opening words name every bonus on offer after the
   difficulty class, as a sighted player sees them beside the die. They are named whether
@@ -1451,6 +1457,7 @@ being looked into, and what is read there stays as it was.
 A keyboard screen may move the player on where the game does: a snapshot's `landKey` names the
 entry the cursor goes to. The navigator focuses it once, as soon as the entry is listed, and says
 the move as any move; while the screen keeps naming the same key the player walks on from it.
+A landing on a row the screen has just said as it arrived (the roll's result) is not said again.
 The action bar uses it for a spell's variants deck and for the way back (`docs/combat.md`).
 
 A kept read holds no game object anyone touches again. The extender ends the lifetime of every

@@ -553,15 +553,19 @@ function M.new(ui)
             end
             snapshot.initialKey = "check"
             -- The keyboard's cursor opens where the next press belongs (2026-12-18): on Roll
-            -- Dice while the game waits for the roll, and on Continue once the result is in.
-            -- Roll Dice was in the last stop, four Tabs from where the check opened. The bonuses
-            -- keep their stops: they hold choices of their own.
+            -- Dice while the game waits for the roll. Roll Dice was in the last stop, four Tabs
+            -- from where the check opened. The bonuses keep their stops: they hold choices of
+            -- their own.
+            -- Once the result is in, the cursor lands on the result, said as it arrives, and the
+            -- answers are the rows under it: Roll again (Inspiration), then Continue. It first
+            -- landed on Continue, and the reroll the game shows about 0.2 s later, a row above,
+            -- went unsaid, so Enter took the failure; after a success the landing said "Continue,
+            -- unavailable" over the result (blindadventurer, review of #3, 2026-12-19). The
+            -- landing is made once per result (graph-nav landedKey): a row that comes later does
+            -- not move the cursor away.
             if not controller then
                 if bindings.roll then snapshot.initialKey = "roll" end
-                if ready then
-                    snapshot.landKey = (bindings["action/SuccessButtons"] and "action/SuccessButtons")
-                        or (bindings["action/ContinueBtn"] and "action/ContinueBtn") or nil
-                end
+                if ready and bindings.result then snapshot.landKey = "result" end
             end
         end
         if #snapshot.entries == 0 then return nil, "empty dialogue screen" end
