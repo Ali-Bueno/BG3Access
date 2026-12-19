@@ -696,8 +696,8 @@ The scanner speaks the state a sighted player sees, in the game's own words:
 - **Stealing:** "Steal", the game's own word from its pad search list, on a thing that
   belongs to someone outside the party: the game turns such a name red (`IsStealing` in
   `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). The server reads the
-  owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns and
-  what a dead owner left as loot (`OwnedAsLoot`), and sends `steal` in the thing's state when
+  owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns, and
+  sends `steal` in the thing's state when
   the game lets it be picked up (the server item flag `CanBePickedUp`: stealing is taking, and
   until the review of #8 on 2026-12-19 an owned door, bed or lever said "Steal" too), and
   the owned things inside a container or body within 12 m as `stealInside` (the loot window
@@ -709,9 +709,12 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   in the Whispering Depths brought its ettercap). Unlike "open" above, the game's own word is
   kept here: "Steal" is how the game itself marks such a thing on the pad's search list, the
   layer already says it there, and a word of our own would name one state two ways. Open, for
-  the game to settle through that log: whether a fresh body's things say "steal" until the
-  game marks them `OwnedAsLoot` (the extender's `IsAlive` says only that the owner still
-  exists, not that it lives); whether things without an owner of their own inside an owned
+  the game to settle through that log: whether a fresh body's things say "steal" (the
+  extender's `IsAlive` says only that the owner still exists, not that it lives). The game's
+  `OwnedAsLoot` was first read as what a dead owner leaves free to take; it is not: every
+  thing Nettie owns in the druid grove carries it while she lives, and the game says Steal on
+  them (a probe of every ownership fact, 2026-12-19), so the rule no longer reads it. Also
+  open: whether things without an owner of their own inside an owned
   chest are red in the game, which the rule does not mark; and that a thing taken and put
   back is said "stolen, steal".
 - **Containers and corpses:** "empty" when opened with nothing left, "not searched" when

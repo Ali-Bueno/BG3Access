@@ -183,8 +183,8 @@ check(noGrid and not noGrid.terrainAvailable and #noGrid.tiles==0 and noGrid.sig
     "missing observer ground viewshed stays explicit and does not import a light's terrain")
 player.ServerAiGridViewshed=grid
 -- Stealing, from the owner the game keeps on a thing (eoc::ownership::OwneeCurrent): an owner
--- outside the party makes taking it stealing; the party's own, a dead owner's loot and a thing
--- with no owner do not. The owner's id is sent once per thing; what is owned inside a body or
+-- outside the party makes taking it stealing, with the game's loot tag or without; the party's
+-- own and a thing with no owner do not. The owner's id is sent once per thing; what is owned inside a body or
 -- container only within reach.
 do
     local function alive(id,party)
@@ -195,7 +195,7 @@ do
     local trader=alive("trader")
     check(Server.ownedByOther({OwneeCurrent={Ownee=trader}})==true,"a thing owned by someone outside the party is theirs")
     check(not Server.ownedByOther({OwneeCurrent={Ownee=alive("ally",true)}}),"the party's own things are not stealing")
-    check(not Server.ownedByOther({OwneeCurrent={Ownee=trader},OwnedAsLoot={}}),"a dead owner's loot is free to take")
+    check(Server.ownedByOther({OwneeCurrent={Ownee=trader},OwnedAsLoot={}})==true,"the loot tag on a living owner's thing is still theirs")
     check(not Server.ownedByOther({}),"a thing with no owner is not stealing")
     local gone={Uuid={EntityUuid="gone"}}; function gone:IsAlive() return false end
     check(not Server.ownedByOther({OwneeCurrent={Ownee=gone}}),"an owner that no longer exists owns nothing")

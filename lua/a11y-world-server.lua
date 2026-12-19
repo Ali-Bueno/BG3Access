@@ -13,12 +13,12 @@ end
 -- Whether taking a thing is stealing: the game turns its name red then (WorldTooltips.xaml,
 -- IsStealing; the pad's search list, HasIllegalInteraction). The game keeps who a thing belongs
 -- to on the thing itself (eoc::ownership::OwneeCurrentComponent, set by the story's SetOwner
--- and its ownership areas), and marks what a dead owner leaves as free to take
--- (eoc::ownership::OwnedAsLootComponent). So: an owner, not one of the party, and not loot.
+-- and its ownership areas). So: a living owner, not one of the party. The game's
+-- eoc::ownership::OwnedAsLootComponent is no sign of a dead owner: every thing Nettie owns in
+-- the druid grove carries it, and the game says Steal on them (probe, 2026-12-19).
 -- The rule is read from the game's data, not from its code; the owner goes along for the log,
 -- once per thing and owner (M.sentOwner), as a reading does.
 function M.ownedByOther(entity)
-    if soft(function() return entity.OwnedAsLoot end)~=nil then return false end
     local owner=soft(function() return entity.OwneeCurrent.Ownee end)
     if owner==nil or soft(function() return owner:IsAlive() end)~=true then return false end
     if soft(function() return owner.PartyMember end)~=nil then return false end
