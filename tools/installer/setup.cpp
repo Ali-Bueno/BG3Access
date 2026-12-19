@@ -3555,14 +3555,17 @@ static bool CollectWork(void* arg) {
     // A dump that names its process's start belongs to the session whose runtime log the
     // Script Extender began within seconds of it; none such, and the game crashed before the
     // log began (a player's bundle of 2026-12-19: two starts died in 4 seconds, and the rule
-    // below gave each dump the session before it). Without that start, a dump belongs to the
+    // below gave each dump the session before it). A session begun after the dump was written
+    // is not the one that crashed, though it began within the two minutes (a second start 43 s
+    // after a first that died at 4 s took the first one's dump; blindadventurer, review of #10,
+    // 2026-12-19). Without that start, a dump belongs to the
     // session started last before it, if that session's runtime log was still being written
     // then (a crash stops the log a moment before the dump is written); otherwise the session
     // that crashed left no log (the runtime log was off then).
     auto sessionOf = [&](const Crash& c) -> ULONGLONG {
         if (c.started) {
             for (ULONGLONG s : se.starts)
-                if (s + 10 * kSecond >= c.started && s <= c.started + 120 * kSecond) return s;
+                if (s + 10 * kSecond >= c.started && s <= c.started + 120 * kSecond && s <= c.when) return s;
             return 0;
         }
         ULONGLONG s = se.At(c.when);
