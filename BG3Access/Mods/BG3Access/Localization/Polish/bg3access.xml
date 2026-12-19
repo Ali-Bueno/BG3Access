@@ -875,6 +875,8 @@
   <content contentuid="BG3AccessCombatNotAiming" version="1">Nie przygotowano akcji</content>
   <content contentuid="BG3AccessCombatNothingLeft" version="1">nic nie zostało</content>
   <content contentuid="BG3AccessCombatNotInCombat" version="1">Poza walką</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], wybrana postać, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], wybrana postać</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Kolejność tur niedostępna</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">prowokuje ataki okazyjne</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">ciebie</content>

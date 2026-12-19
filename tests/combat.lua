@@ -1964,7 +1964,7 @@ do
         "R says a downed member as down, not with its resources: " .. g.last())
     shared[2].health = nil
     g.combat.action("combatOrder")
-    check(g.last() == "Tav selected acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
+    check(g.last() == "Tav, selected, acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
     g.state.actor = { id = "gale", name = "Gale", ended = true, undo = true }; g.tick(1); g.tick(1)
     check(g.last() == "Gale, turn ended, can be taken back", "one picked under its hourglass is said so: " .. g.last())
 end

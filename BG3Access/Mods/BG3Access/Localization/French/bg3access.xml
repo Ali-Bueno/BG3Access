@@ -867,6 +867,8 @@
   <content contentuid="BG3AccessCombatNotAiming" version="1">Aucune action préparée</content>
   <content contentuid="BG3AccessCombatNothingLeft" version="1">plus rien</content>
   <content contentuid="BG3AccessCombatNotInCombat" version="1">Hors combat</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], personnage sélectionné, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], personnage sélectionné</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Ordre des tours indisponible</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">provoque des attaques d'opportunité</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">vous</content>

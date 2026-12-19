@@ -526,8 +526,10 @@ Final keys must be checked against world navigation (L is taken) and the game de
   party in the turn it is the list's `IsCurrentTurn` now. Read from the game's files and
   executable. Space on the keyboard ends the turn and takes the ending back (tried in a fight,
   2026-12-18); the bar's Turn and rest part offers Cancel end turn as well while the game shows
-  it. The new sentences of the turn order are not heard yet. Open for a native reader: Shift+R
-  says the game's own "Selected" after a name, which may read oddly in Russian and Polish.
+  it. The new sentences of the turn order are not heard yet. Shift+R had said the game's own
+  "Selected" after the name, and in Russian it landed mid-sentence: "Тав Выбрано ходит сейчас"
+  (review of #6, 2026-12-19). The selected one is said in a sentence of the mod's own now, with
+  the name and the state as arguments, so each language puts them in its own order.
 
 ## BG3 additions
 

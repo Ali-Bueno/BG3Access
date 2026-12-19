@@ -1047,13 +1047,21 @@ function M.new(host)
         if not s or not s.inCombat then say(T("CombatNotInCombat", "Not in combat")); return end
         local parts = {}
         for _, who in ipairs(host.order() or {}) do
-            local bits = { who.name }
+            local bits = {}
             if who.enemy then bits[#bits + 1] = T("CombatEnemy", "enemy") end
-            if who.selected then bits[#bits + 1] = T("h46206b54gae33g4546ga5dfg13de4a4c66aa", "selected") end
             if who.current then bits[#bits + 1] = T("CombatActingNow", "acting now") end
             bits[#bits + 1] = endedText(who)
             local h = healthText(who.health); if h then bits[#bits + 1] = h end
-            parts[#parts + 1] = table.concat(bits, " ")
+            local state = table.concat(bits, " ")
+            -- The selected one in a sentence of our own, its name and state as arguments: the
+            -- game's word put between them read "Тав Выбрано ходит сейчас" (blindadventurer,
+            -- review of #6, 2026-12-19).
+            if who.selected then
+                parts[#parts + 1] = state ~= "" and F("CombatOrderSelected", "%s, selected, %s", who.name, state)
+                    or F("CombatOrderSelectedOnly", "%s, selected", who.name)
+            else
+                parts[#parts + 1] = state ~= "" and (who.name .. " " .. state) or who.name
+            end
         end
         say(#parts > 0 and table.concat(parts, "; ") or T("CombatOrderUnknown", "Turn order unavailable"))
     end

@@ -875,6 +875,8 @@
   <content contentuid="BG3AccessCombatNotAiming" version="1">No action readied</content>
   <content contentuid="BG3AccessCombatNothingLeft" version="1">nothing left</content>
   <content contentuid="BG3AccessCombatNotInCombat" version="1">Not in combat</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], selected, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], selected</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Turn order unavailable</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">provokes attacks of opportunity</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">you</content>

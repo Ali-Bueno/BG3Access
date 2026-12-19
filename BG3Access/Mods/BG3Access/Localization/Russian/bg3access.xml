@@ -875,6 +875,8 @@
   <content contentuid="BG3AccessCombatNotAiming" version="1">Действие не выбрано</content>
   <content contentuid="BG3AccessCombatNothingLeft" version="1">ничего не осталось</content>
   <content contentuid="BG3AccessCombatNotInCombat" version="1">Не в бою</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], выбранный персонаж, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], выбранный персонаж</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Порядок ходов недоступен</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">провоцирует атаки по возможности</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">вас</content>

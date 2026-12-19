@@ -875,6 +875,8 @@
   <content contentuid="BG3AccessCombatNotAiming" version="1">Keine Aktion bereit</content>
   <content contentuid="BG3AccessCombatNothingLeft" version="1">nichts übrig</content>
   <content contentuid="BG3AccessCombatNotInCombat" version="1">Nicht im Kampf</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], ausgewählt, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], ausgewählt</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Zugreihenfolge nicht verfügbar</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">provoziert Gelegenheitsangriffe</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">euch</content>
