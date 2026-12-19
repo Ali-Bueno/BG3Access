@@ -175,6 +175,22 @@ for ($k = 0; $k -lt 5; $k++) {
 Fake "$G\bin\CrashDump - crash.dmp" $starts[0].AddMinutes(4)
 (Get-Item -LiteralPath "$G\bin\CrashDump - crash.dmp").LastWriteTimeUtc = $starts[0].AddMinutes(5)
 Fake "$a11y\rooms-WLD_Test.json" $starts[0] '{}'
+# A Windows dump of a start that died 4 seconds in, before the Script Extender began its log:
+# no session's, though the newest session started before it. Only its MiscInfo stream (15),
+# which names the process's start.
+function Fake-WerDump([string]$path, [DateTime]$processStart, [DateTime]$written) {
+    $ms = New-Object IO.MemoryStream
+    $w = New-Object IO.BinaryWriter($ms)
+    foreach ($v in 0x504D444D, 0xA793, 1, 32, 0, 0, 0, 0) { $w.Write([uint32]$v) }  # header: one stream, directory at 32
+    foreach ($v in 15, 24, 44) { $w.Write([uint32]$v) }                          # MiscInfo, 24 bytes at 44
+    $start = ([DateTimeOffset]$processStart).ToUnixTimeSeconds()
+    foreach ($v in 24, 2, 1234, $start, 0, 0) { $w.Write([uint32]$v) }           # process times valid
+    [IO.File]::WriteAllBytes($path, $ms.ToArray())
+    (Get-Item -LiteralPath $path).LastWriteTimeUtc = $written
+}
+New-Item -ItemType Directory -Force "$T\local\CrashDumps" | Out-Null
+Fake-WerDump "$T\local\CrashDumps\bg3_dx11.exe.1234.dmp" $now.AddMinutes(-5) $now.AddMinutes(-5).AddSeconds(4)
+New-Item -ItemType Directory -Force "$app\ModCrashSanityCheck" | Out-Null
 $out = Join-Path $T 'bundle'
 New-Item -ItemType Directory -Force $out, "$T\temp", "$T\local" | Out-Null
 # The bundle also looks in %TEMP% and %LOCALAPPDATA%\CrashDumps: the sandbox's, not this machine's.
@@ -195,8 +211,9 @@ if ($bundleZip) {
     $info = Read-Text "$out\x\system-info.txt"
     Check ($info -match 'crashed: dump-CrashDump - crash\.dmp' -and $info -match 'rooms-WLD_Test.json \(1 KB\): map data' -and $info -match 'LogRuntime true') 'system-info pairs the crash and names what was left out'
     Check ($info -match "Larian's mod policy: accepted") 'system-info says the mod policy is accepted'
-}
-Remove-Item -LiteralPath "$G\bin\CrashDump - crash.dmp", $seLogs -Recurse -Force
+    Check ($info -match 'dump-bg3_dx11\.exe\.1234\.dmp: no Script Extender log of that session; the game crashed 4 s after its start' -and $info -notmatch 'crashed: dump-bg3_dx11') 'a dump of a start that died early belongs to no session'
+    Check ($info -match 'Mods switched off after a crash: yes, ModCrashSanityCheck made') "system-info says the game's crash guard is there"}
+Remove-Item -LiteralPath "$G\bin\CrashDump - crash.dmp", $seLogs, "$T\local\CrashDumps", "$app\ModCrashSanityCheck" -Recurse -Force
 
 Write-Host 'Trials of Tav set:'
 # Small paks made with LSLib, each holding only a meta.lsx with the set's UUIDs, packed as
