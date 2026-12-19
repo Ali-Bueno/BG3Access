@@ -976,6 +976,34 @@ check(not Host.perform(snapshot.context, bonusRow, "adjust", 1) and not Host.per
     and Host.perform(snapshot.context, bonusRow, "activate") and bonusModels[2].props.Improvement == 0,
     "a bonus that cannot move can still be taken off")
 bonusButtons[3].props.IsEnabled = true
+-- A second bonus, +1, holding Dexterity: the +2 passes over the ability that holds it, as over
+-- one switched off, whatever the game would do with the press (review of #4, 2026-12-19).
+local plusOneModels, plusOneButtons = {}, {}
+for i, ability in ipairs({ "Strength", "Dexterity", "Constitution" }) do
+    local model = node("ls.VMAbility", { Ability = ability, Improvement = i == 2 and 1 or 0 })
+    plusOneModels[i] = model
+    plusOneButtons[i] = button("button", nil, function()
+        for _, other in ipairs(plusOneModels) do other.props.Improvement = 0 end
+        model.props.Improvement = 1
+    end, { DataContext = model })
+end
+local plusOneColumn = node("StackPanel", { Name = "BonusColumn" }, {
+    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+1" }), plusOneButtons[1], plusOneButtons[2], plusOneButtons[3] })
+bonusPanel.children[#bonusPanel.children + 1] = plusOneColumn
+snapshot = Host.snapshot()
+check(entry(snapshot, "bonus/2/+1").value == "Dexterity", "the second bonus is its own row: " .. tostring(entry(snapshot, "bonus/2/+1").value))
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and bonusModels[3].props.Improvement == 2
+    and plusOneModels[2].props.Improvement == 1,
+    "Right on the +2 passes over the ability that holds the +1 and leaves the +1 where it is")
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", -1) and bonusModels[3].props.Improvement == 2,
+    "Left on the +2 does not land on the ability that holds the +1")
+check(not Host.perform(snapshot.context, "bonus/2/+1", "adjust", 1) and plusOneModels[2].props.Improvement == 1,
+    "the +1 passes over the ability that holds the +2 the same way")
+check(Host.perform(snapshot.context, "bonus/2/+1", "adjust", -1) and plusOneModels[1].props.Improvement == 1,
+    "the +1 still moves to an ability no other bonus holds")
+table.remove(bonusPanel.children)
+for _, model in ipairs(bonusModels) do model.props.Improvement = 0 end
 snapshot = Host.snapshot()
 check(entry(snapshot, "ability/Recommend").stop == "choices" and entry(snapshot, "ability/Recommend").label == "Assign points, Recommended"
     and entry(snapshot, "ability/editSkillsButton").stop == "choices",

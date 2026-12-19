@@ -178,15 +178,14 @@ function M.new(host)
             if refs.abilityBonusSelector then
                 result.covered[tostring(refs.abilityBonusSelector)] = true
                 local section = refs.AbilityBonusSectionTitle and words(refs.AbilityBonusSectionTitle)[1]
-                local columns = 0
+                local columns = {}
                 walk(refs.abilityBonusSelector, function(o)
                     if read(o, "Name") ~= "BonusColumn" then return end
                     local column = named(o)
                     local bonus = words(column.AbilityBonusTitle)[1]
                     if not bonus then unsupported = "ability bonus not ready"; return true end
                     -- The column's buttons, one per ability: the game moves the bonus to the one
-                    -- pressed. Left and Right press the nearest one before and after the ability
-                    -- that holds it, passing those the game has switched off.
+                    -- pressed.
                     local buttons, at = {}, nil
                     walk(o, function(button)
                         if read(button, "Name") ~= "button" or not class(button):find("Button", 1, true) then return end
@@ -200,9 +199,30 @@ function M.new(host)
                     -- A column with its title but no buttons yet is a page still being built: read
                     -- it again rather than say the bonus without the way to move it.
                     if #buttons == 0 then unsupported = "ability bonus not ready"; return true end
+                    columns[#columns + 1] = { object = o, bonus = bonus, buttons = buttons, at = at }
+                    return true
+                end, 3000, 40)
+                for index, c in ipairs(columns) do
+                    local buttons, at = c.buttons, c.at
+                    -- Left and Right press the nearest button before and after the ability that
+                    -- holds this bonus, passing those the game has switched off and the abilities
+                    -- that hold another bonus. What the game does when the +2 is pressed on the
+                    -- ability holding the +1 is not in its pages: the button binds no IsEnabled of
+                    -- its own, so whether it is on comes from SelectAbilityBonus in the game's
+                    -- code. It might move the bonus and leave the +1 empty without a word, or
+                    -- refuse and hold the row there (blindadventurer, review of #4, 2026-12-19).
+                    -- Passing over that ability is right under either rule; to stack both bonuses
+                    -- differently, the other one is moved first.
+                    local taken = {}
+                    for other, o in ipairs(columns) do
+                        if other ~= index and o.at and o.buttons[o.at].ability ~= nil then
+                            taken[o.buttons[o.at].ability] = true
+                        end
+                    end
+                    local function open(button) return button.enabled and not (button.ability and taken[button.ability]) end
                     local before, after
-                    for i = (at or 1) - 1, 1, -1 do if buttons[i].enabled then before = buttons[i].control break end end
-                    for i = at and at + 1 or 1, #buttons do if buttons[i].enabled then after = buttons[i].control break end end
+                    for i = (at or 1) - 1, 1, -1 do if open(buttons[i]) then before = buttons[i].control break end end
+                    for i = at and at + 1 or 1, #buttons do if open(buttons[i]) then after = buttons[i].control break end end
                     local held = at and buttons[at].ability
                     -- The row is bound to the button that holds the bonus, else to its column,
                     -- which the game never switches off: the host refuses any action on a control
@@ -211,14 +231,14 @@ function M.new(host)
                     -- button, which the game turns into taking it off (DeselectAbilityBonus, the
                     -- CanDecrease trigger in CharacterCreation.xaml).
                     local holding = at and buttons[at].enabled and buttons[at].control or nil
-                    columns = columns + 1
-                    add("choices", "bonus/" .. columns .. "/" .. bonus, section and (section .. " " .. bonus) or bonus,
-                        { control = holding or o, adjustButtons = { before, after }, tooltipControl = held and abilityTips[held] },
+                    local binding = { control = holding or c.object, adjustButtons = { before, after },
+                        tooltipControl = held and abilityTips[held] }
+                    add("choices", "bonus/" .. index .. "/" .. c.bonus, section and (section .. " " .. c.bonus) or c.bonus,
+                        binding,
                         { adjust = true, enabled = true, activate = holding ~= nil,
                             value = held and (abilityNames[held] or tostring(held))
                                 or host.translate("h823595e6g550fg4614gb1ddgdcd323bb4c69", "empty") })
-                    return true
-                end, 3000, 40)
+                end
             end
             -- Reset and Use recommended act on the abilities and stand after them, named with
             -- the points' own caption; the skills' button is named with the skills' caption
