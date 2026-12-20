@@ -320,7 +320,7 @@ do
     local common={Index=0,Controller=0,Elements={jumpEl,boltEl}}
     local custom={Index=5,Controller=0,Width=16,Height=2,Elements={}}
     local system={AddSlot={},RemoveSlot={}}
-    local actor={ServerCharacter={UserID=65537},HotbarContainer={ActiveContainer="Default",Containers={Default={common,custom}}}}
+    local actor={Uuid={EntityUuid="hotkey-actor"},ServerCharacter={UserID=65537},HotbarContainer={ActiveContainer="Default",Containers={Default={common,custom}}}}
     local ticks,answers={},{}
     local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=="table" and copy(v) or v end; return o end
     Ext.System={ServerHotbar=system}; Ext.Types={Serialize=copy}
@@ -361,6 +361,21 @@ do
         "once the key holds it, what held the key goes, and the action leaves its old key")
     custom.Elements={{Slot=2,SpellId={Prototype="Projectile_Jump"},Passive=""}}
     run(); check(answers[#answers].ok==true,"and it is done once only the new key holds it")
+    -- A quick correction: on key 2, and at once on key 3. The first request's watch ends, so its
+    -- removals do not take the action off key 3 (review of #5, 2026-12-20: it ended on the first).
+    custom.Elements={}
+    system.AddSlot,system.RemoveSlot,ticks={},{},{}
+    before=#answers
+    S.hotkey(actor,65537,{bar=0,slot=0,number=2,action="Projectile_Jump"},reply)
+    S.hotkey(actor,65537,{bar=0,slot=0,number=3,action="Projectile_Jump"},reply)
+    custom.Elements={{Slot=2,SpellId={Prototype="Projectile_Jump"},Passive=""},{Slot=4,SpellId={Prototype="Projectile_Jump"},Passive=""}}
+    run()
+    removed={}
+    for _,r in ipairs(system.RemoveSlot[actor] or {}) do removed[r.SlotIndex]=true end
+    check(removed[2] and not removed[4],"a quick correction keeps the later key and clears the earlier one")
+    custom.Elements={{Slot=4,SpellId={Prototype="Projectile_Jump"},Passive=""}}
+    run()
+    check(#answers==before+1 and answers[#answers].ok==true,"and only the later request is answered, done")
     -- An add the game never takes leaves every key as it was.
     custom.Elements={{Slot=2,SpellId={Prototype="Projectile_FireBolt"},Passive=""}}
     ask({bar=0,slot=0,number=2,action="Projectile_Jump"})

@@ -395,6 +395,11 @@ local function whole(v) return type(v)=="number" and v==math.floor(v) end
 -- How long the answer waits for the game to show the change: a look every LOOK_TICKS, for at
 -- most LOOK_LIMIT ticks (about two seconds); a heavy frame or a load can delay the queue.
 local LOOK_TICKS,LOOK_LIMIT=10,120
+-- The watch still running for each character (uuid), ended by that character's next request: the
+-- first request's removals would otherwise take the action off the key the second one placed it
+-- on (blindadventurer, review of #5, 2026-12-20: on 3, then at once on 4, ended on 3). The
+-- earlier request goes unanswered; the later one's answer is what the player hears.
+local hotkeyWatch={}
 function M.hotkey(actor,user,request,reply)
     if not actor then return reply(false,"no character") end
     local owner=soft(function() return actor.ServerCharacter.UserID end)
@@ -450,6 +455,10 @@ function M.hotkey(actor,user,request,reply)
         if not target then return answer(false,"no slot for that key") end
     end
     local actorId=soft(function() return actor.Uuid.EntityUuid end)
+    if actorId and hotkeyWatch[actorId] then
+        Ext.Events.Tick:Unsubscribe(hotkeyWatch[actorId])
+        hotkeyWatch[actorId]=nil
+    end
     -- The keyboard's Custom bar as the game holds it at this moment, read afresh each time: a game
     -- object kept across ticks is dead.
     local function customNow()
@@ -508,6 +517,7 @@ function M.hotkey(actor,user,request,reply)
     local ticks,sub=0,nil
     local function finish(done,why)
         Ext.Events.Tick:Unsubscribe(sub)
+        if actorId and hotkeyWatch[actorId]==sub then hotkeyWatch[actorId]=nil end
         answer(done,not done and why or nil)
     end
     sub=Ext.Events.Tick:Subscribe(function()
@@ -535,6 +545,7 @@ function M.hotkey(actor,user,request,reply)
             finish(false,number==0 and "still on a key" or (held and "still on another key" or "not on the key"))
         end
     end)
+    if actorId then hotkeyWatch[actorId]=sub end
 end
 function M.listen()
     if _G.A11Y_WORLD_SERVER then Ext.Events.NetMessage:Unsubscribe(_G.A11Y_WORLD_SERVER) end
