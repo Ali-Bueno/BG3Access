@@ -315,8 +315,8 @@ La barre d'actions :
   numérique : placer l'action sur cette touche (1 à 0, puis Moins et Égal). Une action déjà
   placée sur une autre touche numérique passe sur la nouvelle. Les touches numériques
   l'utilisent ensuite, dans le monde comme dans le jeu. Barre oblique inverse, puis
-  Retour arrière : l'enlever de ses touches numériques. Échap annule, de même que cinq
-  secondes sans touche numérique. Une action placée sur une touche numérique dit sa touche.
+  Retour arrière : l'enlever de ses touches numériques. Échap annule, de même que dix
+  secondes sans touche numérique, ce qui est annoncé. Une action placée sur une touche numérique dit sa touche.
 - Espace : l'infobulle de l'action.
 
 Avec une action préparée (en visée) :

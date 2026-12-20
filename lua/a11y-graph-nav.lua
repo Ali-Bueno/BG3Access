@@ -7,8 +7,11 @@ local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN
 local ASSIGN_KEYS = { "BACKSLASH", "NONUSHASH" }
 -- The wait for that number ends on its own after ASSIGN_WAIT ms, and on any change of screen or
 -- of character (the bar's context names the character): it once took a number key ten minutes
--- later, and on the next character's bar (blindadventurer, review of #5, 2026-12-19).
-local ASSIGN_WAIT = 5000
+-- later, and on the next character's bar (blindadventurer, review of #5, 2026-12-19). Ten
+-- seconds from the prompt's start: five left little once the prompt was heard out, and a late
+-- number went to the game (review of #5, 2026-12-20). Its end is said, so the player knows the
+-- number keys are the game's again.
+local ASSIGN_WAIT = 10000
 local NUMBER_KEYS = { NUM_1 = 1, NUM_2 = 2, NUM_3 = 3, NUM_4 = 4, NUM_5 = 5, NUM_6 = 6, NUM_7 = 7, NUM_8 = 8,
     NUM_9 = 9, NUM_0 = 10, MINUS = 11, EQUALS = 12 }
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
@@ -950,7 +953,12 @@ function M.new(host, K, T, P)
                 padOperate(event.chord)
             end
             -- The wait for a number key lets the number keys go when its time is up.
-            if n.assigning and now >= n.assigning.deadline then n.assigning = nil end
+            if n.assigning and now >= n.assigning.deadline then
+                if n.snapshot and n.assigning.context == n.snapshot.context then
+                    host.speak(host.translate("NumberKeyCancelled", "Cancelled"), true)
+                end
+                n.assigning = nil
+            end
             local pending = n.waitingTooltip
             if pending then
                 if pending.context ~= n.snapshot.context or pending.key ~= n.state.curKey.key then n.waitingTooltip = nil
