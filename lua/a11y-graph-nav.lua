@@ -4,10 +4,6 @@ local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
 -- Within this window the same screen coming back in the other mode is the same screen.
 local TWIN_GRACE = 1500
--- The search by typing ends by itself this long after its last letter: the list is whole
--- again and Space, Backspace, Escape and the arrows do their own jobs (blindadventurer,
--- review of #2, 2026-12-19: ten minutes later Down still went from hit to hit).
-local SEARCH_PAUSE = 1500
 
 -- The pad on a followed screen, through the extender's PadInput chords and the buttons of
 -- a11y-world-keys.lua (P). Back + Y opens the tooltip reader where the game's cursor is, as
@@ -82,12 +78,14 @@ function M.new(host, K, T, P)
         end
         return table.concat(out)
     end
-    -- A search stands only where it was made: on its screen, with the cursor on its hit, and
-    -- only until SEARCH_PAUSE has passed since its last letter or hit (s.since).
+    -- A search stands only where it was made: on its screen, with the cursor on its hit. It has
+    -- no time limit: a pause of 1.5 s ended it, and the same letter pressed again after
+    -- listening to a name started anew on the entry the cursor was on instead of walking on
+    -- (blindadventurer, review of #2, 2026-12-20). A tooltip opened on a hit leaves it standing.
     local function searchStands()
         local s, cur = n.search, n.state and n.state.curKey
         return s ~= nil and n.snapshot ~= nil and s.context == n.snapshot.context and cur ~= nil
-            and s.key == cur.key and n.reader.depth() == 0 and host.time() - s.since < SEARCH_PAUSE
+            and s.key == cur.key
     end
     -- What starts a word besides a space or an ASCII sign: the quotes, brackets, dashes and
     -- spaces of the game's languages outside ASCII, so "ж" finds "Книга «Жрецы»"
@@ -680,7 +678,7 @@ function M.new(host, K, T, P)
         end
         -- Letters search the cursor's stop, except in a text field, in the tooltip reader and
         -- on a screen that keeps them (snapshot.noTypeAhead). While a search stands, Escape ends
-        -- it and Backspace takes its last letter back, whatever they do otherwise.
+        -- it, and Backspace right after a letter takes that letter back.
         local typing = canSearch() and n.reader.depth() == 0 and entry ~= nil and not nativeEdit
             and not n.snapshot.noTypeAhead
         local searching = typing and searchStands()
@@ -703,13 +701,12 @@ function M.new(host, K, T, P)
     -- The search by typing (2026-12-18), as Wrath Access has it. Each letter joins what was
     -- typed and the cursor goes to the best entry of its stop that it finds; the same letter
     -- again and again walks every entry it finds. While the search stands, Up and Down walk
-    -- its hits, Space is a letter, Backspace takes the last one back and Escape ends it. Any
-    -- other key ends it without a word and does what it always does. It stands SEARCH_PAUSE
-    -- after its last letter or its last hit (a Space or a Backspace counts, a letter that found
-    -- nothing too, and Up and Down walking the hits: a player listening to one hit a moment
-    -- longer must not find the next Down walking the whole list) and then ends without a word,
-    -- the cursor where it is: so Space right after a hit is a letter, and a moment later it
-    -- opens the tooltip again.
+    -- its hits and Escape ends it, said. Right after a letter (s.typing) Space is typed when
+    -- what was typed and a space still find something, and Backspace takes the last letter
+    -- back. Otherwise Space opens the hit's tooltip and the search stays, so Space, Down,
+    -- Space reads hit after hit; and Backspace ends it without a word and does its own job,
+    -- as any other key does (review of #2, 2026-12-20: after the end of a timed search,
+    -- unheard, a Backspace meant for a letter opened the right-click menu).
     local function endSearch(said)
         if not n.search then return end
         n.search = nil
@@ -751,6 +748,7 @@ function M.new(host, K, T, P)
             standing.at = standing.at % #standing.hits + 1
             standing.since = host.time()
             showHit(before)
+            standing.typing = true
             return
         end
         local units = {}
@@ -762,7 +760,8 @@ function M.new(host, K, T, P)
         -- and keeps it standing: the player is still typing.
         if search(units, before, entry.stop) then
             if not standing then n.search.letter = folded end
-        elseif standing then standing.since = host.time() end
+            n.search.typing = true
+        elseif standing then standing.since = host.time(); standing.typing = true end
     end
 
     local function readerKey(key)
@@ -808,7 +807,8 @@ function M.new(host, K, T, P)
     local function operate(key, shift, ctrl, letter)
         if ctrl and key == "F1" then sayKeys(); return false end
         if n.search and not searchStands() then n.search = nil end
-        if letter or n.search then
+        -- The tooltip reader opened on a hit takes the keys; the search waits behind it.
+        if letter or (n.search and n.reader.depth() == 0) then
             local before = n.state.curKey.key
             local entry = entryFor(before)
             if letter then
@@ -816,11 +816,14 @@ function M.new(host, K, T, P)
                 return false
             end
             if key == "ESCAPE" then endSearch(true); return false end
-            if key == "SPACE" then
-                if entry then typeLetter(" ", before, entry) end
+            local s = n.search
+            if key == "SPACE" and s.typing and entry
+                and #searchHits((s.letter or s.typed) .. " ", s.stop) > 0 then
+                typeLetter(" ", before, entry)
                 return false
             end
-            if key == "BACKSPACE" then
+            if key == "SPACE" then s.typing = false
+            elseif key == "BACKSPACE" and s.typing then
                 local units = {}
                 for i = 1, #n.search.units - 1 do units[i] = n.search.units[i] end
                 if #units == 0 then endSearch(true)
@@ -829,10 +832,10 @@ function M.new(host, K, T, P)
                     local stop = n.search.stop
                     n.search = nil
                     search(units, before, stop, before)
+                    if n.search then n.search.typing = true end
                 end
                 return false
-            end
-            if (key == "UP" or key == "DOWN") and not ctrl then
+            elseif (key == "UP" or key == "DOWN") and not ctrl then
                 -- The hits are read again: the stop may have been rebuilt since (an item used up).
                 local s = n.search
                 s.hits = searchHits(s.typed, s.stop)
@@ -842,10 +845,10 @@ function M.new(host, K, T, P)
                 local at = (here > 0 and here or s.at) + (key == "UP" and -1 or 1)
                 s.at = math.max(1, math.min(#s.hits, at))
                 s.letter = nil
+                s.typing = false
                 showHit(before)
                 return false
-            end
-            endSearch(false)
+            else endSearch(false) end
         end
         if n.reader.depth() > 0 then
             readerKey(key)

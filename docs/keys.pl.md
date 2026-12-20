@@ -84,12 +84,14 @@ który mod czyta.
 - Escape: zamyka ekran jego własnym przyciskiem Zamknij.
 - Litery: wyszukiwanie w grupie, w której jesteś. Wpisz początek nazwy albo dowolnego słowa w
   niej, a kursor przejdzie do pierwszej pasującej pozycji; kolejne litery zawężają wynik. Ta
-  sama litera jeszcze raz przechodzi do następnej pasującej pozycji. Zaraz po literze
-  strzałki w górę i w dół chodzą po znalezionych pozycjach, spacja jest częścią wpisywanego
-  tekstu, Backspace cofa ostatnią literę, a Escape kończy wyszukiwanie (drugi Escape zamyka
-  ekran). Półtorej sekundy po ostatniej literze lub ostatnim naciśnięciu strzałki w górę lub w dół wyszukiwanie kończy się samo: kursor zostaje
-  tam, gdzie jest, cała grupa wraca, a spacja znowu otwiera podpowiedź. Każdy inny klawisz od
-  razu kończy wyszukiwanie i robi to, co zawsze. Litery są takie, jakie wpisuje twój układ
+  sama litera jeszcze raz przechodzi do następnej pasującej pozycji, niezależnie od tego, jak
+  długo słuchasz każdej. Dopóki wyszukiwanie trwa, strzałki w górę i w dół chodzą po
+  znalezionych pozycjach, a Escape kończy wyszukiwanie i to mówi (drugi Escape zamyka ekran).
+  Zaraz po literze spacja jest częścią wpisywanego tekstu, jeśli z nią wciąż pasuje jakaś
+  nazwa, a Backspace cofa ostatnią literę. W przeciwnym razie spacja otwiera podpowiedź
+  znalezionej pozycji i wyszukiwanie zostaje, więc spacja, w dół, spacja czyta pozycję po
+  pozycji; a Backspace kończy wyszukiwanie i robi to, co zwykle. Każdy inny klawisz od razu
+  kończy wyszukiwanie i robi to, co zawsze. Litery są takie, jakie wpisuje twój układ
   klawiatury, a znaki diakrytyczne nie mają znaczenia: „a” znajdzie też „ą”. Przy układzie
   łacińskim nie da się znaleźć nazw zapisanych cyrylicą, a przy rosyjskim nazw zapisanych
   alfabetem łacińskim: najpierw przełącz układ. Litera, która nic nie znajduje, mówi „Brak

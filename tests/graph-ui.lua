@@ -270,33 +270,53 @@ do
     typed("ж")
     check(focus() == "button/BookButton", "a word after an opening quote is a word start: " .. tostring(focus()))
     step("ESCAPE"); step()
-    -- The search ends by itself after a pause (review of #2, 2026-12-19): the list is whole
-    -- again, and Space, Backspace and Escape are no longer the search's.
-    local function pause() tick = tick + 1600; n.tick() end
-    typed("п"); typed("п"); typed("п")
-    check(focus() == "button/HelpButton", "the third entry with the letter")
-    pause()
-    check(not owns("ESCAPE") and not owns("BACKSPACE"), "after a pause the search is over and Escape and Backspace are the game's")
-    step("DOWN")
-    check(focus() == "button/AboutButton", "after a pause Down walks the whole list again, from where the cursor stayed: " .. tostring(focus()))
-    -- Space right after a letter is typed; after a pause it does its own job again.
+    -- The search has no time limit (review of #2, 2026-12-20): the same letter pressed again
+    -- after listening to a name walks on to the next entry; it started anew on the first.
+    local function pause() tick = tick + 5000; n.tick() end
     typed("п")
-    local count = #spoken
+    check(focus() == "button/OptionsButton", "the first entry with the letter")
     pause()
+    typed("п")
+    check(focus() == "button/ProfileButton", "after a long pause the same letter walks on to the next: " .. tostring(focus()))
+    pause()
+    check(owns("ESCAPE") and owns("BACKSPACE"), "and the search still stands after a pause")
+    step("ESCAPE"); step()
+    -- After Up or Down, Space opens the hit's tooltip and the search stays: Space, Down, Space
+    -- reads hit after hit.
+    typed("п"); step("DOWN")
+    check(focus() == "button/ProfileButton", "Down walks to the next hit")
+    -- (The menu's buttons have none: the tooltip's own answer is "No tooltip".)
+    step("SPACE"); step()
+    check(spoken[#spoken] == localized.t("NoTooltip", "No tooltip") and owns("ESCAPE") and focus() == "button/ProfileButton",
+        "after Down, Space goes to the tooltip, and the search still stands on its hit: " .. tostring(spoken[#spoken]))
+    step("DOWN")
+    check(focus() == "button/HelpButton", "Down then walks on among the hits: " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- Right after a letter, Space is a letter only while what was typed and a space find
+    -- something; otherwise it opens the tooltip.
+    typed("п")
     step("SPACE")
-    check(spoken[#spoken] ~= localized.f("TypeAheadNoMatch", "No match: %s", "п ") and #spoken > count
-        and focus() == "button/OptionsButton" and not owns("ESCAPE"),
-        "after a pause Space is no letter: " .. tostring(spoken[#spoken]))
-    if n.status().tooltipDepth > 0 then step("ESCAPE") end
+    check(spoken[#spoken] == localized.t("NoTooltip", "No tooltip"), "Space after a letter that finds nothing with a space goes to the tooltip: "
+        .. tostring(spoken[#spoken]))
+    step("ESCAPE"); step()
+    typed("е"); step("SPACE")
+    check(spoken[#spoken] ~= localized.t("NoTooltip", "No tooltip"), "Space after a letter that still finds something with a space is typed")
+    typed("л")
+    check(focus() == "button/PotionButton", "and the search goes on with it (е, space, л: Зелье лечения): " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- After Up or Down, Backspace ends the search without a word and does its own job.
+    typed("п"); step("DOWN")
+    local said = #spoken
+    step("BACKSPACE"); step()
+    check(not owns("ESCAPE") and spoken[#spoken] ~= localized.t("TypeAheadCleared", "Search cleared")
+        and focus() == "button/ProfileButton", "after Down, Backspace ends the search silently: " .. tostring(spoken[#spoken]))
+    -- Escape ends the search, said, and does not close the screen; a second Escape is the screen's.
+    typed("п")
+    step("ESCAPE")
+    check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared") and mode == "menu",
+        "the first Escape ends the search and says so")
     step()
-    -- A letter keeps the search standing: typed slowly but within the pause, it narrows on.
-    typed("п"); tick = tick + 1200; typed("р")
-    check(focus() == "button/ProfileButton" and owns("BACKSPACE"), "a letter within the pause goes on with the search")
-    step("ESCAPE"); step()
-    -- Up and Down walking the hits keep it standing too: each step starts the pause again.
-    typed("п"); tick = tick + 1200; step("DOWN"); tick = tick + 1200; step("DOWN")
-    check(focus() == "button/HelpButton" and owns("BACKSPACE"), "Down walking the hits keeps the search standing: " .. tostring(focus()))
-    step("ESCAPE"); step()
+    check(not owns("ESCAPE"), "and the second Escape is the screen's again")
     -- A search ends with its screen: back on the menu, Escape is not the search's.
     typed("п")
     step()

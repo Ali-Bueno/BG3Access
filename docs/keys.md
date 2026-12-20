@@ -82,12 +82,13 @@ map, the inventory, camp, rewards, reactions and every other screen the mod read
 - Escape: close the screen with its own Close button.
 - Letters: search the group you are in. Type the beginning of a name, or of any word in it,
   and the cursor goes to the first entry that fits; more letters narrow it. The same letter
-  again goes to the next entry that fits. Right after a letter, Up and Down move between the
-  entries found, Space is part of what you type, Backspace takes the last letter back and
-  Escape ends the search (a second Escape closes the screen). A second and a half after the
-  last letter or the last Up or Down the search ends by itself: the cursor stays where it is, the whole group is back,
-  and Space opens the tooltip again. Any other key ends the search at once and does what it
-  always does. A letter that finds nothing says "No match" and is not kept. The letters are
+  again goes to the next entry that fits, however long you listen to each. While the search
+  stands, Up and Down move between the entries found, and Escape ends it and says so (a
+  second Escape closes the screen). Right after a letter, Space is part of what you type when
+  a name still fits with it, and Backspace takes the last letter back. Otherwise Space opens
+  the tooltip of the entry found and the search stays, so Space, Down, Space reads one entry
+  after another; and Backspace ends the search and does its own job. Any other key ends the
+  search at once and does what it always does. A letter that finds nothing says "No match" and is not kept. The letters are
   those your keyboard layout types, and accents do not matter. With a Latin layout on, names
   in Cyrillic cannot be found, and with a Russian layout on, names in Latin letters cannot:
   switch the layout first. Not in text fields, the tooltip reader, conversations, rolls, the
