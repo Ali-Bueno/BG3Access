@@ -247,8 +247,9 @@ function M.new(ui)
     local TRADE_LISTS = { TraderInventoryContainer = "trader", PlayerOffer = "offer", TraderOffer = "traderOffer" }
     local TRADE_HELD = { BalanceOfferHolder = "ContextMenu" }
     -- How long a keyboard trade page waits for its model to be filled before it is read as it
-    -- stands (ms), and the page being waited for: one at a time.
-    local TRADE_FILL_LIMIT, tradeWait = 1000, nil
+    -- stands (ms), and the page being waited for: one at a time. A wait not looked at for
+    -- TRADE_WAIT_GAP ms belongs to a window that closed (a page is read every frame while open).
+    local TRADE_FILL_LIMIT, TRADE_WAIT_GAP, tradeWait = 1000, 500, nil
     local trade = { WIDGETS = { Trade = true },
         present = function(widget) return read(widget.object, "Name") == "Trade" or twin(widget.object) end }
     function trade.inspect(widget)
@@ -422,14 +423,22 @@ function M.new(ui)
         -- for a trader with nothing to sell at 0%, and the window stayed silent for good
         -- (blindadventurer, review of #3, 2026-12-19). Should the list still be empty after a
         -- second, the page is read as it stands.
-        if #list(model, "PartyCharacterInventories") == 0 then
-            local now = ui.time and tonumber(ui.time()) or nil
-            if not tradeWait or tradeWait.model ~= tostring(model) then
-                tradeWait = { model = tostring(model), since = now }
-            end
-            if now and tradeWait.since and now - tradeWait.since < TRADE_FILL_LIMIT then
-                return nil, "trade page not built yet"
-            end
+        -- The gold comes after the list: "Trader's gold: 0. Party gold: 0. Prices: 9%" with the
+        -- list there and 553 gold in the trader's goods (heard 2026-12-20). So both sums at 0 are
+        -- waited out too, within the same second: one of them is 0 for real only rarely.
+        local gold = (number(read(model, "TradePartyGold")) or 0) + (number(read(model, "TraderInventoryGold")) or 0)
+        -- The window's opening is kept while it is read every frame; one not read for a moment was
+        -- closed, and opened again (the same model) it waits afresh, not read at once with zeros.
+        -- Once open longer than the second, it is read as it stands, sums of 0 and all.
+        local now = ui.time and tonumber(ui.time()) or nil
+        if not tradeWait or tradeWait.model ~= tostring(model)
+            or (now and tradeWait.seen and now - tradeWait.seen > TRADE_WAIT_GAP) then
+            tradeWait = { model = tostring(model), since = now }
+        end
+        tradeWait.seen = now
+        if (#list(model, "PartyCharacterInventories") == 0 or gold == 0)
+            and now and tradeWait.since and now - tradeWait.since < TRADE_FILL_LIMIT then
+            return nil, "trade page not built yet"
         end
         slots(read(model, "TraderInventory"), "trader", "trader")
         -- Each member's goods: the page binds the member's OwnerObject for the name and merges

@@ -202,8 +202,14 @@ do
     check(not t or t.key ~= "Trade", "a trade page not filled yet is not read: " .. tostring(t and t.title))
     empty.props.PriceModifierPercentage = 100; empty.props.TraderInventory = slots({ sword })
     empty.props.PartyCharacterInventories = { node("ls.VMCharacter", { Name = "Tav", Inventory = slots({}) }) }
+    -- The party's list comes before the gold: both sums still 0 is not filled yet (heard
+    -- 2026-12-20, "Trader's gold: 0. Party gold: 0", review of #3).
     t = Host.snapshot()
-    check(t and t.key == "Trade" and t.title:find("Prices: 100%", 1, true), "and is read once it is filled")
+    check(not t or t.key ~= "Trade", "the list without the gold is not read yet: " .. tostring(t and t.title))
+    empty.props.TradePartyGold, empty.props.TraderInventoryGold = 120, 553
+    t = Host.snapshot()
+    check(t and t.key == "Trade" and t.title:find("Prices: 100%", 1, true) and t.title:find("553", 1, true),
+        "and is read once it is filled, gold and all")
     -- A trader with nothing to sell at 0%: the model is filled (the party's goods are there), and
     -- the page is read. It waited for goods or a modifier that never came (review of #3).
     local bare = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 50, TraderInventoryGold = 0,
@@ -217,18 +223,44 @@ do
     -- Should the party's list never come, the page is read as it stands after a second.
     local savedTime, clock = Host.time, 5000
     function Host.time() return clock end
+    -- The graph reads an open page every 100 ms (graph-nav's scan); time passes in those steps.
+    local function pass(ms)
+        local t
+        for _ = 1, ms // 100 do clock = clock + 100; t = Host.snapshot() end
+        return t
+    end
     local hollow = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 0, TraderInventoryGold = 0,
         PriceModifierPercentage = 0, TraderInventory = slots({}), PartyCharacterInventories = {} })
     canvas.children = { hotbar, node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = hollow },
         { button("TradeCloseBtn", nil, {}) }) }
     t = Host.snapshot()
     check(not t or t.key ~= "Trade", "an unfilled page waits")
-    clock = clock + 900
-    t = Host.snapshot()
+    t = pass(900)
     check(not t or t.key ~= "Trade", "still within its second")
-    clock = clock + 200
-    t = Host.snapshot()
+    t = pass(200)
     check(t and t.key == "Trade", "and after a second it is read as it stands")
+    -- A window closed before its second and opened again (the same model) waits afresh: it was
+    -- read at once, with zeros (review of #3).
+    local again = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 0, TraderInventoryGold = 0,
+        PriceModifierPercentage = 0, TraderInventory = slots({}), PartyCharacterInventories = {} })
+    local againPage = node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = again },
+        { button("TradeCloseBtn", nil, {}) })
+    canvas.children = { hotbar, againPage }
+    clock = clock + 100
+    t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "a new page waits")
+    canvas.children = { hotbar }
+    clock = clock + 1500
+    Host.snapshot()
+    canvas.children = { hotbar, againPage }
+    t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "opened again after closing, it waits afresh: " .. tostring(t and t.title))
+    t = pass(800)
+    check(not t or t.key ~= "Trade", "still within its own second")
+    t = pass(300)
+    check(t and t.key == "Trade", "and is read after its own second")
+    t = pass(2000)
+    check(t and t.key == "Trade", "and stays read while open, its sums of 0 and all")
     Host.time = savedTime
     canvas.children = savedChildren
 end
