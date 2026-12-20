@@ -226,6 +226,21 @@ function M.new(host)
 
     -- A point as the cursor's rest and Enter both name it, to tell the same one.
     local function spotOf(p) return string.format("%.1f/%.1f/%.1f", p[1], p[2], p[3]) end
+    -- A new aim at a point, with where the game's preview target stands before the game is aimed
+    -- there (was): the preview counts for the point only once it has left that place, or lies on
+    -- the point itself (tick). One still for the last point, within a metre beside it and the
+    -- high ground's height above or below, was taken for the new one: the foot of a refused ledge
+    -- answered for the floor above it, "Not enough space" for a legal jump, and the other way
+    -- round (blindadventurer, review of #6, 2026-12-20). The game takes a few frames to move it.
+    local function newPointAim(point, zone)
+        local was
+        if host.pointPreviewMatches then was = select(3, host.pointPreviewMatches(point, c.armed.spell, zone)) end
+        if host.aimArea and host.aimArea(point) then c.areaAim = true end
+        return { point = { point[1], point[2], point[3] }, at = host.time(), was = was }
+    end
+    -- How far apart two points are, in metres.
+    local function apart(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2) end
+    local POINT_ON, PREVIEW_MOVED = 0.1, 0.05
     -- The cursor came to rest (a11y-world's settle) with an area spell readied: the game is aimed
     -- at the point, and who the area catches there is said once the game has worked it out (tick).
     -- WrathAccess's area preview: the readout comes when the cursor stops, not on every step.
@@ -246,9 +261,10 @@ function M.new(host)
         -- A ground-only action: the game's own answer for that point (too far, not enough
         -- space), said once its preview is the action there (tick, c.pointAim).
         if c.aimsAtGround() then
-            if host.aimArea and host.aimArea(point) then c.areaAim = true end
             c.aim, c.pending = nil, nil
-            if not held then c.pointAim = { point = { point[1], point[2], point[3] }, at = host.time() } end
+            if held then
+                if host.aimArea and host.aimArea(point) then c.areaAim = true end
+            else c.pointAim = newPointAim(point, false) end
             return
         end
         if not (host.areaKind and host.areaKind(c.armed.spell)) or not host.caught then return end
@@ -1232,8 +1248,7 @@ function M.new(host)
                 end
                 local q = c.pointAim
                 if not (q and spotOf(q.point) == spotOf(point)) then
-                    if host.aimArea and host.aimArea(point) then c.areaAim = true end
-                    q = { point = point, at = host.time() }
+                    q = newPointAim(point, zone)
                     c.pointAim = q
                 end
                 q.use, q.zone, q.key = true, zone, c.armed.key
@@ -1729,8 +1744,13 @@ function M.new(host)
         -- Enter's press (q.use) is for the action readied then; another one lets it go.
         if q and (not c.armed or q.use and q.key ~= c.armed.key) then c.pointAim = nil
         elseif q then
-            local match, why
-            if host.pointPreviewMatches then match, why = host.pointPreviewMatches(q.point, c.armed.spell, q.zone) end
+            local match, why, target
+            if host.pointPreviewMatches then match, why, target = host.pointPreviewMatches(q.point, c.armed.spell, q.zone) end
+            -- A preview still where it stood before the aim is the last point's (newPointAim).
+            if match == true and q.was and target and not q.moved then
+                if apart(target, q.was) > PREVIEW_MOVED then q.moved = true
+                elseif apart(target, q.point) > POINT_ON then match, why = false, "preview still at the last point" end
+            end
             local ready = settled(q, match, now)
             if ready ~= nil then
                 c.pointAim = nil

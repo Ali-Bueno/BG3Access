@@ -739,6 +739,43 @@ do
     check(j.last() == "can be used here, provokes attacks of opportunity",
         "and the game's warning when the way there provokes: " .. j.last())
 end
+-- The game's preview still for the last point, within a metre beside the new one and less than
+-- the high ground's height above or below, is not the new point's: the foot of a refused ledge
+-- answered for the floor above it (blindadventurer, review of #6, 2026-12-20). The game here
+-- takes three frames to move its preview; the host's match rule is the real one's.
+do
+    local j
+    j = fixture({ groundOnly = function(spell) return spell == "Projectile_Jump" end,
+        aimArea = function() return true end,
+        pointPreviewMatches = function(point)
+            local t = j.target
+            local near = math.abs(t[2] - point[2]) <= 2.3 and math.sqrt((t[1] - point[1]) ^ 2 + (t[3] - point[3]) ^ 2) <= 1
+            return near, not near and "elsewhere" or nil, { t[1], t[2], t[3] }
+        end })
+    local function frames(n) for _ = 1, n do j.tick(0.05) end end
+    j.tick(1)
+    j.state.inCombat = true; j.state.acting = { "Tav" }; j.state.myTurn = true; j.tick()
+    j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
+    local ledge, floor = { 4, 0, 4 }, { 4.4, 2, 4.3 }
+    j.target, j.preview = { 0, 0, 0 }, { canExecute = true, info = {} }
+    j.combat.restAt(ledge); frames(1)
+    j.target, j.preview = { 4, 0, 4 }, { canExecute = false, info = { "Not enough space" } }
+    frames(2)
+    check(j.last() == "Not enough space", "the ledge's foot is refused: " .. j.last())
+    local said = #j.spoken
+    j.combat.restAt(floor); frames(3)
+    check(#j.spoken == said, "the floor above is not answered with the ledge's refusal: " .. j.last())
+    j.target, j.preview = { 4.4, 2, 4.3 }, { canExecute = true, info = {} }
+    frames(2)
+    check(j.last() == "can be used here", "it is answered once the game's preview is there: " .. j.last())
+    -- The other way round: Enter on the refused ledge while the preview is still the floor's.
+    local used = #j.used
+    j.combat.action("interactCursor", { cursor = ledge }); frames(3)
+    check(#j.used == used, "Enter on the ledge is not clicked on the floor's answer: " .. j.last())
+    j.target, j.preview = { 4, 0, 4 }, { canExecute = false, info = { "Not enough space" } }
+    frames(2)
+    check(#j.used == used and j.last() == "Not enough space", "the ledge's own refusal decides: " .. j.last())
+end
 -- The walk's own jump (c.useAtPoint, a11y-world autoJump): readied from the bar, aimed at the
 -- landing, used there once the game's preview for that point allows it, unsaid as an aim; a
 -- point the game refuses is cancelled and its reason handed back. Not in a fight.

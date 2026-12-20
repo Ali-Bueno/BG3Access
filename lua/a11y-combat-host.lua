@@ -967,7 +967,8 @@ function M.new()
     -- more than POINT_RISE above or below it. zone: a cone or square aimed at a creature's place,
     -- whose target the game pulls in along the line from the caster, counts that way too
     -- (zoneTurn); only a cone or a square is to pass it, since any point on that line would
-    -- count. A second value says why not, for the trace.
+    -- count. A second value says why not, for the trace; a third is where the preview's target
+    -- stands, to tell a preview that has not moved since the aim (a11y-combat, c.pointAim.was).
     -- POINT_RISE is the game's high ground (HighGroundThreshold, 2.3 m), the height the cursor's
     -- up and down tone and the field's groups (a11y-world-field CLIMB) take as another level: a
     -- preview for the floor counted for the same spot 5 m up, and Enter refused a jump there
@@ -987,9 +988,9 @@ function M.new()
         local at = soft(function() local p = task.Target.Position; return { p[1], p[2], p[3] } end)
         if at == nil then return false, "preview target has no position" end
         local level = not (tonumber(at[2]) and tonumber(point[2])) or math.abs(at[2] - point[2]) <= POINT_RISE
-        if level and math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= WALK_NEAR then return true end
-        if zone == true and zoneTurn(_G.Nav.positionOf(me), at, point) ~= nil then return true end
-        return false, string.format("preview target at %.1f/%.1f/%.1f", at[1], at[2], at[3])
+        if level and math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= WALK_NEAR then return true, nil, at end
+        if zone == true and zoneTurn(_G.Nav.positionOf(me), at, point) ~= nil then return true, nil, at end
+        return false, string.format("preview target at %.1f/%.1f/%.1f", at[1], at[2], at[3]), at
     end
     function h.walkPreviewMatches(point)
         local _, _, me = selected()

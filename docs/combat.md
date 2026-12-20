@@ -467,6 +467,11 @@ movement allows along the game's own route:
     previewed 3 m out was refused for the cursor 8 m out, and the floor's preview for the same
     spot 5 m up. Only a cone or a square counts its pulled-in target now, and a point's preview
     must lie within the game's high ground (HighGroundThreshold, 2.3 m) above or below it.
+    That still let the last point's preview answer for a new one close to it: the foot of a
+    refused 2 m ledge answered for the floor above, when the game took a few frames to move its
+    preview (the follow-up of 2026-12-20). A new aim now notes where the preview's target stood
+    before the game was aimed, and the preview counts only once it has left that place, or
+    lies within 0.1 m of the new point.
 - That refusal had a second cause. ClientControl was on two party members, Shadowheart and
   "Us" (the intellect devourer), and `Nav.me()` took the first, Us, whose turn it was not and
   whose input controller was inactive. Routes and cuts were then measured from Us while the
