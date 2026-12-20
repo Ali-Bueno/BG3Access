@@ -243,7 +243,8 @@ local msgModel = node("ls.DCMessageBox", { Context = "ConfirmNewGame" })
 local accept = button("Btn", "Yes", nil, { BoundEvent = "UIAccept" })
 local reject = button("Btn", "No", nil, { BoundEvent = "UICancel" })
 local message = node("ls.UIWidget", { Name = "Dialog_box", ContextName = "MessageBox", DataContext = msgModel }, {
-    node("TextBlock", { Text = "Confirm" }), node("TextBlock", { Text = "Start with these rules?" }), accept, reject })
+    node("TextBlock", { Name = "Title", Text = "Confirm" }), node("TextBlock", { Name = "Message", Text = "Start with these rules?" }),
+    accept, reject })
 local formattedMessage = message.children[2]
 formattedMessage.props.Text = "[ForceUpdate]"
 formattedMessage.props.Inlines = { node("Run", { Text = "Start with " }),
@@ -252,8 +253,9 @@ canvas.children = { dm, message }
 snapshot = Host.snapshot()
 check(snapshot.back == "button/2" and #snapshot.entries == 4, "repeated message-box button names have distinct actions")
 check(entry(snapshot, "text/2").label == "Start with these rules?", "popup reads formatted runs instead of ForceUpdate sentinel")
-check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "text/1",
-    "a question says all its text and opens on its text, not on an answer: " .. tostring(snapshot.title))
+check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "text/2",
+    "a question says all its text and opens on its message, not on its title or an answer: "
+    .. tostring(snapshot.title) .. " " .. tostring(snapshot.initialKey))
 check(entry(snapshot, "text/1").stop == "actions" and entry(snapshot, "button/2").stop == "actions",
     "its lines sit above the answers in one stop, with no Tab between them")
 local tutorialModel = node("ls.DCMessageBox", { CheckBoxLabelProperty = "Enable tutorials", CheckBoxValueProperty = true })
@@ -269,21 +271,21 @@ check(entry(tutorialSnapshot, tutorialKey).role == "TickBox" and entry(tutorialS
 do
     local order = {}
     for i, row in ipairs(tutorialSnapshot.entries) do order[i] = row.key end
-    check(table.concat(order, ",") == "text/1,text/2,button/1,button/2,button/3" and tutorialSnapshot.initialKey == "text/1",
-        "the new game box: its text, then the tutorials choice, then Yes and No, opening on the text: " .. table.concat(order, ","))
+    check(table.concat(order, ",") == "text/1,text/2,button/1,button/2,button/3" and tutorialSnapshot.initialKey == "text/2",
+        "the new game box: its text, then the tutorials choice, then Yes and No, opening on the message: " .. table.concat(order, ","))
     -- Walked as the player walks it: the text said whole, Down to the choice said with its
-    -- state, Down to Yes. Enter on the text presses nothing.
+    -- state, Down to Yes. Enter on the message presses nothing.
     local boxNav = Navigator.new(Host, K); boxNav.start(); now = now + 100; boxNav.tick()
-    check(spoken[#spoken] == "Confirm. Start with these rules?" and boxNav.status().focus == "text/1",
-        "the box opens on its text, said whole and once: " .. tostring(spoken[#spoken]))
+    check(spoken[#spoken] == "Confirm. Start with these rules?" and boxNav.status().focus == "text/2",
+        "the box opens on its message, said whole and once: " .. tostring(spoken[#spoken]))
     local function press(k)
         queue[#queue + 1] = { context = published.context, key = k }
         now = now + 100; boxNav.tick()
     end
     local before = clicks
     press("RETURN"); press("RETURN")
-    check(clicks == before and boxNav.status().focus == "text/1", "Enter on the text, even twice quickly, presses nothing")
-    press("DOWN"); press("DOWN")
+    check(clicks == before and boxNav.status().focus == "text/2", "Enter on the message, even twice quickly, presses nothing")
+    press("DOWN")
     check(boxNav.status().focus == "button/1" and spoken[#spoken]:find("Enable tutorials", 1, true)
         and spoken[#spoken]:find("Enable tutorials, on", 1, true),
         "Down reaches the tutorials choice, said with its state: " .. tostring(spoken[#spoken]))
@@ -649,7 +651,7 @@ check(quitSnapshot.modal and quitSnapshot.key:find("MessageBox", 1, true) == 1,
 local dialogNav = Navigator.new(Host, K); dialogNav.start(); now = now + 100; dialogNav.tick()
 check(not spoken[#spoken]:find("Confirm. Confirm", 1, true), "dialog title is not repeated on its first text line")
 check(spoken[#spoken] == quitSnapshot.title and #quitSnapshot.title > #"Confirm" and not spoken[#spoken]:find("Yes", 1, true)
-    and dialogNav.status().focus == "text/1", "the question is heard whole, and the cursor opens on its text: " .. tostring(spoken[#spoken]))
+    and dialogNav.status().focus == "text/2", "the question is heard whole, and the cursor opens on its message: " .. tostring(spoken[#spoken]))
 local beforeDismiss = #spoken
 canvas.children = { cc }; now = now + 100; dialogNav.tick()
 check(not dialogNav.active and not published and #spoken == beforeDismiss,
