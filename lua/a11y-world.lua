@@ -995,7 +995,19 @@ function M.new(host,keys,audio,combat,field)
             -- one nearest the cursor. A row the player had selected stays selected under its new id.
             if not found and item.places then
                 for _,it in ipairs(n.items) do if it.id==item.placeId then found=it; break end end
+                -- A place behind two doors in a row (a cellar room entered from a cave): past the
+                -- first, its row is the second door's, which holds the place among its own. That row
+                -- comes before the other places behind the first door, and takes the place set out
+                -- for as its first, so the walk through the second door ends there too (review of
+                -- #8, 2026-12-20: it stopped with "Unexplored or blocked" or went back and forth).
+                if not found then for _,it in ipairs(n.items) do if it.places and it.places[item.placeId] then found=it; break end end end
                 if not found then for _,it in ipairs(n.items) do if item.places[it.id] then found=it; break end end end
+                -- Failing those, a door's row holding one of the others behind the first door.
+                if not found then for _,it in ipairs(n.items) do
+                    if it.places then for id in pairs(it.places) do if item.places[id] then found=it; break end end end
+                    if found then break end
+                end end
+                if found and found.places and found.places[item.placeId] then found.placeId=item.placeId end
                 if found and pw.selected and (n.selected==nil or n.selected==item.id) then
                     for i,id in ipairs(n.tour or {}) do if id==item.id then n.tour[i]=found.id end end
                     n.selected=found.id; n.tourAnchor=found.id

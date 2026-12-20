@@ -1059,6 +1059,58 @@ do
         "through the door the walk goes on to the place it set out for: "..said)
     check(g.nav.status().selected==cave.id,"and the place's own row is selected: "..tostring(g.nav.status().selected))
 end
+-- A place behind two doors in a row: past the first, the place's row is the second door's, and
+-- the walk goes on through it to the place it set out for, not to the other place behind that
+-- door (review of #8, 2026-12-20: it stopped with "Unexplored or blocked" or went back and forth).
+do
+    local g=fixture()
+    local function place(id,z) return {id=id,name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={900,0,z},visible=true} end
+    local room,store,yard=place("place/B/ROOM",930),place("place/B/STORE",960),place("place/A/YARD",560)
+    local first={id="placedoor/A/3",name="2 unexplored places",kind="places",placeRow=true,marker=true,near=3,
+        position={0,0,10},visible=true,entrance=true,door=3,passage="hatch",behind=2,
+        placeId=room.id,places={[room.id]=true,[yard.id]=true}}
+    -- The second door lists the other place first: its row's own first place is not the target.
+    local second={id="placedoor/A/7",name="2 unexplored places",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,540},visible=true,entrance=true,door=7,passage="cellar",behind=2,
+        placeId=store.id,places={[store.id]=true,[room.id]=true}}
+    g.items[#g.items+1]=first
+    local doors={hatch={id="hatch",entity="hatch entity",name="Wooden hatch",kind="exits",position={0,0,10},visible=false},
+        cellar={id="cellar",entity="cellar entity",name="Cellar door",kind="exits",position={500,0,540},visible=false}}
+    local resolve=g.host.resolve
+    g.host.resolve=function(id) return doors[id] or resolve(id) end
+    g.host.passageName=function(p) return p=="cellar" and "cellar door" or "wooden hatch" end
+    g.host.path=function(from,to)
+        if from[1]>=100 then return {reached=true,cost=20,nodes={{from[1],0,from[3]+5},{to[1],0,to[3]-2}},destination={to[1],0,to[3]-2}} end
+        return {reached=true,cost=9,nodes={{0,0,5},{0,0,9}},destination={0,0,9}}
+    end
+    g.key("PAGEUP",2)
+    while g.nav.status().selected~=first.id and #g.spoken<40 do g.key("PAGEDOWN") end
+    g.key("I")
+    g.actor({context="A/player",position={0,0,9},entity="player",name="Player",combat=false}); g.tick(0.1)
+    check(g.acted[#g.acted].target=="hatch entity","the walk goes through the first door")
+    -- Past the first door: the place's row is now the second door's.
+    for i=#g.items,1,-1 do if g.items[i]==first then table.remove(g.items,i) end end
+    g.items[#g.items+1]=yard; g.items[#g.items+1]=second
+    g.actor({context="A/player",position={500,0,500},entity="player",name="Player",combat=false})
+    g.tick(0.1); g.tick(2); g.tick(0.1)
+    local on=g.acted[#g.acted]; local said=g.spoken[#g.spoken] or ""
+    check(on and on.move and on.position[1]==500 and on.position[3]==538 and said:find("Moving",1,true),
+        "past the first door the walk goes on to the second: "..said)
+    check(g.nav.status().selected==second.id,"and the second door's row is selected: "..tostring(g.nav.status().selected))
+    g.actor({context="A/player",position={500,0,538},entity="player",name="Player",combat=false}); g.tick(0.1)
+    check(g.acted[#g.acted].target=="cellar entity" and (g.spoken[#g.spoken] or ""):find("Going through cellar door",1,true),
+        "at the second door the walk goes through it: "..(g.spoken[#g.spoken] or ""))
+    -- Past the second door: each place has its own row, the other one listed first.
+    for i=#g.items,1,-1 do if g.items[i]==second then table.remove(g.items,i) end end
+    g.items[#g.items+1]=store; g.items[#g.items+1]=room
+    g.actor({context="A/player",position={900,0,900},entity="player",name="Player",combat=false})
+    g.tick(0.1); g.tick(2); g.tick(0.1)
+    on=g.acted[#g.acted]; said=g.spoken[#g.spoken] or ""
+    check(on and on.move and on.position[1]==900 and on.position[3]==928 and said:find("Moving",1,true),
+        "past the second door the walk ends at the place it set out for: "..said)
+    check(g.nav.status().selected==room.id,"and that place's row is selected: "..tostring(g.nav.status().selected))
+end
 -- A passage the game keeps from plain use (live 2026-12-13, the stony crevice: InteractionDisabled,
 -- I did nothing) is said and not walked to; a walk to a passage that stops a few metres short
 -- (the game's approach to the item) uses it from there.
