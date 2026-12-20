@@ -1121,6 +1121,8 @@
   <content contentuid="BG3AccessPercentValue" version="1">[1] pour cent</content>
   <content contentuid="BG3AccessBookTitle" version="1">Livre : [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Difficulté : [1]</content>
+  <content contentuid="BG3AccessDonateGiven" version="1">Donné : [1]</content>
+  <content contentuid="BG3AccessDonateRefused" version="1">Non donné : [1]</content>
   <content contentuid="BG3AccessPartyDead" version="1">mort</content>
   <content contentuid="BG3AccessPartySummon" version="1">invocation</content>
   <content contentuid="BG3AccessPartyFollower" version="1">suiveur</content>

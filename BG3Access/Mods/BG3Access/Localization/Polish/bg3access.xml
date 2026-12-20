@@ -1131,6 +1131,8 @@
   <content contentuid="BG3AccessPercentValue" version="1">[1] procent</content>
   <content contentuid="BG3AccessBookTitle" version="1">Książka: [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Trudność: [1]</content>
+  <content contentuid="BG3AccessDonateGiven" version="1">Oddano: [1]</content>
+  <content contentuid="BG3AccessDonateRefused" version="1">Nie oddano: [1]</content>
   <content contentuid="BG3AccessPartyDead" version="1">nie żyje</content>
   <content contentuid="BG3AccessPartySummon" version="1">przywołana istota</content>
   <content contentuid="BG3AccessPartyFollower" version="1">sprzymierzeniec</content>
