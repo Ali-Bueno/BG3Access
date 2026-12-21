@@ -17,6 +17,11 @@ local NUMBER_KEYS = { NUM_1 = 1, NUM_2 = 2, NUM_3 = 3, NUM_4 = 4, NUM_5 = 5, NUM
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
 -- Within this window the same screen coming back in the other mode is the same screen.
 local TWIN_GRACE = 1500
+-- A screen its back entry closes (Escape on the inventory's Close) is still read for a few frames
+-- while the game takes it down, its controls turned off: the entry under the cursor going
+-- unavailable was said, "unavailable" alone, after every close (heard 2026-12-21, seen in logs
+-- since 2026-12-08). Its changes are not said for this long, or until another screen is up.
+local LEAVE_QUIET = 1000
 
 -- The pad on a followed screen, through the extender's PadInput chords and the buttons of
 -- a11y-world-keys.lua (P). Back + Y opens the tooltip reader where the game's cursor is, as
@@ -313,6 +318,7 @@ function M.new(host, K, T, P)
     local function attach(snapshot)
         groupStops(snapshot)
         local changed = not n.snapshot or n.snapshot.context ~= snapshot.context
+        if changed then n.leaving = nil end
         -- The screen that was up: the same one changed under the player's own press, or another.
         local previous = n.snapshot
         local landed = false
@@ -529,6 +535,9 @@ function M.new(host, K, T, P)
             end
             n.lastKey, n.lastText = key, currentText
         elseif snapshot.quietUpdates then
+            n.lastKey, n.lastText = key, currentText
+        elseif n.leaving and n.leaving.context == snapshot.context and host.time() < n.leaving.deadline then
+            -- The screen being closed (LEAVE_QUIET): nothing said of it as it goes.
             n.lastKey, n.lastText = key, currentText
         elseif oldKey == key and n.lastText ~= currentText and oldEntry
             and oldEntry.label == entryFor(key).label and oldEntry.role == entryFor(key).role then
@@ -799,6 +808,9 @@ function M.new(host, K, T, P)
             local dispatched = host.perform(n.snapshot.context, before, action, direction, shift)
             trace("action=" .. action .. " screen=" .. n.snapshot.key .. " key=" .. before
                 .. " dispatched=" .. tostring(dispatched))
+            if dispatched and action == "activate" and before == n.snapshot.back then
+                n.leaving = { context = n.snapshot.context, deadline = host.time() + LEAVE_QUIET }
+            end
             -- The live test's journal: every press and whether the game took it (focus moves are
             -- not presses and are left out).
             if host.playtest and action ~= "focus" then
