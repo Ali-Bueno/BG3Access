@@ -1029,7 +1029,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Свои метки</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Поставить или убрать метку</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Золото</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Товары торговца</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Ваше предложение</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Предложение торговца</content>
@@ -1090,7 +1089,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Точки перемещения не найдены</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Быстрое перемещение сейчас невозможно</content>
   <content contentuid="BG3AccessReward" version="1">Награда</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Задание</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Вы получаете</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Выберите одно</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Для: [1]</content>
@@ -1135,6 +1133,7 @@
   <content contentuid="BG3AccessExamineSurfaces" version="1">Поверхности</content>
   <content contentuid="BG3AccessPinnedTooltip" version="1">Закреплённая подсказка</content>
   <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], доступно очков характеристик: [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">Пусто. Стрелки влево и вправо назначают его.</content>
   <content contentuid="BG3AccessPercentValue" version="1">[1] процентов</content>
   <content contentuid="BG3AccessBookTitle" version="1">Книга: [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Сложность: [1]</content>
@@ -1175,6 +1174,17 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Скрытность</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Enter, активировать</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Backspace, правый щелчок</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], назначить на цифровую клавишу</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Обратная косая черта</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Нажмите цифровую клавишу. Backspace снимает с клавиш, Escape отменяет</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Отменено</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">Игра этого не приняла</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">[1]: не найдено на панели, клавиши не изменены</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">[1]: нет ячейки для клавиши [2]</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1]: цифровая клавиша не назначена</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] на клавише [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">минус</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">равно</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Влево и вправо, изменить значение</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Пробел, подсказка</content>
   <content contentuid="BG3AccessKeysZones" version="1">Ctrl+Вверх и Ctrl+Вниз, переход между зонами</content>

@@ -142,6 +142,22 @@ M.loca = loca
 -- The handles were read out of Data/Localization/{English,Russian}.pak on 2026-08-07 by
 -- looking up the Russian strings this file used to hard-code.
 M.GAME = {
+    -- Caja/Caixa can be a crate or just a box. Match the whole native crate
+    -- captions (English.pak and Spanish.pak, build 27290467), never the noun alone.
+    landmarkCrates = { h = {
+        "h08ba023fg0bacg4d3bgbf3agd8e80dec510a", -- Crate
+        "h1346bdb4gce64g42f6g8234ga7058e7ae9a0", -- Wooden Crate
+        "h1d232d26g02fdg4773ga88cgb3af7b888081", -- Wooden Crates
+        "h8e95be60gf4b6g4dbdgb018g6c4d9bd98815", -- Metal Crate
+        "h0bce8b60gbc66g4217g8510g5502d174673a", -- Open Crate
+        "h1ff09d6fg9443g465egbe9ag8d69c8cdeff0", -- Broken Crate
+        "h7daaaba4g1aa3g449dga3dcg7bacc6def313", -- Empty Crates
+        "hb06bbf8bg52a8g41eeg92bagf0a25c73dd0e", -- Stacked Crates
+        "h071c628fg73e8g44aaga5d2g7beb90ab4645", -- Treasure Crates
+        "h04093d8fgfba5g4597ga898g0e5d9a0c0b8c", -- Crate of Fruit
+        "h419fa61cge30ag425dg8b3fgc9900bc49b53", -- Crate of Vegetables
+        "h5e425428g0e59g4c80g844eg87ace1f3ab39", -- Crate of Melons
+    } },
     -- The options row that holds the control scheme, and the three values it offers. This is
     -- the load-bearing one: the layer puts the game back into controller mode by driving that
     -- row, and with the caption written in Russian it could not find the row at all on an
@@ -260,17 +276,24 @@ function M.dice() return M.t("DiceSeparator", "d") end
 --- all.
 -- For Spanish and Portuguese, match whole nouns and their plurals. Looking for
 -- "porta" inside a name would also find a carrier ("portador").
+local accents = {
+    ["Á"]="á", ["À"]="à", ["Â"]="â", ["Ã"]="ã", ["Ç"]="ç", ["É"]="é", ["Ê"]="ê",
+    ["Í"]="í", ["Ñ"]="ñ", ["Ó"]="ó", ["Ô"]="ô", ["Õ"]="õ", ["Ú"]="ú", ["Ü"]="ü",
+}
+local function fold(name)
+    return (name:lower():gsub("\195[\128-\191]", accents))
+end
 local function nouns(regular, other)
     local words = {}
     for word in regular:gmatch("%S+") do words[word], words[word .. "s"] = true, true end
     for word in other:gmatch("%S+") do words[word] = true end
-    return { words = words }
+    return { words = words, fold = fold }
 end
 M.LANDMARKS = {
-    es = nouns([[puerta compuerta trampilla escalera entrada salida pasadizo cofre caja ruina
-        cripta tumba torre palanca escondite hoguera campamento pozo santuario]],
-        "portón portones barril barriles altar altares botón botones portal portales"),
-    pt = nouns([[porta escada escadaria entrada saída baú caixa ruína cripta túmulo torre
+    es = nouns([[puerta compuerta reja verja trampilla escalera entrada salida pasadizo cofre arca ruina
+        cripta tumba torre palanca escondite hoguera fogata campamento pozo santuario]],
+        "portón portones baúl baúles barril barriles altar altares botón botones portal portales"),
+    pt = nouns([[porta grade escada escadaria entrada saída baú arca ruína cripta túmulo torre
         alavanca esconderijo fogueira acampamento poço santuário]],
         "portão portões alçapão alçapões passagem passagens barril barris altar altares botão botões portal portais"),
     ru = {
@@ -419,14 +442,26 @@ M.LANDMARKS = {
 
 function M.landmarks() return M.LANDMARKS[M.lang] end
 
--- Phrases that carry a landmark stem without being one: the French name of the city, "Porte
--- de Baldur", would otherwise make every item, person and place named after it a door. They
+-- Phrases that carry a landmark stem without being one: the city's name
+-- would otherwise make every item, person and place named after it a door. They
 -- are cut out of a name before the stems are tried, so a real door elsewhere in it still counts.
 M.LANDMARK_EXCLUDED = {
     fr = { "Porte de Baldur" },
+    es = { "puerta de baldur" },
+    pt = { "portão de baldur", "portal de baldur" },
 }
 
-function M.landmarkExclusions() return M.LANDMARK_EXCLUDED[M.lang] end
+function M.landmarkExclusions()
+    local phrases = M.LANDMARK_EXCLUDED[M.lang]
+    if M.lang ~= "es" and M.lang ~= "pt" then return phrases end
+    -- Include the running game's spelling too, e.g. in a regional localization.
+    if not resolved.cityPhrases then
+        local city = loca("h060d7977g2ae3g4308g9cd8g2c390a7e0c3d")
+        resolved.cityPhrases = { table.unpack(phrases) }
+        if city then table.insert(resolved.cityPhrases, fold(city)) end
+    end
+    return resolved.cityPhrases
+end
 
 -- The tail a stem may carry before it stops being the same word. In Russian that is a case
 -- ending - two Cyrillic letters, four bytes, enough for "двери" and not for "рюкзак". English
@@ -443,14 +478,33 @@ function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 -- printed W (heard 2026-12-16: jump is Ctrl+W there). Key names are said as printed on the
 -- player's keyboard: `names` maps the mod's own key names, `printed` a key as the game writes it.
 M.LAYOUTS = {
+    -- Windows KBDSP, KBDLA and KBDBR. Their letters follow QWERTY but the
+    -- keys beside L, P, 0 and the full stop can carry different signs.
+    spanish = {
+        names = { SEMICOLON = "Ñ", APOSTROPHE = "´", SLASH = "-", BACKSLASH = "Ç",
+            LEFTBRACKET = "`", RIGHTBRACKET = "+", MINUS = "'", EQUALS = "¡" },
+        printed = { [";"] = "Ñ", ["'"] = "´", ["/"] = "-", ["\\"] = "Ç", ["["] = "`", ["]"] = "+" },
+    },
+    latinSpanish = {
+        names = { SEMICOLON = "Ñ", APOSTROPHE = "{", SLASH = "-", BACKSLASH = "}",
+            LEFTBRACKET = "´", RIGHTBRACKET = "+", MINUS = "'", EQUALS = "¿" },
+        printed = { [";"] = "Ñ", ["'"] = "{", ["/"] = "-", ["\\"] = "}", ["["] = "´", ["]"] = "+" },
+    },
+    abnt2 = {
+        names = { SEMICOLON = "Ç", APOSTROPHE = "~", SLASH = ";", BACKSLASH = "]",
+            LEFTBRACKET = "´", RIGHTBRACKET = "[" },
+        printed = { [";"] = "Ç", ["'"] = "~", ["/"] = ";", ["\\"] = "]", ["["] = "´", ["]"] = "[" },
+    },
     azerty = {
         names = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", SEMICOLON = "M", COMMA = ";",
-            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")" },
+            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")",
+            BACKSLASH = "*" },
         printed = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", [";"] = "M", [","] = ";",
             ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$" },
     },
     qwertz = {
-        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß" },
+        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß",
+            BACKSLASH = "#" },
         printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
     },
 }
@@ -458,6 +512,10 @@ M.LAYOUTS = {
 M.layout = "auto"
 function M.keyboardLayout()
     if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
+    if M.lang == "es" then
+        return (M.language == "LatinSpanish" or M.language == "LatamSpanish") and "latinSpanish" or "spanish"
+    end
+    if M.lang == "pt" then return "abnt2" end
     if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
     return "qwerty"
 end
@@ -466,6 +524,14 @@ end
 function M.keyName(name)
     local layout = M.LAYOUTS[M.keyboardLayout()]
     return layout and layout.names[name] or name
+end
+
+-- A key to name in a sentence: as printed where the layout prints another sign there, else the
+-- language's word for it (handle `key`): "#" on QWERTZ, "Backslash" on QWERTY.
+function M.keyWord(name, key, fallback)
+    local printed = M.keyName(name)
+    if printed ~= name then return printed end
+    return M.t(key, fallback)
 end
 
 -- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.

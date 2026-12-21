@@ -99,9 +99,12 @@ the final confirmation. Level-up, respec and the spellbook use the same keys.
 
 - Tab and Shift+Tab: move between zones of the page.
 - Arrows: move within a zone.
-- Left and Right: raise or lower an ability score; change an appearance option.
+- Left and Right: raise or lower an ability score; move a bonus (+2, +1) to the ability before
+  or after, passing the one that holds the other bonus; change an appearance option. Enter on
+  a bonus that is placed takes it off; on an empty one it says how to place it.
 - Enter: choose.
-- Space: tooltip of the current choice.
+- Space: tooltip of the current choice. On a race, class, background, deity or origin it reads
+  that one's own description, chosen or not; a background also names the skills it gives.
 - In the name field: type the name, then Tab to leave the field.
 
 The mod says what is still unchosen when a page cannot be confirmed yet.
@@ -111,16 +114,18 @@ The mod says what is still unchosen when a page cannot be confirmed yet.
 Lines are read as the game shows them. New replies are not read by themselves: press an arrow.
 
 - Up and Down: next or previous reply. The first arrow after new replies reads the first one.
-- Tab and Shift+Tab: move between replies, the current line, bonuses and actions (Dialogue
-  history is in the actions).
+  Up from the first reply reads the current line again; under the last reply are Dialogue
+  history and, where the game offers them, trade and attack.
 - Home and End: first or last entry.
 - Enter: choose the reply or press the action.
 - Space: details of the current entry; Escape closes them.
 - Space on the line itself, when there are no replies: skip the line, as in the game.
 
-Dice roll screen: the check and its difficulty are read first. Then use the same keys for the
-modifiers, the bonuses you can add (each says who gives it), Roll Dice and Continue. Enter on a
-bonus adds or removes it.
+Dice roll screen: the check, its difficulty and the bonuses on offer are said as it opens, and
+the cursor is on Roll Dice: Enter rolls. Once the result is in, the cursor goes to the result,
+and Down reaches Roll again (where Inspiration allows it) and Continue. Up
+from Roll Dice reads the check and the roll's modifiers; Tab goes to the bonuses you can add
+(each says who gives it), and Enter on a bonus adds or removes it.
 
 ## Inventory, loot and trade
 
@@ -262,7 +267,8 @@ Questions you can ask:
 The action bar:
 
 - Tab: open the action bar. Its parts follow the game's bar from left to right: Character,
-  Weapons, Actions, Resources, Reactions, Sections, Turn and rest, Turn order.
+  Weapons, Actions, Resources (with the reactions, on or off), Turn and rest, Turn order. While the game shows one
+  section only, a Sections part before Turn and rest shows all again.
 - Tab and Shift+Tab: next or previous part. Tab past the last part, or Escape, goes back to
   the world.
 - Arrows: move through the actions. Each says whether it can be used, its cost, how it
@@ -271,6 +277,11 @@ The action bar:
   Passives, Custom).
 - Enter: ready the action. On an action you cannot use, Enter says why.
 - Backspace: show or hide the higher levels of a spell that can be cast at a higher level.
+- Backslash (the key left of Enter; # on a German keyboard, * on a French one), then a number
+  key: put the action on that number key (1 to 0, then Minus and Equals). An action already on
+  another number key moves to the new one. The number keys then use it, in the world as in the
+  game. Backslash, then Backspace: take it off its number keys again. Escape cancels, and so
+  do ten seconds without a number key, said as "Cancelled". An action on a number key names its key.
 - Space: the action's tooltip.
 
 With an action readied (aiming):
@@ -327,9 +338,11 @@ Navigation:
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
 - Keep the camera facing north (on by default).
-- Keyboard layout: automatic (AZERTY in French, QWERTZ in German, QWERTY otherwise), QWERTY,
-  AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their QWERTY
-  place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W.
+- Keyboard layout: automatic, QWERTY, AZERTY or QWERTZ. Automatic follows the game language.
+  It uses AZERTY for French, QWERTZ for German, Spanish or Latin American keys for the two
+  Spanish locales, ABNT2 for Brazilian Portuguese and US QWERTY otherwise. For example, the
+  route sound is on Ñ on Spanish keyboards and Ç on ABNT2. On AZERTY the game's Ctrl+Z
+  (jump) is said, and pressed, as Ctrl+W. Choose QWERTY to hear the US key names.
 - Pad chords and Pad layout (see [Controller](#controller)).
 - Restore navigation defaults (the keys stay as they are).
 
