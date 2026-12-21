@@ -1013,7 +1013,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Repères personnels</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Placer ou retirer un repère</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1] : [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Or</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Marchandises du marchand</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Votre offre</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Offre du marchand</content>
@@ -1074,7 +1073,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Aucun point de passage découvert</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Voyage rapide impossible pour le moment</content>
   <content contentuid="BG3AccessReward" version="1">Récompense</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Quête</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Vous recevez</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Choisissez-en une</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Pour [1]</content>
@@ -1119,6 +1117,7 @@
   <content contentuid="BG3AccessExamineSurfaces" version="1">Surfaces</content>
   <content contentuid="BG3AccessPinnedTooltip" version="1">Infobulle épinglée</content>
   <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], points de caractéristique disponibles, [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">Vide. Gauche et Droite le placent.</content>
   <content contentuid="BG3AccessPercentValue" version="1">[1] pour cent</content>
   <content contentuid="BG3AccessBookTitle" version="1">Livre : [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Difficulté : [1]</content>
@@ -1159,6 +1158,17 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Se faufiler</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Entrée, activer</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Retour arrière, clic droit</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], placer sur une touche numérique</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Barre oblique inverse</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Appuyez sur une touche numérique. Retour arrière l'enlève de ses touches, Échap annule</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Annulé</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">Le jeu ne l'a pas pris</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">[1] introuvable sur sa barre, aucune touche modifiée</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">[1] : aucun emplacement pour la touche [2]</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] n'est sur aucune touche numérique</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] sur la touche [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">Moins</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">Égal</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Flèches gauche et droite, changer la valeur</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Espace, infobulle</content>
   <content contentuid="BG3AccessKeysZones" version="1">Ctrl+flèche haut et Ctrl+flèche bas, passer d'une zone à l'autre</content>

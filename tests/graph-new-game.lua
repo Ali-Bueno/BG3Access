@@ -106,7 +106,10 @@ local snapshot = assert(Host.snapshot())
 check(snapshot.key == "DMSettings/presets", "difficulty takes priority over Main Menu")
 check(entry(snapshot, "preset").value == "Explorer", "preset uses game localized Title.Str")
 check(entry(snapshot, "preset/description").label == "Story focused.", "description is independently readable")
-check(entry(snapshot, "preset/description").stop == "description", "description has its own Tab zone")
+check(entry(snapshot, "preset/description").stop == "actions" and entry(snapshot, "button/ConfirmBtn").stop == "actions",
+    "the description is the row above the buttons, in their stop")
+check(entry(snapshot, "button/ConfirmBtn").position.count == 3, "the buttons keep their own count: "
+    .. tostring(entry(snapshot, "button/ConfirmBtn").position.count))
 local crossplay = node("ls.LSToggleButton", { Name = "CrossplayBtn", DataContext = model }, {
     node("TextBlock", { Text = "Crossplay" }) })
 dm.children[#dm.children + 1] = crossplay; model.props.Crossplay = false
@@ -124,6 +127,14 @@ check(not Host.perform(snapshot.context, "preset", "adjust", -1)
 presetList.props.SelectedIndex = 1 -- selection reported after the game handles its real key
 snapshot = Host.snapshot()
 check(entry(snapshot, "preset").value == "Honour", "new selected value is read back")
+-- Details sits on the Honour preset's card, which the carousel draws beside the selected one.
+more.props.DataContext = model.props.Presets[2]
+presetList.props.SelectedIndex = 0
+check(not entry(Host.snapshot(), "button/MoreInfoButton"), "Details is not offered from another preset's card")
+presetList.props.SelectedIndex = 1
+snapshot = Host.snapshot()
+check(entry(snapshot, "button/MoreInfoButton") ~= nil, "Details is offered on the preset whose card holds it")
+more.props.DataContext = nil
 check(Host.perform(snapshot.context, "button/MoreInfoButton", "activate"), "Honour information invokes real button")
 local modalSnapshot = Host.snapshot()
 check(modalSnapshot.key:find("DMSettingsMoreInfo", 1, true) == 1, "modal wins regardless of widget traversal order")
@@ -215,13 +226,13 @@ step("ESCAPE")
 check(nav.status().tooltipDepth == 0 and not owns("LEFT"), "closing tooltip restores native preset input")
 step("TAB")
 check(nav.status().focus == "preset/description" and owns("LEFT") and owns("RIGHT"),
-    "first Tab lands in description and prevents difficulty changes from that zone")
-check(spoken[#spoken]:find("Description. Story focused.", 1, true), "description zone is named on entry")
+    "first Tab lands on the description above the buttons and prevents difficulty changes from there")
+check(spoken[#spoken]:find("Story focused.", 1, true), "the description is said on entry: " .. tostring(spoken[#spoken]))
 step("TAB", true)
 check(nav.status().focus == "preset" and not owns("LEFT"), "Shift Tab returns to native difficulty selector")
 check(spoken[#spoken] == "Difficulty, Explorer", "returning to difficulty speaks its short label and value without list role")
-step("TAB"); step("TAB")
-check(nav.status().focus == "button/MoreInfoButton", "Tab moves to difficulty actions")
+step("TAB"); step("DOWN")
+check(nav.status().focus == "button/MoreInfoButton", "Down from the description reaches the difficulty actions")
 step("RETURN"); step()
 check(nav.status().screen:find("DMSettingsMoreInfo", 1, true) == 1, "navigator attaches to information modal")
 step("ESCAPE"); step()
@@ -240,7 +251,8 @@ local msgModel = node("ls.DCMessageBox", { Context = "ConfirmNewGame" })
 local accept = button("Btn", "Yes", nil, { BoundEvent = "UIAccept" })
 local reject = button("Btn", "No", nil, { BoundEvent = "UICancel" })
 local message = node("ls.UIWidget", { Name = "Dialog_box", ContextName = "MessageBox", DataContext = msgModel }, {
-    node("TextBlock", { Text = "Confirm" }), node("TextBlock", { Text = "Start with these rules?" }), accept, reject })
+    node("TextBlock", { Name = "Title", Text = "Confirm" }), node("TextBlock", { Name = "Message", Text = "Start with these rules?" }),
+    accept, reject })
 local formattedMessage = message.children[2]
 formattedMessage.props.Text = "[ForceUpdate]"
 formattedMessage.props.Inlines = { node("Run", { Text = "Start with " }),
@@ -249,20 +261,51 @@ canvas.children = { dm, message }
 snapshot = Host.snapshot()
 check(snapshot.back == "button/2" and #snapshot.entries == 4, "repeated message-box button names have distinct actions")
 check(entry(snapshot, "text/2").label == "Start with these rules?", "popup reads formatted runs instead of ForceUpdate sentinel")
+check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "text/2",
+    "a question says all its text and opens on its message, not on its title or an answer: "
+    .. tostring(snapshot.title) .. " " .. tostring(snapshot.initialKey))
+check(entry(snapshot, "text/1").stop == "actions" and entry(snapshot, "button/2").stop == "actions",
+    "its lines sit above the answers in one stop, with no Tab between them")
 local tutorialModel = node("ls.DCMessageBox", { CheckBoxLabelProperty = "Enable tutorials", CheckBoxValueProperty = true })
 local tutorialCheck = node("ls.LSToggleButton", { Name = "CheckBox", DataContext = tutorialModel })
 tutorialCheck.click = function() tutorialModel.props.CheckBoxValueProperty = not tutorialModel.props.CheckBoxValueProperty end
 local tutorialRow = node("StackPanel", {}, { tutorialCheck, node("TextBlock", { Text = "Enable tutorials" }) })
-message.children[#message.children + 1] = tutorialRow
+-- MessageBoxTemplates draws the checkbox with the text, above the answers (DialogBoxItemsControl).
+table.insert(message.children, 3, tutorialRow)
 local tutorialSnapshot = Host.snapshot()
-local tutorialKey = "button/3"
+local tutorialKey = "button/1"
 check(entry(tutorialSnapshot, tutorialKey).role == "TickBox" and entry(tutorialSnapshot, tutorialKey).value == true
     and not entry(tutorialSnapshot, "text/3"), "icon-only tutorial checkbox uses its sibling label binding and real value once")
+do
+    local order = {}
+    for i, row in ipairs(tutorialSnapshot.entries) do order[i] = row.key end
+    check(table.concat(order, ",") == "text/1,text/2,button/1,button/2,button/3" and tutorialSnapshot.initialKey == "text/2",
+        "the new game box: its text, then the tutorials choice, then Yes and No, opening on the message: " .. table.concat(order, ","))
+    -- Walked as the player walks it: the text said whole, Down to the choice said with its
+    -- state, Down to Yes. Enter on the message presses nothing.
+    local boxNav = Navigator.new(Host, K); boxNav.start(); now = now + 100; boxNav.tick()
+    check(spoken[#spoken] == "Confirm. Start with these rules?" and boxNav.status().focus == "text/2",
+        "the box opens on its message, said whole and once: " .. tostring(spoken[#spoken]))
+    local function press(k)
+        queue[#queue + 1] = { context = published.context, key = k }
+        now = now + 100; boxNav.tick()
+    end
+    local before = clicks
+    press("RETURN"); press("RETURN")
+    check(clicks == before and boxNav.status().focus == "text/2", "Enter on the message, even twice quickly, presses nothing")
+    press("DOWN")
+    check(boxNav.status().focus == "button/1" and spoken[#spoken]:find("Enable tutorials", 1, true)
+        and spoken[#spoken]:find("Enable tutorials, on", 1, true),
+        "Down reaches the tutorials choice, said with its state: " .. tostring(spoken[#spoken]))
+    press("DOWN")
+    check(boxNav.status().focus == "button/2" and spoken[#spoken]:find("Yes", 1, true), "and Down again reaches Yes")
+    boxNav.stop()
+end
 check(Host.perform(tutorialSnapshot.context, tutorialKey, "activate")
     and entry(Host.snapshot(), tutorialKey).value == false, "tutorial checkbox clicks its native control and reports off")
 tutorialCheck.props.IsEnabled = false
 check(not Host.perform(tutorialSnapshot.context, tutorialKey, "activate"), "disabled tutorial checkbox cannot toggle")
-message.children[#message.children] = nil
+table.remove(message.children, 3)
 check(Host.perform(snapshot.context, "button/2", "activate"), "cancel action is independently invokable")
 message.children[2].props.Text = "A different question"
 check(not Host.perform(snapshot.context, "button/1", "activate"), "changed dialog body rejects stale queued confirmation")
@@ -335,6 +378,19 @@ check(Host.perform(snapshot.context, storyId, "focus") and focused == cc and foc
 check(Host.perform(snapshot.context, storyId, "activate") and ccModel.props.SelectedOrigin == storyOrigin,
     "Enter selects through the live IsSelected dependency property")
 check(not Host.perform(snapshot.context, lockedId, "activate"), "locked origin cannot be selected")
+-- The game hangs the reason on a locked origin's portrait as its tooltip (OriginPortraitTemplate,
+-- CCLib_k). Space says the reason, then what the origin is (review of #4, 2026-12-19).
+do
+    local base = lockedItem.children[1]
+    base.props.ToolTip = "Another player chose this origin"
+    lockedOrigin.props.Description = "A hero of the story."
+    local page = Host.tooltip(Host.snapshot().context, lockedId)
+    check(page and page.lines[1].text == "Another player chose this origin" and page.lines[2]
+        and page.lines[2].text == "A hero of the story.",
+        "Space on a locked origin says why it is locked, then what it is: " .. tostring(page and page.lines[1].text))
+    base.props.ToolTip, lockedOrigin.props.Description = nil, nil
+    snapshot = Host.snapshot()
+end
 check(not Host.perform(snapshot.context, "button/GameplayProceedButton", "activate"), "incomplete character cannot continue")
 local ccReader = Navigator.new(Host, K); ccReader.start()
 local function ccStep(key)
@@ -373,6 +429,55 @@ end
 ok, reason = Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus")
 check(not ok and reason == "pending", "unrealized character choice uses bounded native realization")
 check(Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus"), "realized choice is re-resolved on next operation")
+-- Space on a choice reads that choice's own record, chosen or not: the page beside the list
+-- describes only the chosen one. A background's passive is the sentence naming its skills.
+do
+    local acolyte = node("ls.VMSelectable", { Id = "acolyte", Name = "Acolyte", Guid = "bg-acolyte" })
+    -- The model's own text still holds the formatter's argument: the record's is read instead.
+    local soldier = node("ls.VMSelectable", { Id = "soldier", Name = "Soldier", Guid = "bg-soldier", Description = "You fought in [1]." })
+    -- Cannot be picked: the game's reason first, then what it is.
+    local noble = node("ls.VMSelectable", { Id = "noble", Name = "Noble", Guid = "bg-noble", Enabled = false,
+        DisableReason = "Not with this origin." })
+    -- No record for its Guid: the model's own text.
+    local sage = node("ls.VMSelectable", { Id = "sage", Name = "Sage", Guid = "bg-missing", Description = "You studied." })
+    ccModel.props.SelectableBackgrounds = { acolyte, soldier, noble, sage }
+    racePanel.children[#racePanel.children + 1] = node("ListBox", { Name = "backgroundListBox" }, {
+        ccChoice(acolyte, false), ccChoice(soldier, false), ccChoice(noble, false), ccChoice(sage, false) })
+    local words = { h11111111g1111g1111g1111g111111111111 = "You served in a temple.",
+        h33333333g3333g3333g3333g333333333333 = "You served in an army.",
+        h22222222g2222g2222g2222g222222222222 = "You have Proficiency in Insight and Religion." }
+    local translate = Ext.Loca.GetTranslatedString
+    function Ext.Loca.GetTranslatedString(handle) return words[handle] or handle end
+    Ext.StaticData = { Get = function(guid, kind)
+        if guid == "bg-acolyte" and kind == "Background" then
+            return { Description = { Handle = { Handle = "h11111111g1111g1111g1111g111111111111" } }, Passives = "Background_Acolyte" }
+        end
+        if (guid == "bg-soldier" or guid == "bg-noble") and kind == "Background" then
+            return { Description = { Handle = { Handle = "h33333333g3333g3333g3333g333333333333" } } }
+        end
+        if guid == "bg-missing" then error("no such resource") end
+    end }
+    Ext.Stats = { Get = function(name)
+        return name == "Background_Acolyte" and { Description = "h22222222g2222g2222g2222g222222222222;2" } or nil
+    end }
+    local s = assert(Host.snapshot())
+    local page = Host.tooltip(s.context, "choice/backgroundListBox/acolyte")
+    check(page and page.lines[1].text == "You served in a temple."
+        and page.lines[2].text == "You have Proficiency in Insight and Religion.",
+        "Space on an unchosen background reads its own description and the skills it gives")
+    check(Host.tooltip(s.context, "choice/raceListBox/elf") == nil, "a choice with no record of its own gets no page made up for it")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/soldier")
+    check(page and page.lines[1].text == "You served in an army.",
+        "text still holding the game's [1] is passed over for the record's: " .. tostring(page and page.lines[1].text))
+    page = Host.tooltip(s.context, "choice/backgroundListBox/noble")
+    check(page and page.lines[1].text == "Not with this origin." and page.lines[2] and page.lines[2].text == "You served in an army.",
+        "a choice that cannot be picked says why, then what it is")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/sage")
+    check(page and page.lines[1].text == "You studied.", "a record not found leaves the model's own text")
+    Ext.Loca.GetTranslatedString, Ext.StaticData, Ext.Stats = translate, nil, nil
+    racePanel.children[#racePanel.children] = nil
+    ccModel.props.SelectableBackgrounds = nil
+end
 canvas.children = { cc, message }; message.children[#message.children] = nil
 check(Host.snapshot().key:find("MessageBox", 1, true) == 1, "character creation confirmation takes priority over parent")
 canvas.children = { cc }
@@ -596,17 +701,44 @@ do
     check(athleticsEntry and athleticsEntry.value == "Strength" and not entryLabel(skillSnapshot, "Strength"),
         "a skill's line says the skill, then the ability it uses: " .. tostring(athleticsEntry and athleticsEntry.value))
     check(entryLabel(skillSnapshot, "Wisdom").value == "18, primary ability", "an ability's line still says the ability")
+    -- A skill with expertise: the game draws "(×2)" beside it, said with the skill.
+    local function skillItem(skill, ability, name, expert)
+        return node("StackPanel", { Name = "item" }, {
+            node("Control", { ToolTip = name .. " explanation",
+                DataContext = node("ls.VMSkill", { Skill = skill, Ability = ability, IsExpert = expert }) },
+                { node("TextBlock", { Text = name }) }),
+            node("TextBlock", { Text = "(×2)", IsVisible = expert }),
+            node("TextBlock", { Name = "separator", Text = ", " }) })
+    end
+    summary.children = { abilityStat, node("ItemsControl", {}, {
+        skillItem("Stealth", "Dexterity", "Stealth", false), skillItem("Survival", "Wisdom", "Survival", true) }) }
+    skillSnapshot = assert(Host.snapshot())
+    check(entryLabel(skillSnapshot, "Survival (×2)") and not entryLabel(skillSnapshot, "(×2)"),
+        "a skill's expertise mark is said with the skill, not as a line alone")
+    check(entryLabel(skillSnapshot, "Stealth"), "a skill without expertise keeps its plain name")
+    check(Host.tooltip(skillSnapshot.context, entryLabel(skillSnapshot, "Survival (×2)").key).lines[1].text == "Survival explanation",
+        "a skill with expertise keeps its own tooltip")
     summary.children = summaryChildren
 end
 
 -- Quit confirmation is the same game-owned MessageBox, even without CC or
 -- difficulty underneath it. Closing any modal must not announce a dying parent.
 canvas.children = { main, message }
+-- A box whose answers are all greyed out (the game still busy) opens on a line, not on nothing.
+accept.props.IsEnabled, reject.props.IsEnabled = false, false
+do
+    local s = assert(Host.snapshot())
+    local opens = s.initialKey and entry(s, s.initialKey)
+    check(opens and opens.enabled ~= false, "with no answer to give the box opens on its text: " .. tostring(s.initialKey))
+end
+accept.props.IsEnabled, reject.props.IsEnabled = nil, nil
 local quitSnapshot = assert(Host.snapshot())
 check(quitSnapshot.modal and quitSnapshot.key:find("MessageBox", 1, true) == 1,
     "main-menu confirmation takes priority and exposes its actual controls")
 local dialogNav = Navigator.new(Host, K); dialogNav.start(); now = now + 100; dialogNav.tick()
 check(not spoken[#spoken]:find("Confirm. Confirm", 1, true), "dialog title is not repeated on its first text line")
+check(spoken[#spoken] == quitSnapshot.title and #quitSnapshot.title > #"Confirm" and not spoken[#spoken]:find("Yes", 1, true)
+    and dialogNav.status().focus == "text/2", "the question is heard whole, and the cursor opens on its message: " .. tostring(spoken[#spoken]))
 local beforeDismiss = #spoken
 canvas.children = { cc }; now = now + 100; dialogNav.tick()
 check(not dialogNav.active and not published and #spoken == beforeDismiss,
@@ -615,6 +747,49 @@ canvas.children = { cc, node("ls.UIWidget", { Name = "LoadingScreen" }) }
 now = now + 100; dialogNav.tick()
 check(#spoken == beforeDismiss and not dialogNav.active, "loading cancels pending parent announcement")
 dialogNav.stop()
+-- Every box opens on its own text: a box that replaces another with the same title, and the
+-- same box met again, never keep the cursor where the last one was left (review of #3).
+do
+    local function box(question, countdown)
+        local children = { node("TextBlock", { Text = "Confirm" }), node("TextBlock", { Text = question }) }
+        if countdown then children[#children + 1] = node("TextBlock", { Name = "CountdownTimer", Text = countdown }) end
+        children[#children + 1] = button("Btn", "Yes", nil, { BoundEvent = "UIAccept" })
+        children[#children + 1] = button("Btn", "No", nil, { BoundEvent = "UICancel" })
+        return node("ls.UIWidget", { Name = "Dialog_box", ContextName = "MessageBox",
+            DataContext = node("ls.DCMessageBox", {}) }, children)
+    end
+    local boxNav = Navigator.new(Host, K)
+    local function press(k)
+        queue[#queue + 1] = { context = published.context, key = k }
+        now = now + 100; boxNav.tick()
+    end
+    canvas.children = { main, box("Delete this save?") }
+    boxNav.start(); now = now + 100; boxNav.tick()
+    press("DOWN"); press("DOWN")
+    check(boxNav.status().focus == "button/1", "the player walks down to Yes")
+    canvas.children = { main, box("Overwrite this save?") }; now = now + 100; boxNav.tick()
+    check(boxNav.status().focus == "text/1" and spoken[#spoken] == "Confirm. Overwrite this save?",
+        "a box replacing another opens on its own text and says it whole: " .. tostring(boxNav.status().focus)
+        .. " " .. tostring(spoken[#spoken]))
+    press("DOWN"); press("DOWN")
+    canvas.children = { main }; now = now + 100; boxNav.tick()
+    canvas.children = { main, box("Overwrite this save?") }; now = now + 100; boxNav.tick()
+    check(boxNav.status().focus == "text/1", "the same box met again opens on its text: " .. tostring(boxNav.status().focus))
+    -- A countdown (keep these display settings): the question once, then each new number alone.
+    local timed = box("Keep these display settings?", "10")
+    canvas.children = { main, timed }; now = now + 100; boxNav.tick()
+    check(spoken[#spoken] == "Confirm. Keep these display settings? 10" and boxNav.status().focus == "text/1",
+        "the countdown box says its question and the seconds left as it opens: " .. tostring(spoken[#spoken]))
+    press("DOWN"); press("DOWN"); press("DOWN")
+    check(boxNav.status().focus == "button/1", "Down passes the seconds and reaches Yes: " .. tostring(boxNav.status().focus))
+    local before = #spoken
+    timed.children[3].props.Text = "9"; now = now + 100; boxNav.tick()
+    check(#spoken == before + 1 and spoken[#spoken] == "9" and boxNav.status().focus == "button/1",
+        "each second says only the new number and keeps the cursor: " .. tostring(spoken[#spoken]))
+    timed.children[3].props.Text = "8"; now = now + 100; boxNav.tick()
+    check(#spoken == before + 2 and spoken[#spoken] == "8", "and again the next second")
+    boxNav.stop()
+end
 canvas.children = { main, message }
 local quitClicks = clicks
 accept.click = function() canvas.children = {} end
@@ -680,6 +855,9 @@ check(entry(snapshot, "button/femaleBtn").selected
     and entry(snapshot, "button/femaleBtn").label == "Body type 1: feminine figure, slender and of average height"
     and entry(snapshot, "button/maleBtn").label == "Body type 2: masculine figure, slender and of average height",
     "guardian body buttons read displayed numbers and model selected state without Nullable Bool")
+check(entry(snapshot, "button/femaleBtn").stop == "body" and entry(snapshot, "button/maleBtn").stop == "body"
+    and snapshot.stopTitles.body ~= nil and entry(snapshot, "button/randomNew").stop == "actions",
+    "the guardian's body types are a stop of their own, named, apart from the page's actions")
 check(Host.perform(snapshot.context, "button/maleBtn", "activate") and ccModel.props.BodyTypeAndShape == "Male",
     "body type invokes its native radio button handler")
 local generalHeader = node("ContentControl", {}, { node("TextBlock", { Text = "Piercing" }) })
@@ -836,11 +1014,22 @@ local scoreName = node("Control", { Name = "AbilityName", ToolTip = "Strength de
 local abilityRow = node("Grid", { Name = "AbilityRoot",
     TemplatedParent = node("ContentPresenter", { DataContext = score }) }, {
     scoreName, reduce, scoreText, increase })
-local bonusModel = node("ls.VMAbility", { Ability = "Strength", Improvement = 0 })
-local bonusButton = button("button", nil, function() bonusModel.props.Improvement = 2 end, { DataContext = bonusModel })
+-- A bonus column: one button per ability; pressing one moves the bonus there, pressing the one
+-- that holds it takes it off (DeselectAbilityBonus). The first, Strength, is switched off here.
+local bonusModels, bonusButtons = {}, {}
+for i, ability in ipairs({ "Strength", "Dexterity", "Constitution" }) do
+    local model = node("ls.VMAbility", { Ability = ability, Improvement = 0 })
+    bonusModels[i] = model
+    bonusButtons[i] = button("button", nil, function()
+        local held = model.props.Improvement > 0
+        for _, other in ipairs(bonusModels) do other.props.Improvement = 0 end
+        if not held then model.props.Improvement = 2 end
+    end, { DataContext = model, IsEnabled = i ~= 1 })
+end
 local bonusColumn = node("StackPanel", { Name = "BonusColumn" }, {
-    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButton })
-local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, { bonusColumn })
+    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButtons[1], bonusButtons[2], bonusButtons[3] })
+local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, {
+    node("TextBlock", { Name = "AbilityBonusSectionTitle", Text = "Assign Bonus" }), bonusColumn })
 local recommended = button("Recommend", "Recommended", function() scoreText.props.Text = "10" end)
 local reset = button("Reset", "Reset", function() scoreText.props.Text = "8" end)
 local editSkills = node("ls.LSToggleButton", { Name = "editSkillsButton" }, { node("TextBlock", { Text = "Edit skills" }) })
@@ -850,8 +1039,9 @@ abilityPanel.children = { abilityRow, bonusPanel, points,
 gameplay.children = { abilityTab, abilityPanel }
 cc.children = { gameplay }; canvas.children = { cc }
 snapshot = assert(Host.snapshot())
-check(entry(snapshot, "ability/Strength").value == "8" and entry(snapshot, "ability/Strength").adjust,
-    "ability row exposes its displayed score for horizontal adjustment")
+check(entry(snapshot, "ability/Strength").value == "8, ability points available, 27" and entry(snapshot, "ability/Strength").adjust,
+    "ability row exposes its displayed score for horizontal adjustment, with the points left: "
+    .. tostring(entry(snapshot, "ability/Strength").value))
 beforeClicks = clicks
 check(Host.perform(snapshot.context, "ability/Strength", "focus") and clicks == beforeClicks,
     "focusing ability score never spends points")
@@ -859,12 +1049,73 @@ check(not Host.perform(snapshot.context, "ability/Strength", "adjust", -1) and c
     "point-buy lower bound is enforced by the game button")
 check(Host.perform(snapshot.context, "ability/Strength", "adjust", 1), "point buy uses real increase button")
 snapshot = Host.snapshot()
-check(entry(snapshot, "ability/Strength").value == "9" and entry(snapshot, "ability/points").value == "26",
-    "score and remaining budget are read back after native action")
+check(entry(snapshot, "ability/Strength").value == "9, ability points available, 26" and not entry(snapshot, "ability/points"),
+    "score and remaining budget are read back together after native action, with no row of the points alone")
 check(Host.tooltip(snapshot.context, "ability/Strength").lines[1].text == "Strength description.",
     "score tooltip opens its real label owner")
-check(Host.perform(snapshot.context, "bonus/+2/Strength", "activate")
-    and entry(Host.snapshot(), "bonus/+2/Strength").selected, "bonus uses game MultiBinding click and reports selected mark")
+local bonusRow = "bonus/1/+2"
+check(entry(snapshot, bonusRow) and entry(snapshot, bonusRow).adjust and entry(snapshot, bonusRow).value == "empty"
+    and entry(snapshot, bonusRow).label == "Assign Bonus +2",
+    "a bonus is one row named by the section and the bonus, with the ability that holds it as its value")
+-- Enter on an empty bonus presses nothing and says how to place it (review of #4, 2026-12-19).
+beforeClicks = clicks
+check(entry(snapshot, bonusRow).activate and Host.perform(snapshot.context, bonusRow, "activate")
+    and spoken[#spoken] == "Empty. Left and Right place it." and clicks == beforeClicks
+    and bonusModels[2].props.Improvement == 0 and bonusModels[3].props.Improvement == 0,
+    "Enter on an empty bonus says how to place it and presses nothing: " .. tostring(spoken[#spoken]))
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Right on an empty bonus reaches the first ability the game allows, though the first of all is switched off")
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", -1) and bonusModels[2].props.Improvement == 2,
+    "Left passes over a switched-off ability, and with none before it the bonus stays")
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Constitution",
+    "Right moves the bonus on to the next ability")
+snapshot = Host.snapshot()
+check(Host.perform(snapshot.context, bonusRow, "adjust", -1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Left moves it back")
+snapshot = Host.snapshot()
+check(entry(snapshot, bonusRow).activate and Host.perform(snapshot.context, bonusRow, "activate")
+    and entry(Host.snapshot(), bonusRow).value == "empty", "Enter on a held bonus takes it off with the game's own button")
+-- Only the ability holding the bonus is on: Left and Right have nowhere to go, Enter still frees it.
+bonusModels[2].props.Improvement = 2; bonusButtons[3].props.IsEnabled = false
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", 1) and not Host.perform(snapshot.context, bonusRow, "adjust", -1)
+    and Host.perform(snapshot.context, bonusRow, "activate") and bonusModels[2].props.Improvement == 0,
+    "a bonus that cannot move can still be taken off")
+bonusButtons[3].props.IsEnabled = true
+-- A second bonus, +1, holding Dexterity: the +2 passes over the ability that holds it, as over
+-- one switched off, whatever the game would do with the press (review of #4, 2026-12-19).
+local plusOneModels, plusOneButtons = {}, {}
+for i, ability in ipairs({ "Strength", "Dexterity", "Constitution" }) do
+    local model = node("ls.VMAbility", { Ability = ability, Improvement = i == 2 and 1 or 0 })
+    plusOneModels[i] = model
+    plusOneButtons[i] = button("button", nil, function()
+        for _, other in ipairs(plusOneModels) do other.props.Improvement = 0 end
+        model.props.Improvement = 1
+    end, { DataContext = model })
+end
+local plusOneColumn = node("StackPanel", { Name = "BonusColumn" }, {
+    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+1" }), plusOneButtons[1], plusOneButtons[2], plusOneButtons[3] })
+bonusPanel.children[#bonusPanel.children + 1] = plusOneColumn
+snapshot = Host.snapshot()
+check(entry(snapshot, "bonus/2/+1").value == "Dexterity", "the second bonus is its own row: " .. tostring(entry(snapshot, "bonus/2/+1").value))
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and bonusModels[3].props.Improvement == 2
+    and plusOneModels[2].props.Improvement == 1,
+    "Right on the +2 passes over the ability that holds the +1 and leaves the +1 where it is")
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", -1) and bonusModels[3].props.Improvement == 2,
+    "Left on the +2 does not land on the ability that holds the +1")
+check(not Host.perform(snapshot.context, "bonus/2/+1", "adjust", 1) and plusOneModels[2].props.Improvement == 1,
+    "the +1 passes over the ability that holds the +2 the same way")
+check(Host.perform(snapshot.context, "bonus/2/+1", "adjust", -1) and plusOneModels[1].props.Improvement == 1,
+    "the +1 still moves to an ability no other bonus holds")
+table.remove(bonusPanel.children)
+for _, model in ipairs(bonusModels) do model.props.Improvement = 0 end
+snapshot = Host.snapshot()
+check(entry(snapshot, "ability/Recommend").stop == "choices" and entry(snapshot, "ability/Recommend").label == "Assign points, Recommended"
+    and entry(snapshot, "ability/editSkillsButton").stop == "choices",
+    "the buttons that act on the abilities and skills stand after them, named for what they act on: "
+    .. tostring(entry(snapshot, "ability/Recommend").label))
 check(Host.perform(snapshot.context, "ability/Recommend", "activate") and scoreText.props.Text == "10",
     "recommended scores invoke the game action")
 check(Host.perform(snapshot.context, "ability/Reset", "activate") and scoreText.props.Text == "8", "reset invokes the game action")
@@ -1009,7 +1260,8 @@ check(owns("TAB") and owns("ESCAPE") and not owns("LEFT") and not owns("SPACE") 
 nameField.props.Text = "New name"; step()
 check(entry(Host.snapshot(), "name").value == "New name", "native edited name is read back")
 step("TAB")
-check(nav.status().focus == "button/namingToGameplay" and owns("RETURN") and owns("LEFT"), "Tab leaves editing and restores graph actions")
+check(nav.status().focus == "button/namingToCompanion" and owns("RETURN") and owns("LEFT"),
+    "one Tab leaves editing and lands on the button that goes on: " .. tostring(nav.status().focus))
 ccModel.props.Validity.props.Name = false; continueName.props.IsEnabled = false
 check(entry(Host.snapshot(), "name").reason == "Invalid name"
     and not Host.perform(snapshot.context, "button/namingToCompanion", "activate"), "invalid name is announced and native continuation stays disabled")
