@@ -3423,6 +3423,19 @@ function M.new()
         if not s.places[level.."/"..gid] then s.places[level.."/"..gid]=true; s.dirty=true; flush(s) end
         return true
     end
+    -- Whether the place of a row's id counts as explored now, or the party stands in it (here):
+    -- a walk through a door ends there when its row is gone (a11y-world watchPassage).
+    function h.placeExplored(id,here)
+        local level,gid=tostring(id or ""):match("^place/(.+)/([^/]+)$")
+        if not level or level~=roomLevel() then return false end
+        for _,g in ipairs(h.placeGroupsOf(level) or {}) do
+            if g.id==gid then
+                if here then for _,row in ipairs(g.rows) do if inRing(row,here) then return true end end end
+                return placeExplored(level,g,seenEver())
+            end
+        end
+        return false
+    end
     function h.unexploredPlaces(out,actor,options)
         local here=actor and actor.position
         if not here then return end

@@ -990,6 +990,17 @@ function M.new(host,keys,audio,combat,field)
         if item and item.id then
             local found
             for _,it in ipairs(n.items) do if it.id==item.id then found=it; break end end
+            -- The place set out for, its row gone because the party now stands in it or it is
+            -- explored (a cave entrance leads into the cave's own place): arrived. The fallbacks
+            -- below took the next door's row and walked on through a second hatch to a place not
+            -- chosen, unsaid (review of #8, 2026-12-21).
+            local place=item.placeId or (item.placeRow and item.id) or nil
+            if not found and place and host.placeExplored and host.placeExplored(place,n.actor.position) then
+                journal("arrive",{target=item.name,result="placeReached",passages=pw.count})
+                if host.placeVisited then host.placeVisited(place); n.lastScan=-math.huge end
+                speak(T("GuideArrived", "Arrived; the target is near"))
+                return
+            end
             -- A door's row of unexplored places (host.unexploredPlaces) is gone on the far side,
             -- where each place has its own row: its first place, else of the others behind it the
             -- one nearest the cursor. A row the player had selected stays selected under its new id.

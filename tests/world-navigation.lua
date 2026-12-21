@@ -1111,6 +1111,49 @@ do
         "past the second door the walk ends at the place it set out for: "..said)
     check(g.nav.status().selected==room.id,"and that place's row is selected: "..tostring(g.nav.status().selected))
 end
+-- The place set out for is reached through the first door (a cave entrance leads into the
+-- cave's own place): its row is gone, and the walk ends there, arrived, instead of taking the
+-- next door's row and going on through a second hatch (review of #8, 2026-12-21).
+do
+    local g=fixture()
+    local cave={id="place/A/CAVE",name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,520},visible=true}
+    local yard={id="place/A/YARD",name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,560},visible=true}
+    local first={id="placedoor/A/3",name="2 unexplored places",kind="places",placeRow=true,marker=true,near=3,
+        position={0,0,10},visible=true,entrance=true,door=3,passage="hatch",behind=2,
+        placeId=cave.id,places={[cave.id]=true,[yard.id]=true}}
+    -- Inside the cave, the next door holds the other place behind the first one.
+    local next={id="placedoor/A/9",name="Unexplored place",kind="places",placeRow=true,marker=true,near=3,
+        position={500,0,540},visible=true,entrance=true,door=9,passage="cellar",behind=1,
+        placeId=yard.id,places={[yard.id]=true}}
+    g.items[#g.items+1]=first
+    local doors={hatch={id="hatch",entity="hatch entity",name="Wooden hatch",kind="exits",position={0,0,10},visible=false},
+        cellar={id="cellar",entity="cellar entity",name="Cellar door",kind="exits",position={500,0,540},visible=false}}
+    local resolve=g.host.resolve
+    g.host.resolve=function(id) return doors[id] or resolve(id) end
+    g.host.passageName=function(p) return p=="cellar" and "cellar door" or "wooden hatch" end
+    g.host.path=function(from,to)
+        if from[1]>=100 then return {reached=true,cost=20,nodes={{from[1],0,from[3]+5},{to[1],0,to[3]-2}},destination={to[1],0,to[3]-2}} end
+        return {reached=true,cost=9,nodes={{0,0,5},{0,0,9}},destination={0,0,9}}
+    end
+    local inCave=false
+    g.host.placeExplored=function(id) return inCave and id==cave.id end
+    g.key("PAGEUP",2)
+    while g.nav.status().selected~=first.id and #g.spoken<40 do g.key("PAGEDOWN") end
+    g.key("I")
+    g.actor({context="A/player",position={0,0,9},entity="player",name="Player",combat=false}); g.tick(0.1)
+    check(g.acted[#g.acted].target=="hatch entity","the walk goes through the door")
+    local orders=#g.acted
+    for i=#g.items,1,-1 do if g.items[i]==first then table.remove(g.items,i) end end
+    g.items[#g.items+1]=next
+    inCave=true
+    g.actor({context="A/player",position={500,0,500},entity="player",name="Player",combat=false})
+    g.tick(0.1); g.tick(2); g.tick(0.1)
+    local said=g.spoken[#g.spoken] or ""
+    check(#g.acted==orders and said=="Arrived; the target is near",
+        "in the place set out for the walk ends, arrived, and goes through no other door: "..said)
+end
 -- A passage the game keeps from plain use (live 2026-12-13, the stony crevice: InteractionDisabled,
 -- I did nothing) is said and not walked to; a walk to a passage that stops a few metres short
 -- (the game's approach to the item) uses it from there.

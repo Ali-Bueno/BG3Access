@@ -1915,8 +1915,14 @@ do
     for _,g in ipairs(ph.placeGroupsOf("TST_B")) do g.target,g.targetRegion=nil,nil end
     out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{})
     check(out[1] and out[1].position[2]==0,"a floor outside the place's heights is never its point: "..tostring(out[1] and out[1].position[2]))
+    -- Standing in it counts for a walk through its door; standing outside does not.
+    local id=out[1].id
+    check(ph.placeExplored(id,{50,0,50}) and not ph.placeExplored(id,{-50,0,-50}),
+        "a place counts as reached while the party stands in it, not outside")
+    check(not ph.placeExplored("place/OTHER/CAMP",{50,0,50}),"a place of another level is never reached here")
     -- Getting there counts it as stood in.
     check(ph.placeVisited(out[1].id),"a place walked to is marked")
+    check(ph.placeExplored(id,{-50,0,-50}),"and then counts as explored from anywhere")
     out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{})
     check(#out==0,"and is no longer listed")
     _G.PlaceData,_G.Nav=places,nav
