@@ -538,18 +538,28 @@ function M.new(ui)
             end
         end
         if not follow then
-            local now, line = ui.time and tonumber(ui.time()) or nil, nil
+            -- Every item that left, or stayed past the limit, since the last read is said, given
+            -- first, each kind in the labels' order: two given before one read were said as one,
+            -- which one by chance (review of #12, 2026-12-21).
+            local now, given, refused = ui.time and tonumber(ui.time()) or nil, {}, {}
             for key, wait in pairs(donating) do
                 if key == "model" then
                 elseif not present[key] then
-                    line, donating[key] = ui.format("DonateGiven", "Given: %s", wait.label), nil
+                    given[#given + 1], donating[key] = wait.label, nil
                 elseif now and wait.since and now - wait.since >= DONATE_LIMIT then
-                    line, donating[key] = ui.format("DonateRefused", "Not given: %s", wait.label), nil
+                    refused[#refused + 1], donating[key] = wait.label, nil
                 end
             end
-            if line then notices = notices + 1; notice = { text = line, id = notices } end
+            table.sort(given); table.sort(refused)
+            local lines = {}
+            for _, label in ipairs(given) do lines[#lines + 1] = ui.format("DonateGiven", "Given: %s", label) end
+            for _, label in ipairs(refused) do lines[#lines + 1] = ui.format("DonateRefused", "Not given: %s", label) end
+            if #lines > 0 then notices = notices + 1; notice = { text = ui.sentences(lines), id = notices } end
         end
-        local found, bindings = finish(tostring(model) .. (notice and ":" .. notice.id or ""))
+        -- The last notice's number stays in the context until the next one: taken out once the
+        -- notice was over, the unchanged page read as a new screen and its title was said again
+        -- (review of #12, 2026-12-21).
+        local found, bindings = finish(tostring(model) .. ":" .. notices)
         if notice and not follow then
             -- Said with the title as the changed page is read; a later read of the same rows keeps it.
             if notice.context == nil then notice.context = found.context end

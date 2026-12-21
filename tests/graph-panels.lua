@@ -222,6 +222,27 @@ local given = s.context
 s = assert(Host.snapshot())
 check(s.title == "Given: Amulet of Misty Step. Consumable Items" and s.context == given,
     "a later read of the same page keeps it and is no new screen")
+-- The rows changing for another reason while the notice is up is one new screen, not two: the
+-- notice's number stays in the context (review of #12, 2026-12-21: the title came once more).
+local galeList = built[2].children[1].children[2]
+local cloak = item("Cloak of Displacement", { EntityUUID = "cloak" })
+galeList.children = { node("ListBoxItem", { DataContext = node("ls.VMInventorySlot", { Object = cloak }) },
+    { node("ContentPresenter", { Name = "Presenter", ToolTip = node("ls.LSTooltip") }) }) }
+s = assert(Host.snapshot())
+local moved = s.context
+check(moved ~= given and s.title == "Consumable Items", "rows changed for another reason are a changed page, without the notice")
+s = assert(Host.snapshot())
+check(s.context == moved and s.title == "Consumable Items", "and the next read of the same rows is no new screen: " .. s.context)
+-- Two items gone before one read are both said, in the labels' order (review of #12, 2026-12-21).
+local cloakCell = galeList.children[1]
+check(Host.perform(s.context, "party/2/cloak", "activate") and Host.perform(s.context, "party/1/ring", "activate"),
+    "two items are fed one after the other")
+galeList.children = {}; tavList.children = {}
+s = assert(Host.snapshot())
+check(s.title == "Given: Cloak of Displacement. Given: Ring of Protection. Consumable Items",
+    "both are said as given: " .. s.title)
+galeList.children = {}; tavList.children = { ringCell }
+s = assert(Host.snapshot()); given = s.context
 check(Host.perform(s.context, "party/1/ring", "activate"), "the ring is fed")
 clock = 900
 s = assert(Host.snapshot())
