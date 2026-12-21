@@ -8,9 +8,11 @@ below); design docs for players and developers in `docs/`. Replace stale lines.
 
 - Game: Baldur's Gate 3 (Larian). Build played and proven: 27290467 (bg3.exe 6aff07e4), 2026-12-14 (notes/installer-releases.md, v0.12.0); a tester's v4.76.31.656 was older than the proven 4.78.54.485 (same file, 2026-12-14).
 - The mod runs Lua on our build of the BG3 Script Extender (submodule external/bg3se, branch main on glos-access/bg3se), with speech through Prism. Since 2026-12-18 all work goes to glos-access/BG3Access, the shared repo with Alex. Actions builds releases there. Check remote URLs because remote names vary by checkout. Only the first release from glos-access also goes to blindadventurer/BG3Access for installers 1.7. See notes/github.md for outside PRs and issues. Push or post only on the player's word.
-
 - Alex's Steam installation uses the GustavX graft and loose Lua (verified 2026-12-20). The other tested setup uses Mods\BG3Access.pak enabled in modsettings.lsx with loose Lua and no graft. Check `just status` before installing. Use `just push` for Lua reloads and `just install` for a full rebuild and installation with the game closed.
 - SE 014f7d2f fixes a crash during array type registration with MSVC 19.52. Verified on DX11 through the main menu on 2026-12-20. See notes/first-start.md for the dump and checks.
+- Installed on the player's PC 2026-12-19: main at 7aecadc (with #47-#49 and SE 6a798aef, DLL sha 238e0711...);
+  48 tests, check-lua, check-lang pass; starts and walks in the game (player, 2026-12-19); the fight parts of #47 and #49 not yet heard.
+  The set it replaced (Lua of 836349d, SE DLL sha e9f886ba...) is kept in `build/before-2026-12-19` for going back.
 
 ## Stages (where the work stands)
 
@@ -44,6 +46,7 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 - notes/trials.md: how Trials of Tav starts and asks, the main menu freeze with its set on (MCM lock, SE fix), facts for the player (currency, spawns).
 - notes/screens.md: the IMGUI mod windows reader (Trials, MCM), the alchemy page (keyboard and pad), the crafting test kit, the pad's quick menu and action wheel, item banners, pad walk chords.
 - notes/levelup.md: the keyboard level-up (PRs #41-#43), the level-up page read, XP and "can level up", the primary ability wording, spell selection lists.
+- notes/pr-review-2026-12-19.md: outside PR reviews, three rounds (2026-12-19/20/21): verdicts, findings, fixes, trial merges, SE trial build, merge order.
 - notes/test-log.md: one line per in-game test from 2026-12-16 on; earlier tests are in the topic files under their dates.
 
 ## Decisions
@@ -137,7 +140,14 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 ## Open questions
 
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
-- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, waiting for JeanStiletto's fixes. Follow-ups posted on #47 and #49: notes/github.md.
+- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, both answered by JeanStiletto the same day. Follow-ups posted on #47 and #49: notes/github.md.
+- Outside PRs: reviewed in three rounds (2026-12-19, -20, -21), notes/pr-review-2026-12-19.md; the authors fix their own PRs (player,
+  2026-12-19). Merged 2026-12-21 (player's word): #3, #4, #5, #9, #10 into glos-access main ccc4fb3, bg3se#10 and #12 into the fork's
+  main 7b1abc04 (main's pointer moved there); offline tests only, not played, not installed on the PC (it still runs the 2026-12-19
+  install). Answers posted the same day on #2, #3, #5, #6, #8, #11-#14, bg3se#13. Waiting for authors: #6, #12 follow-ups; #8 one fix;
+  #2 two fixes and a rebase; #13 rebase after the others; held: #14 (also #14 vs #51 for issue #50: the player's choice), #11, bg3se#13.
+  #7: the player decides whether to merge without the windmill walk. #2: the player decides on Up/Down in a standing search and two
+  Escapes. #1, #51: no answer since 2026-12-19.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 

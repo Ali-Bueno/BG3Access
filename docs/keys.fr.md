@@ -112,10 +112,14 @@ respécialisation et le grimoire utilisent les mêmes touches.
 
 - Tab et Maj+Tab : passer d'une zone de la page à l'autre.
 - Flèches : se déplacer dans une zone.
-- Flèches gauche et droite : augmenter ou baisser une valeur de caractéristique ; changer une
-  option d'apparence.
+- Flèches gauche et droite : augmenter ou baisser une valeur de caractéristique ; déplacer un
+  bonus (+2, +1) vers la caractéristique précédente ou suivante, en passant celle qui porte
+  l'autre bonus ; changer une option d'apparence. Entrée sur un bonus attribué le retire ; sur
+  un bonus vide, elle dit comment le placer.
 - Entrée : choisir.
-- Espace : infobulle du choix en cours.
+- Espace : infobulle du choix en cours. Sur une race, une classe, un historique, une divinité
+  ou une origine, lit la description de ce choix-là, choisi ou non ; un historique nomme aussi
+  les compétences qu'il donne.
 - Dans le champ du nom : tapez le nom, puis Tab pour quitter le champ.
 
 Le mod indique ce qui n'est pas encore choisi quand une page ne peut pas encore être confirmée.
@@ -126,18 +130,21 @@ Les répliques sont lues comme le jeu les affiche. Les nouvelles réponses ne so
 d'elles-mêmes : appuyez sur une flèche.
 
 - Flèches haut et bas : réponse suivante ou précédente. La première flèche après de nouvelles
-  réponses lit la première.
-- Tab et Maj+Tab : passer des réponses à la réplique en cours, aux bonus et aux actions
-  (l'historique du dialogue est dans les actions).
+  réponses lit la première. Flèche haut depuis la première réponse relit la réplique en cours ;
+  sous la dernière réponse se trouvent l'historique du dialogue et, quand le jeu les propose,
+  le commerce et l'attaque.
 - Origine et Fin : première ou dernière entrée.
 - Entrée : choisir la réponse ou appuyer sur l'action.
 - Espace : détails de l'entrée en cours ; Échap les ferme.
 - Espace sur la réplique elle-même, quand il n'y a pas de réponses : passer la réplique, comme
   dans le jeu.
 
-Écran de jet de dés : le test et son degré de difficulté sont lus en premier. Utilisez ensuite
-les mêmes touches pour les modificateurs, les bonus que vous pouvez ajouter (chacun dit qui le
-donne), Lancer les dés et Continuer. Entrée sur un bonus l'ajoute ou le retire.
+Écran de jet de dés : le test, son degré de difficulté et les bonus proposés sont lus à
+l'ouverture, et le curseur est sur Lancer les dés : Entrée lance. Une fois le résultat connu, le
+curseur passe sur le résultat, et Flèche bas mène à Relancer (quand l'Inspiration le permet)
+puis à Continuer. Flèche haut depuis Lancer les dés relit le test et les
+modificateurs du jet ; Tab mène aux bonus que vous pouvez ajouter (chacun dit qui le donne), et
+Entrée sur un bonus l'ajoute ou le retire.
 
 ## Inventaire, butin et commerce
 
@@ -297,7 +304,10 @@ Ce que vous pouvez demander :
 La barre d'actions :
 
 - Tab : ouvrir la barre d'actions. Ses parties suivent la barre du jeu de gauche à droite :
-  Personnage, Armes, Actions, Ressources, Réactions, Sections, Tour et repos, Ordre des tours.
+  Personnage, Armes, Actions, Ressources (avec les réactions, activées ou non), Tour et repos,
+  Ordre des tours. Tant que le
+  jeu n'affiche qu'une section, une partie Sections avant Tour et repos les affiche toutes à
+  nouveau.
 - Tab et Maj+Tab : partie suivante ou précédente. Tab après la dernière partie, ou Échap,
   revient au monde.
 - Flèches : parcourir les actions. Chacune dit si elle est utilisable, son coût, son mode de
@@ -308,6 +318,12 @@ La barre d'actions :
   pourquoi.
 - Retour arrière : afficher ou masquer les niveaux supérieurs d'un sort qui peut être lancé à un
   niveau supérieur.
+- Barre oblique inverse (la touche à gauche d'Entrée ; * sur un clavier AZERTY), puis une touche
+  numérique : placer l'action sur cette touche (1 à 0, puis Moins et Égal). Une action déjà
+  placée sur une autre touche numérique passe sur la nouvelle. Les touches numériques
+  l'utilisent ensuite, dans le monde comme dans le jeu. Barre oblique inverse, puis
+  Retour arrière : l'enlever de ses touches numériques. Échap annule, de même que dix
+  secondes sans touche numérique, ce qui est annoncé. Une action placée sur une touche numérique dit sa touche.
 - Espace : l'infobulle de l'action.
 
 Avec une action préparée (en visée) :
