@@ -8,7 +8,6 @@ below); design docs for players and developers in `docs/`. Replace stale lines.
 
 - Game: Baldur's Gate 3 (Larian). Build played and proven: 27290467 (bg3.exe 6aff07e4), 2026-12-14 (notes/installer-releases.md, v0.12.0); a tester's v4.76.31.656 was older than the proven 4.78.54.485 (same file, 2026-12-14).
 - The mod runs Lua on our build of the BG3 Script Extender (submodule external/bg3se, branch main on glos-access/bg3se), with speech through Prism. Since 2026-12-18 all work goes to glos-access/BG3Access, the shared repo with Alex. Actions builds releases there. Check remote URLs because remote names vary by checkout. Only the first release from glos-access also goes to blindadventurer/BG3Access for installers 1.7. See notes/github.md for outside PRs and issues. Push or post only on the player's word.
-
 - Alex's Steam installation uses the GustavX graft and loose Lua (verified 2026-12-20). The other tested setup uses Mods\BG3Access.pak enabled in modsettings.lsx with loose Lua and no graft. Check `just status` before installing. Use `just push` for Lua reloads and `just install` for a full rebuild and installation with the game closed.
 - SE 014f7d2f fixes a crash during array type registration with MSVC 19.52. Verified on DX11 through the main menu on 2026-12-20. See notes/first-start.md for the dump and checks.
 - Installed on the player's PC 2026-12-19: main at 7aecadc (with #47-#49 and SE 6a798aef, DLL sha 238e0711...);
@@ -47,7 +46,7 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 - notes/trials.md: how Trials of Tav starts and asks, the main menu freeze with its set on (MCM lock, SE fix), facts for the player (currency, spawns).
 - notes/screens.md: the IMGUI mod windows reader (Trials, MCM), the alchemy page (keyboard and pad), the crafting test kit, the pad's quick menu and action wheel, item banners, pad walk chords.
 - notes/levelup.md: the keyboard level-up (PRs #41-#43), the level-up page read, XP and "can level up", the primary ability wording, spell selection lists.
-- notes/pr-review-2026-12-19.md: review of PRs #1-#10, #51 and bg3se#10: verdicts, findings, fixes, merge order; the re-check of the fixes of 2026-12-20 and bg3se#12.
+- notes/pr-review-2026-12-19.md: outside PR reviews, three rounds (2026-12-19/20/21): verdicts, findings, fixes, trial merges, SE trial build, merge order.
 - notes/test-log.md: one line per in-game test from 2026-12-16 on; earlier tests are in the topic files under their dates.
 
 ## Decisions
@@ -142,7 +141,11 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
 - GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, both answered by JeanStiletto the same day. Follow-ups posted on #47 and #49: notes/github.md.
-- PRs #1-#10 on glos-access, #51 on blindadventurer (new commits 2026-12-18) and bg3se#10 reviewed 2026-12-19, comments posted on all 11 the same day, nothing merged; waiting for the authors (player, 2026-12-19: the authors fix their own PRs, we neither merge nor repair them meanwhile): notes/pr-review-2026-12-19.md. When one is updated, check its points against its comment. State on GitHub 2026-12-20 16:40: JeanStiletto pushed fixes and answered on #2-#8 and #10 (re-checked offline the same day: #4, #6, #7, #10 ready, #3 with follow-ups, #2 and #8 each need one small fix, #5 a live test; answers posted 2026-12-20 17:27 on all eight; waiting for the authors); no answer yet on #1, #9, #51. New, not reviewed: #11 (multiplayer, after #2-#8 and #10), bg3se#12 (steal checks, needed by #8), bg3se#13 (live key bindings, needed by #11's off switch). Alex pushed 50d43b3 to main with SE 014f7d2f (startup crash with MSVC 19.52; makes bg3se#9 needless); not pulled or installed here.
+- Outside PRs: reviewed in three rounds (2026-12-19, -20, -21), notes/pr-review-2026-12-19.md; the authors fix their own PRs (player,
+  2026-12-19). 2026-12-21: #3, #4, #5, #9, #10 ready, #6 and #12 with follow-ups, #7 waits on the windmill walk (author cannot reach it),
+  #8 one small fix and bg3se#12 first, #2 two small fixes and a rebase after #3/#5, #13 rebase after the others, #14, #11, bg3se#13 held;
+  #1, #51 no answer. Comment drafts in build/reviews/2026-12-21/comments, not posted; nothing merged. SE with fork main + bg3se#10/#12/#13
+  builds. Alex's 50d43b3 (SE 014f7d2f) merged into local main 2026-12-21; the PC still runs the 2026-12-19 install.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 
