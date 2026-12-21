@@ -331,8 +331,7 @@ Enterem potwierdzasz albo odmawiasz.
 
 W świecie otwiera je Ctrl+Shift+M. Są też ostatnią kartą opcji gry, o nazwie BG3Access, w menu
 głównym i w menu pod Escape: Tabem przejdź do kart, potem strzałką w prawo do tej karty i
-Enter. Oba sposoby otwierają cztery strony: Nawigacja, Przypisanie klawiszy,
-Skróty kontrolera i Słownik dźwięków.
+Enter. Oba sposoby otwierają trzy strony: Nawigacja, Przypisanie klawiszy i Słownik dźwięków.
 Strzałki w górę i w dół wybierają, Enter otwiera stronę, Escape wraca do stron, a z nich
 zamyka.
 

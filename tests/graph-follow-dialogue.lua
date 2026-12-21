@@ -430,7 +430,7 @@ do
     local savedLang, savedKeys, savedWorld = Lang, WorldKeys, WorldUI
     WorldKeys = assert(loadfile(root .. "/lua/a11y-world-keys.lua"))()
     local cfg = { padPlayStation = true, padChords = true, padLayout = "dpad" }
-    WorldUI = { nav = { config = cfg } }
+    WorldUI = { nav = { config = cfg, enabled = true } }
     local fixture = assert(loadfile(root .. "/tests/localization-fixture.lua"))()
     local es = fixture.read(root, "Spanish")
     Lang = assert(loadfile(root .. "/lua/a11y-lang.lua"))()
@@ -446,6 +446,15 @@ do
         "DualSense labels for tutorial and combat actions")
     check(button("Jump") == "Círculo + D-pad Up" and Host.isPadButton("Equis") and not Host.isPadButton("A"),
         "the scanner layout moves jump onto the cancel-button chord")
+    WorldUI.nav.enabled = false
+    check(button("Jump") == "D-pad Up" and button("ToggleSneak") == "D-pad Down"
+        and not Host.isPadButton("Círculo + D-pad Up"), "Ctrl+Shift+A returns jump and sneak to the game")
+    WorldUI.nav.enabled = true
+    WorldUI.nav.actor = { plain = false, radials = true }
+    check(button("Jump") == "D-pad Up", "the scanner does not take the d-pad on a radial")
+    WorldUI.nav.actor = { plain = true }
+    check(Host.isPadButton("Círculo + D-pad Up") and button("ToggleSneak") == "Círculo + D-pad Down",
+        "the scanner claims vertical directions again on the plain HUD")
     cfg.padLayout = "chords"
     check(button("Jump") == "D-pad Up" and not Host.isPadButton("Círculo + D-pad Up"), "layout updates cached names")
     cfg.padPlayStation = false
@@ -482,17 +491,46 @@ check(snapshot.title == "Movement, 1 of 3. Walk with the left stick. Open in Jou
 check(not has(snapshot.title, "Combat") and not has(snapshot.title, "Tutorial 1"), "neither the other tabs nor the literal counter")
 check(snapshot.padTutorial == snapshot.title, "the selected tutorial can be repeated in full")
 spoken, driven = {}, {}
-Nav.start(); tick(); tick(); tick()
-check(last() == snapshot.title, "the popup is said whole when it opens")
-tabs[1].props.IsSelected, tabs[2].props.IsSelected, tabList.props.SelectedIndex = false, true, 1
-popupBody.props.Text = "Attack with A."
-tick(); tick(); tick()
-check(last() == "Combat, 2 of 3. Attack with A. Open in Journal, A. Close, B" and spoken[#spoken].interrupt == true,
-    "the bumper's move says the next tutorial whole: " .. last())
-count = #spoken
-tick()
-check(#spoken == count and quiet(), "said once; no key taken, nothing pressed")
-Nav.stop()
+do
+    -- A real controller toast over HotBar, with one pad queue for the world and the graph.
+    local keys, graph = WorldKeys, GraphUI
+    WorldKeys, GraphUI = assert(loadfile(root .. "/lua/a11y-world-keys.lua"))(), Nav
+    local context, pending, bound
+    local both = WorldKeys.padChord("TRIGGERS")
+    function Ext.Graph.IsPadEnabled() return true end
+    function Ext.Graph.SetPadContext(value, chords)
+        context = value
+        for _, chord in ipairs(chords) do if chord == both then bound = true end end
+        return true
+    end
+    function Ext.Graph.ResetPad() context, pending = nil, nil end
+    function Ext.Graph.PollPad()
+        if pending then pending = nil; return context, both end
+    end
+    Nav.start(); tick(); tick(); tick()
+    check(last() == snapshot.title, "the popup is said whole when it opens")
+    local utils = Ext.Utils
+    Ext.Utils = { MonotonicTime = function() return now end }
+    local world = assert(loadfile(root .. "/lua/a11y-world-host.lua"))().new()
+    Ext.Utils = utils
+    check(bound and context and Nav.speaks() and not Nav.owns(), "the toast takes both triggers without owning keyboard input")
+    local before = #spoken
+    pending = true
+    world.padPoll()
+    tick()
+    check(#spoken == before + 1 and last() == snapshot.title, "both triggers repeat the toast even when the world polls first")
+    tabs[1].props.IsSelected, tabs[2].props.IsSelected, tabList.props.SelectedIndex = false, true, 1
+    popupBody.props.Text = "Attack with A."
+    tick(); tick(); tick()
+    check(last() == "Combat, 2 of 3. Attack with A. Open in Journal, A. Close, B" and spoken[#spoken].interrupt == true,
+        "the bumper's move says the next tutorial whole: " .. last())
+    count = #spoken
+    tick()
+    check(#spoken == count and quiet(), "said once; no key taken, nothing pressed")
+    Nav.stop()
+    WorldKeys, GraphUI = keys, graph
+    Ext.Graph.SetPadContext, Ext.Graph.IsPadEnabled, Ext.Graph.PollPad, Ext.Graph.ResetPad = nil, nil, nil, nil
+end
 -- The keyboard popup (no TutorialsList) is unchanged.
 canvas.children = { hotbar, node("ls.UIWidget", { Name = "TutorialPopup", ContextName = "TutorialPopupContext" },
     { text("Movement", "txt"), text("Walk with WASD.") }) }

@@ -144,7 +144,7 @@ spellbook lists spells by level with a "prepared" mark; Enter prepares or unprep
 ## The world: turning navigation on and off
 
 - Ctrl+Shift+A: turn the mod's world keys on or off. Off, the world keys go back to the game.
-- Ctrl+Shift+M opens navigation settings, world keys, controller shortcuts and the audio glossary.
+- Ctrl+Shift+M: mod settings: navigation settings, every world key, and the audio glossary.
 
 ## The world: exploration cursor
 
@@ -286,8 +286,8 @@ The action bar:
 
 With an action readied (aiming):
 
-- Period and Comma: next enemy or ally, with the game's hit chance and damage.
-- O: full breakdown of the hit chance and damage.
+- Period and Comma: next enemy or ally, with the game's hit chance.
+- O: hit chance and its modifiers. For damage, read the action tooltip before choosing it.
 - I: use the action on the selected creature.
 - Enter: use the action at the exploration cursor; on a creature or an object that can be
   targeted under the cursor, on that.
@@ -318,7 +318,7 @@ confirm or decline.
 
 Ctrl+Shift+M opens them in the world. They are also the last tab of the game's Options, called
 BG3Access, in the main menu and in the Escape menu: Tab to the tabs, then Right to it and
-Enter. The pages are Navigation, Key bindings, Controller shortcuts and Audio glossary. Up and Down
+Enter. Both open on three pages: Navigation, Key bindings and Audio glossary. Up and Down
 choose, Enter opens a page, Escape goes back to the pages and, from them, closes.
 
 On a page, Left and Right change a setting, Space reads its help. On a key, Enter waits for the
@@ -348,17 +348,13 @@ Navigation:
 
 Key bindings: every world key, one by one, then Restore default keys.
 
-**Controller shortcuts** lists the mod's world and combat buttons for your current layout.
-In the world, hold B and press Start, press Down twice, then A. Up and Down read one shortcut
-at a time, A repeats it and B goes back. The list is read-only. Change the pad layout under
-Navigation. To reassign a keyboard shortcut, use the keyboard on the Key bindings page.
-
-In Navigation, turn on **PlayStation button names** to hear Cross, Circle, Square and Triangle.
-This changes speech only. In a tutorial, press LT and RT together (L2 and R2) to hear it again.
-To learn the sounds from the world, hold B and press Start (Circle and Options), release both,
-then press Up once and A (Cross). Up and Down browse the glossary. A plays the sound again.
-
 ## Controller
+
+In Navigation, turn on **PlayStation button names** for spoken prompts such as Cross,
+Circle, L1 and R2. This changes speech only. The button called View or Create may be
+mapped to the touchpad in Steam Input. Both triggers together repeat the current tutorial.
+For the sound glossary in the world, hold B and press Start (Circle and Options),
+release both, then press Up once and A (Cross).
 
 [Guía en español para jugar con mando](mando.es.md)
 
@@ -388,22 +384,19 @@ Hold B for navigation (tap B alone for the game's B):
 - B + Back: things to use (M).
 - B + L3: move the cursor to the scanner's object (Home).
 - B + Start: mod settings.
-- B + RT walks to the cursor. Move the left stick to stop.
-- B + LT checks who can reach the spot in combat.
 - B and a flick of the left stick: move the cursor one step in that direction.
 
 Hold Back for information (tap Back alone for the game's Back):
 
 - Back + A: where am I (Z).
 - Back + B: cursor position (K).
-- Back + Y: status (R); while aiming, the hit chance and damage (O).
+- Back + Y: status (R); while aiming, the hit chance and modifiers (O).
 - Back + X: turn order (Shift+R).
 - Back + Start: who is around (U).
 - Back + LB and Back + RB: combat log, older or newer line.
 - Back + R3: route sound to the scanner's object.
 - Back + L3: points of interest (B).
 - Back + LT: how far is left to the target (End).
-- Back + RT walks toward the quest target when the quest helper is set to guide.
 
 The d-pad, with the default "Pad layout", "scanner on d-pad":
 
@@ -413,7 +406,7 @@ The d-pad, with the default "Pad layout", "scanner on d-pad":
 - B + d-pad left and right: previous or next subcategory.
 - B + d-pad up and down: the game's Jump and Sneak.
 - While aiming, d-pad left and right are the game's own target cycle; each target is read
-  with its hit chance and damage.
+  with its hit chance when available.
 
 With the "chords only" layout the d-pad stays the game's, and the scanner moves to B + d-pad. "Pad
 chords" in the settings turns all of the mod's pad buttons off.

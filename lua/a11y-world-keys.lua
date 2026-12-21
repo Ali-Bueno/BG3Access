@@ -206,6 +206,13 @@ function M.padLabel(key,fallback,translate,playStation)
     if replacement then key,fallback=replacement[1],replacement[2] end
     return key and translate(key,fallback) or fallback
 end
+-- Other readers have no world instance of their own. Fetch the option at
+-- speech time so a change in Navigation also reaches an already-open screen.
+function M.spokenButton(button,translate)
+    local nav = _G.WorldUI and _G.WorldUI.nav
+    local name = M.padNames[button]
+    return M.padLabel(name[1],name[2],translate,nav and nav.config and nav.config.padPlayStation)
+end
 -- A chord's button and modifier names (SDL), the modifier nil when bare.
 function M.padParts(chord)
     local button,modifier=chord%32,math.floor(chord/32)-1

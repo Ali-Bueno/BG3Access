@@ -4,8 +4,8 @@
 
 1. Pulsa Crear + cuadrado para oír el orden de los turnos. Crear + triángulo te dice cómo está tu personaje.
 2. En tu turno, pulsa R1 para abrir la rueda de acciones. R1 es el botón que está justo encima del gatillo derecho.
-3. Deja la palanca izquierda en el centro. Pulsa derecha o izquierda en la cruceta para recorrer las acciones de una en una. Cuando oigas el ataque que quieres, pulsa equis.
-4. Si el ataque pide un objetivo, usa izquierda o derecha para cambiar de objetivo. Escucha el nombre antes de confirmar. Crear + triángulo te da los detalles de puntería, como la probabilidad de acertar y el daño.
+3. Deja la palanca izquierda en el centro. Pulsa derecha o izquierda en la cruceta para recorrer las acciones de una en una. Cuando oigas el ataque que quieres, pulsa Crear para consultar su descripción y el daño previsto. Cierra la descripción con círculo y elige el ataque con equis.
+4. Si el ataque pide un objetivo, usa izquierda o derecha para cambiar de objetivo. Escucha el nombre antes de confirmar. Crear + triángulo te da los detalles de puntería, como la probabilidad de acertar y los modificadores.
 5. Pulsa equis para confirmar o círculo para cancelar. Si eliges un conjuro de área, la palanca izquierda mueve el punto al que apuntas.
 6. Cuando hayas terminado, usa triángulo para finalizar el turno. Si la indicación del juego dice «mantén pulsado», deja el botón apretado.
 
@@ -26,7 +26,6 @@ Para hacer Crear + cuadrado, mantén pulsado Crear, pulsa cuadrado y suelta los 
 
 - Pulsa L2 y R2 a la vez para escuchar los controles de la pantalla actual. En un tutorial, los dos gatillos repiten la explicación completa y sus botones. Si oyes la lista del grupo, suelta ambos gatillos y vuelve a pulsarlos juntos.
 - En un menú, Crear + cuadrado lee los botones que ofrece el juego en esa pantalla. Crear solo abre la descripción del elemento seleccionado. Círculo vuelve atrás.
-- En el mundo, mantén círculo y pulsa Options. Suelta ambos y pulsa dos veces abajo. Cuando oigas «Atajos del mando», pulsa equis. Arriba y abajo recorren los atajos, equis repite el actual y círculo vuelve. Pulsa círculo otra vez para cerrar los ajustes.
 - En el mundo, círculo + los dos gatillos lee las combinaciones de círculo y Crear de corrido.
 
 ## Aprender los sonidos

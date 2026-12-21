@@ -39,7 +39,7 @@
   <content contentuid="BG3AccessBonus" version="1">bonificador </content>
   <content contentuid="BG3AccessBook41f9695f" version="1">Libro: </content>
   <content contentuid="BG3AccessBoots" version="1">botas</content>
-  <content contentuid="BG3AccessButtonA" version="1"> - botón A</content>
+  <content contentuid="BG3AccessButtonA" version="2"> - botón [1]</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">La cámara está lejos, a [1] m</content>
   <content contentuid="BG3AccessCampaign" version="1">Campaña </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">puedes añadir hasta </content>
@@ -64,7 +64,7 @@
   <content contentuid="BG3AccessChosen" version="1">, seleccionado</content>
   <content contentuid="BG3AccessChosen473e51a9" version="1">selecciones: </content>
   <content contentuid="BG3AccessClassSkills" version="1">Habilidades de clase</content>
-  <content contentuid="BG3AccessCloseButtonA" version="1">. Cerrar con el botón A</content>
+  <content contentuid="BG3AccessCloseButtonA" version="2">. Cerrar con el botón [1]</content>
   <content contentuid="BG3AccessCloserBy0f" version="1">[1] más cerca</content>
   <content contentuid="BG3AccessCollapsed" version="1">contraído</content>
   <content contentuid="BG3AccessCombat" version="1">Combate. </content>
@@ -182,7 +182,7 @@
   <content contentuid="BG3AccessEveryChoiceIsMade" version="1">Ya has elegido todo</content>
   <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">Ya has elegido todo. Puedes terminar de subir de nivel</content>
   <content contentuid="BG3AccessEverything" version="1">Todo</content>
-  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="1">Ya has elegido todo. Pulsa Y para pasar al nombre</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="2">Ya has elegido todo. Pulsa [1] para pasar al nombre</content>
   <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">Nada en esa dirección te acerca más a la zona</content>
   <content contentuid="BG3AccessEverythinga0a44ed8" version="1">todo</content>
   <content contentuid="BG3AccessExits" version="1">salidas</content>
@@ -476,7 +476,7 @@
   <content contentuid="BG3AccessRightBumper" version="1">botón superior derecho</content>
   <content contentuid="BG3AccessRightStick" version="1">palanca derecha</content>
   <content contentuid="BG3AccessRightTrigger" version="1">gatillo derecho</content>
-  <content contentuid="BG3AccessRollButtonY" version="1">tirar el dado, botón Y</content>
+  <content contentuid="BG3AccessRollButtonY" version="2">tirar el dado, botón [1]</content>
   <content contentuid="BG3AccessRolled" version="1">resultado de la tirada </content>
   <content contentuid="BG3AccessRollsAgainst" version="1">tiradas contra </content>
   <content contentuid="BG3AccessRuneKey" version="1">llave rúnica</content>
@@ -740,7 +740,7 @@
   <content contentuid="BG3AccessMapAreaReached" version="1">Has llegado a este punto. Es una zona del mapa. Aquí no hay nada que pulsar</content>
   <content contentuid="BG3AccessYouAreHere" version="1">estás aquí</content>
   <content contentuid="BG3AccessYouAreThere" version="1">Has llegado</content>
-  <content contentuid="BG3AccessYouAreThereActionButtonA" version="1">Has llegado. Para actuar, pulsa el botón A</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="2">Has llegado. Para actuar, pulsa el botón [1]</content>
   <content contentuid="BG3AccessYouc76ec14b" version="1">tú </content>
   <content contentuid="BG3AccessDialogue" version="1">Diálogo</content>
   <content contentuid="BG3AccessDialogueReplies" version="1">Respuestas</content>
@@ -776,7 +776,7 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">No hay partidas guardadas</content>
   <content contentuid="BG3AccessPadHold" version="1">mantén pulsado [1]</content>
   <content contentuid="BG3AccessTextField" version="1">campo de texto</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Pulsa la palanca izquierda o el gatillo izquierdo para recuperar la vista</content>
+  <content contentuid="BG3AccessPadCameraBack" version="2">. Para recuperar la vista, usa [1] o [2]</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Botón de la palanca izquierda</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Botón de la palanca derecha</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
@@ -902,7 +902,7 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] puede subir de nivel</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">de [1] a [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Fin de turno solicitado</content>
-  <content contentuid="BG3AccessCombatPadUsesA" version="1">En el mando, A ejecuta la acción preparada</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="2">En el mando, [1] ejecuta la acción preparada</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">página [1] de [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">cantidad restante, [1]</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">disponible, [1] de [2]</content>
@@ -1193,7 +1193,7 @@
   <content contentuid="BG3AccessKeysEdit" version="1">Escribe en el campo. Pulsa Tab para salir</content>
   <content contentuid="BG3AccessKeysReader" version="1">Espacio, seguir la referencia de la línea. Escape, volver</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], lector de descripciones emergentes</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="2">[1] + [3], función original de [2] en el juego</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="3">[1] + [2], función original de [3] en el juego</content>
   <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], seguir la referencia de la línea. [2], volver</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">a la vista de [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">Prueba de Sigilo, [1]</content>
@@ -1242,10 +1242,6 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Ajustes del mod cerrados</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Navegación</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Asignación de teclas</content>
-  <content contentuid="BG3AccessModSettingsPagepad" version="1">Atajos del mando</content>
-  <content contentuid="BG3AccessKeysPadHelp" version="1">Anunciar los atajos disponibles ahora</content>
-  <content contentuid="BG3AccessKeysPadHoldHelp" version="1">Anunciar las combinaciones con [1] o [2]</content>
-  <content contentuid="BG3AccessKeyboardBindingNeedsKeyboard" version="2">Usa el teclado para cambiar esta asignación. Pulsa [1] para volver.</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Glosario de sonidos</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Restablecer las teclas predeterminadas</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Pulsa Enter para abrir y Escape para volver.</content>

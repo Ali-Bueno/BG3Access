@@ -39,7 +39,7 @@
   <content contentuid="BG3AccessBonus" version="1">бонус </content>
   <content contentuid="BG3AccessBook41f9695f" version="1">Книга: </content>
   <content contentuid="BG3AccessBoots" version="1">сапоги</content>
-  <content contentuid="BG3AccessButtonA" version="1"> — кнопка A</content>
+  <content contentuid="BG3AccessButtonA" version="2"> — кнопка [1]</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">Камера далеко, [1] м</content>
   <content contentuid="BG3AccessCampaign" version="1">Кампания </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">можно добавить до </content>
@@ -64,7 +64,7 @@
   <content contentuid="BG3AccessChosen" version="1">, выбрано</content>
   <content contentuid="BG3AccessChosen473e51a9" version="1">выбрано </content>
   <content contentuid="BG3AccessClassSkills" version="1">Навыки класса</content>
-  <content contentuid="BG3AccessCloseButtonA" version="1">. Закрыть — кнопка A</content>
+  <content contentuid="BG3AccessCloseButtonA" version="2">. Закрыть — кнопка [1]</content>
   <content contentuid="BG3AccessCloserBy0f" version="1">ближе на [1]</content>
   <content contentuid="BG3AccessCollapsed" version="1">свёрнуто</content>
   <content contentuid="BG3AccessCombat" version="1">Бой. </content>
@@ -182,7 +182,7 @@
   <content contentuid="BG3AccessEveryChoiceIsMade" version="1">Все выборы сделаны</content>
   <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">Все выборы сделаны. Можно завершить повышение уровня</content>
   <content contentuid="BG3AccessEverything" version="1">Всё</content>
-  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="1">Всё выбрано. Y — перейти к имени</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="2">Всё выбрано. [1] — перейти к имени</content>
   <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">В ту сторону всё, что стоит, не приближает к участку</content>
   <content contentuid="BG3AccessEverythinga0a44ed8" version="1">всё</content>
   <content contentuid="BG3AccessExits" version="1">переходы</content>
@@ -476,7 +476,7 @@
   <content contentuid="BG3AccessRightBumper" version="1">правый бампер</content>
   <content contentuid="BG3AccessRightStick" version="1">правый стик</content>
   <content contentuid="BG3AccessRightTrigger" version="1">правый триггер</content>
-  <content contentuid="BG3AccessRollButtonY" version="1">бросок — кнопка Y</content>
+  <content contentuid="BG3AccessRollButtonY" version="2">бросок — кнопка [1]</content>
   <content contentuid="BG3AccessRolled" version="1">выпало </content>
   <content contentuid="BG3AccessRollsAgainst" version="1">бросок по характеристике </content>
   <content contentuid="BG3AccessRuneKey" version="1">руна-ключ</content>
@@ -740,7 +740,7 @@
   <content contentuid="BG3AccessMapAreaReached" version="1">Вы в этой точке. Это область на карте, нажимать здесь нечего</content>
   <content contentuid="BG3AccessYouAreHere" version="1">вы здесь</content>
   <content contentuid="BG3AccessYouAreThere" version="1">Вы на месте</content>
-  <content contentuid="BG3AccessYouAreThereActionButtonA" version="1">Вы на месте, действие — кнопка A</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="2">Вы на месте, действие — кнопка [1]</content>
   <content contentuid="BG3AccessYouc76ec14b" version="1">вы </content>
   <content contentuid="BG3AccessDialogue" version="1">Диалог</content>
   <content contentuid="BG3AccessDialogueReplies" version="1">Ответы</content>
@@ -776,7 +776,7 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">Сохранений нет</content>
   <content contentuid="BG3AccessPadHold" version="1">удерживать [1]</content>
   <content contentuid="BG3AccessTextField" version="1">текстовое поле</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Нажатие левого стика или левый курок возвращает камеру</content>
+  <content contentuid="BG3AccessPadCameraBack" version="2">. Вернуть камеру — [1] или [2]</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Нажатие левого стика</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Нажатие правого стика</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
@@ -902,7 +902,7 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] может повысить уровень</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">с [1] до [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Запрошен конец хода</content>
-  <content contentuid="BG3AccessCombatPadUsesA" version="1">На геймпаде готовое действие применяет кнопка A</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="2">На геймпаде готовое действие применяет кнопка [1]</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">страница [1] из [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">осталось [1]</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">осталось [1] из [2]</content>
@@ -1193,7 +1193,7 @@
   <content contentuid="BG3AccessKeysEdit" version="1">Ввод идёт в поле, Tab выходит из него</content>
   <content contentuid="BG3AccessKeysReader" version="1">Пробел, перейти по ссылке строки. Escape, назад</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], чтение подсказки</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="2">[1] + [3], собственная [2] игры</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="3">[1] + [2], собственная [3] игры</content>
   <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], перейти по ссылке строки. [2], назад</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">заметит [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">проверка скрытности, [1]</content>
@@ -1242,10 +1242,6 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Настройки мода закрыты</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Навигация</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Назначение клавиш</content>
-  <content contentuid="BG3AccessModSettingsPagepad" version="1">Комбинации на геймпаде</content>
-  <content contentuid="BG3AccessKeysPadHelp" version="1">Назвать доступные сейчас сочетания кнопок</content>
-  <content contentuid="BG3AccessKeysPadHoldHelp" version="1">Назвать сочетания с кнопками [1] и [2]</content>
-  <content contentuid="BG3AccessKeyboardBindingNeedsKeyboard" version="2">Чтобы изменить назначение клавиши, используйте клавиатуру. Нажмите [1], чтобы вернуться.</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Словарь звуков</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Восстановить клавиши по умолчанию</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Enter открывает. Escape возвращает назад.</content>

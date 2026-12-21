@@ -1773,7 +1773,8 @@ function M.cameraTick()
     -- first time only: hearing it again every half minute is worse than silence.
     if not M.camHinted then
         M.camHinted = true
-        line = line .. T("PadCameraBack", ". Left stick click or left trigger brings the view back")
+        line = line .. F("PadCameraBack", ". %s or %s brings the view back",
+            _G.WorldKeys.spokenButton("LEFTSTICK", T), _G.WorldKeys.spokenButton("LEFTTRIGGER", T))
     end
     -- Queued for the same reason as the place and the objective: the camera drifting is not an
     -- answer to anything the player did, and it is a poor trade to cut a line of dialogue for it.
@@ -2892,7 +2893,7 @@ function M.walkTick()
                 -- admitting it did not know what the button would do; "использовать — кнопка A"
                 -- is what the object itself says.
                 local verb = M.useVerb(e)
-                bits[#bits + 1] = (verb or T("h420f4742g1f0dg4d44gb326g4a8f7547b7a3", "action")) .. T("ButtonA", " - button A")
+                bits[#bits + 1] = (verb or T("h420f4742g1f0dg4d44gb326g4a8f7547b7a3", "action")) .. F("ButtonA", " - button %s", _G.WorldKeys.spokenButton("A", T))
                 local lock = M.lockPhrase(e)
                 if lock ~= nil then bits[#bits + 1] = lock end
             else
@@ -4148,7 +4149,7 @@ function M.approachEntry(it, parts, note)
                                     ", " .. tostring(best.dir)
             end
         elseif M.canInteract(it.entity, d) then
-            parts[#parts + 1] = T("YouAreThereActionButtonA", "You are there, action - button A")
+            parts[#parts + 1] = F("YouAreThereActionButtonA", "You are there, action - button %s", _G.WorldKeys.spokenButton("A", T))
         else
             parts[#parts + 1] = T("YouAreThere", "You are there")
         end

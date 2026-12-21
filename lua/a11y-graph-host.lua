@@ -337,6 +337,15 @@ function H.padLabel(key, fallback)
     if keys and keys.padLabel then return keys.padLabel(key, fallback, H.translate, cfg and cfg.padPlayStation) end
     return key and H.translate(key, fallback) or fallback
 end
+-- The popup itself can displace the world HUD. In that case describe the
+-- controls available on returning to the world, respecting its focus switch.
+local function scannerTakesVertical()
+    local nav = _G.WorldUI and _G.WorldUI.nav
+    local cfg = nav and nav.config
+    if not (nav and nav.enabled and not nav.menu and cfg and cfg.padChords and cfg.padLayout == "dpad") then return false end
+    local actor = nav.actor
+    return not actor or actor.plain or (actor.armed and not actor.radials)
+end
 -- The pad button that raises a controller prompt's input event.
 local function padButton(event)
     if event == nil then return nil end
@@ -347,8 +356,7 @@ local function padButton(event)
     if not named then return H.padLabel(nil, button) end
     local label = H.padLabel(named.key, named.fallback)
     -- In the default layout the scanner takes the bare d-pad in the world.
-    local cfg = padConfig()
-    if (event == "Jump" or event == "ToggleSneak") and cfg and cfg.padChords and cfg.padLayout == "dpad" then
+    if (event == "Jump" or event == "ToggleSneak") and scannerTakesVertical() then
         return H.format("PadChord", "%s + %s", H.padLabel(nil, "B"), label)
     end
     return label
@@ -867,7 +875,7 @@ local function modTab(widgetId, snapshot, bindings)
         local role = row.binding and "KeyBinding" or nil
         for field, name in pairs(MOD_ROLE) do if row.key and row[field] ~= nil then role = name end end
         entries[#entries + 1] = { key = key, label = model.label(row), value = value ~= "" and value or nil,
-            role = role, stop = "mod", activate = not row.pad and (not row.key or row.boolean == true), adjust = row.key ~= nil }
+            role = role, stop = "mod", activate = not row.key or row.boolean == true, adjust = row.key ~= nil }
         -- A page opens on its first row; the pages, chosen from the tab, stay on the tab.
         if view.page and not snapshot.initialKey then snapshot.initialKey = key end
         bindings[key] = { layer = function(action, direction)
@@ -2182,7 +2190,7 @@ function H.isPadButton(value)
     if type(value) ~= "string" then return false end
     local cfg = padConfig()
     local language = H.format("PadHold", "hold %s", "") .. (cfg and cfg.padPlayStation and "/ps" or "/default")
-        .. (cfg and cfg.padChords and cfg.padLayout == "dpad" and "/dpad" or "")
+        .. (scannerTakesVertical() and "/dpad" or "")
     if padNamesFor ~= language then
         padNames, padNamesFor = {}, language
         for event in pairs(EVENT_BUTTON) do

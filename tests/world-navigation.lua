@@ -393,20 +393,17 @@ f.unhold(); f.key("BACKSPACE"); check(#f.acted==2,"blocked grid cell cannot move
 f.key("COMMA",2); check(f.nav.cursor[2]==0,"cannot switch to unseen or blocked floor")
 f.block(false); f.key("COMMA",2); check(f.nav.cursor[2]==6,"floor browsing works in step overlay")
 f.key("M",3); local before=f.nav.cursor[3]; f.hold("W"); check(f.nav.cursor[3]==before,"settings do not move world cursor")
-f.unhold(); check(f.spoken[#f.spoken]=="Navigation, 1 of 4","Ctrl+Shift+M opens the mod settings on their pages")
+f.unhold(); check(f.spoken[#f.spoken]=="Navigation, 1 of 3","Ctrl+Shift+M opens the mod settings on their pages")
 f.key("RETURN"); check(f.spoken[#f.spoken]:find("^Primary cursor mode, continuous, 1 of "),"Enter opens a page")
 f.key("RIGHT"); check(f.saved() and f.nav.config.primary=="steps","settings persist")
-f.key("ESCAPE"); check(f.nav.menu and f.spoken[#f.spoken]=="Navigation, 1 of 4","Escape goes back to the pages")
+f.key("ESCAPE"); check(f.nav.menu and f.spoken[#f.spoken]=="Navigation, 1 of 3","Escape goes back to the pages")
 -- The glossary: Enter plays its sound after half a second, the menu still open.
 f.key("END"); f.key("RETURN"); check(f.spoken[#f.spoken]:find("^Enemy, 1 of "),"the audio glossary names each sound")
 local heard=#f.cues; f.key("RETURN"); f.tick(0.3)
 check(#f.cues==heard,"its sound waits after Enter")
 f.tick(0.3); check(#f.cues==heard+1 and f.cues[#f.cues].name=="units-enemy","then plays")
-f.key("ESCAPE"); f.key("UP"); f.key("UP"); f.key("RETURN")
+f.key("ESCAPE"); f.key("UP"); f.key("RETURN")
 check(f.spoken[#f.spoken]:find("^Navigation focus, Ctrl%+Shift%+A, 1 of "),"Key bindings lists the world keys: "..f.spoken[#f.spoken])
-f.key("RETURN"); f.button("DPAD_DOWN")
-check(f.nav.menu.capture=="toggle" and not f.nav.config.bindings.toggle,"a pad arrow cannot become a keyboard binding")
-f.button("B"); check(not f.nav.menu.capture and f.nav.menu.page=="keys","B cancels keyboard capture")
 f.key("END"); f.key("RETURN"); check(f.nav.config.primary=="steps","the keys' reset leaves the settings alone")
 f.key("ESCAPE"); f.key("ESCAPE"); check(not f.nav.menu and f.spoken[#f.spoken]=="Mod settings closed","escape closes settings")
 f.key("A",3); f.hold("W"); check(not f.nav.enabled and f.nav.cursor[3]==before,"navigation focus off yields movement")
@@ -635,38 +632,6 @@ do
     check(#heard==0,"stuck plays nothing")
 end
 local Fixture=assert(loadfile(root.."/tests/localization-fixture.lua"))()
-do
-    local savedLang,savedExt=Lang,Ext
-    for _,case in ipairs({
-        {"Spanish","Atajos del mando","Ir al cursor, B + Gatillo derecho"},
-        {"BrazilianPortuguese","Atalhos do controle","Ir até o cursor, B + Gatilho direito"},
-    }) do
-        Ext={}
-        local lang=Fixture.install(root,case[1])
-        local test=fixture()
-        test.host.translate,test.host.format=lang.t,lang.f
-        test.button("START","B"); test.button("DPAD_DOWN"); test.button("DPAD_DOWN")
-        check(test.spoken[#test.spoken]:find(case[2],1,true),case[1].." controller page name")
-        test.button("A")
-        local model=test.nav.settings
-        local found=false
-        for _,row in ipairs(model.rows("pad")) do
-            local label=model.label(row)
-            if label==case[3] then found=true end
-            check(not label:find("%[%d+%]"),case[1].." controller arguments substituted: "..label)
-        end
-        check(found,case[1].." localized action and button names")
-        local setting
-        for _,row in ipairs(model.rows("navigation")) do if row.key=="padPlayStation" then setting=row end end
-        check(setting and model.change(setting,1) and test.saved().padPlayStation, "PlayStation labels can be saved")
-        local dual={}
-        for _,row in ipairs(model.rows("pad")) do dual[row.pad.chord]=model.label(row) end
-        check(dual[Keys.padChord("RIGHTTRIGGER","B")]:find("Círculo + R2",1,true)
-            and dual[Keys.padChord("START","B")]:find("Círculo + Options",1,true),
-            case[1].." DualSense chord names use the same buttons")
-    end
-    Lang,Ext=savedLang,savedExt
-end
 local ru=Fixture.read(root,"Russian")
 for _,entry in ipairs(Keys.defaults) do check(type(ru["BG3AccessWorldBinding"..entry.id])=="string","Russian binding label: "..entry.label) end
 -- Browsing keeps its order while things move (2026-11-30): the second object moving behind the
@@ -1405,6 +1370,13 @@ do
         h.key("F1",2)
         said=h.spoken[#h.spoken] or ""
         check(said:find("Open the action bar, TAB") and said:find("Who can reach the spot, Shift%+SEMICOLON"),"in a fight Ctrl+F1 adds the fight's keys: "..said)
+        local model, setting=h.nav.settings
+        for _,row in ipairs(model.rows("navigation")) do if row.key=="padPlayStation" then setting=row end end
+        check(setting and model.change(setting,1) and h.saved().padPlayStation,"PlayStation button names are saved")
+        h.button("TRIGGERS")
+        said=h.spoken[#h.spoken] or ""
+        check(said:find("Cross goes or acts there") and said:find("Turn order, Create %+ Square")
+            and said:find("Hold Circle for navigation"),"world help uses the new names immediately: "..said)
         check(planned==0,"asking for the keys plans no move")
     end
     -- Chords only.
@@ -1432,45 +1404,8 @@ do
     local before=onPad.spoken[#onPad.spoken]
     onPad.button("DPAD_DOWN")
     check(onPad.spoken[#onPad.spoken]~=before,"d-pad down moves through the settings")
-    onPad.button("A"); onPad.button("A")
-    check(not onPad.nav.menu.capture and onPad.spoken[#onPad.spoken]:find("Use the keyboard",1,true),
-        "A on a keyboard binding explains how to change it without opening capture")
-    onPad.button("B"); onPad.button("DPAD_DOWN")
-    check(onPad.spoken[#onPad.spoken]=="Controller shortcuts, 3 of 4","the controller has its own reference")
-    onPad.button("A")
-    local first=onPad.spoken[#onPad.spoken]
-    check(first:find("Next scanner subcategory, B + Right bumper, 1 of ",1,true),"first pad shortcut is spoken")
-    onPad.button("DPAD_DOWN"); check(onPad.spoken[#onPad.spoken]~=first,"each shortcut can be read separately")
-    onPad.button("DPAD_UP"); onPad.button("A")
-    check(onPad.spoken[#onPad.spoken]==first and not onPad.saved(),"A repeats a shortcut without editing")
-    onPad.button("B")
-    check(onPad.spoken[#onPad.spoken]=="Controller shortcuts, 3 of 4","B returns to the same page")
     onPad.button("B")
     check(not onPad.nav.status().settings and onPad.spoken[#onPad.spoken]=="Mod settings closed","B closes them")
-    do
-        local settings=onPad.nav.settings
-        local function shortcuts()
-            local lines,seen={},{}
-            for _,row in ipairs(settings.rows("pad")) do
-                local id=settings.id(row)
-                check(not seen[id] and not row.binding and not row.key,"unique read-only shortcut "..id)
-                seen[id]=true
-                lines[#lines+1]=settings.label(row)
-            end
-            return table.concat(lines,"\n")
-        end
-        local lines=shortcuts()
-        check(lines:find("Jump, B + D-pad Up",1,true) and lines:find("while aiming Aiming details",1,true)
-            and not lines:find("quest target",1,true),"default layout, aiming alternate and guide off")
-        check(select(2,lines:gsub("step the cursor one cell",""))==1 and lines:find("Read combinations with B or View button",1,true),
-            "stick gestures are grouped and help buttons are named")
-        onPad.nav.config.padLayout="chords"; onPad.nav.config.questHelp="lead"
-        lines=shortcuts()
-        check(not lines:find("Jump,",1,true) and lines:find("Next scanner item, B + D-pad Down",1,true)
-            and lines:find("Go toward the quest target, View button + Right trigger",1,true),"layout and quest guide update the list")
-        onPad.nav.config.padChords=false
-        check(shortcuts()=="Pad chords, off","no active shortcuts advertised when disabled")
-    end
     -- The saved off switch reaches the extender when the layer starts, before any character.
     local switched
     Core.new(setmetatable({loadConfig=function() return {padChords=false} end,padEnabled=function(on) switched=on end},
