@@ -1,6 +1,19 @@
 -- Graph policy and screen lifecycle. Host functions are injected for offline tests.
 local M = {}
 local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN", "KP_ENTER", "SPACE" }
+-- An entry that can go on a number key (entry.assignKey, the action bar's actions): Backslash,
+-- the key left of Enter on a German board (#), starts it, and the next number key places it.
+-- The game fires the Custom bar's slots with 1 to 0, Minus and Equals (UISelectSlot1..12).
+local ASSIGN_KEYS = { "BACKSLASH", "NONUSHASH" }
+-- The wait for that number ends on its own after ASSIGN_WAIT ms, and on any change of screen or
+-- of character (the bar's context names the character): it once took a number key ten minutes
+-- later, and on the next character's bar (blindadventurer, review of #5, 2026-12-19). Ten
+-- seconds from the prompt's start: five left little once the prompt was heard out, and a late
+-- number went to the game (review of #5, 2026-12-20). Its end is said, so the player knows the
+-- number keys are the game's again.
+local ASSIGN_WAIT = 10000
+local NUMBER_KEYS = { NUM_1 = 1, NUM_2 = 2, NUM_3 = 3, NUM_4 = 4, NUM_5 = 5, NUM_6 = 6, NUM_7 = 7, NUM_8 = 8,
+    NUM_9 = 9, NUM_0 = 10, MINUS = 11, EQUALS = 12 }
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
 -- Within this window the same screen coming back in the other mode is the same screen.
 local TWIN_GRACE = 1500
@@ -216,7 +229,11 @@ function M.new(host, K, T, P)
             local group = n.snapshot.stopTitles and n.snapshot.stopTitles[entry.stop]
             if group and group ~= entry.label then line = group .. ". " .. line end
         end
-        if title and line and (not entry or title ~= entry.label) then line = title .. ". " .. line
+        -- A title that already says the line the cursor opens on (a message box's whole text,
+        -- opening on its first line) is said alone.
+        if title and line and entry and n.snapshot.titleHoldsFocus and entry.label ~= ""
+            and title:find(entry.label, 1, true) then line = title
+        elseif title and line and (not entry or title ~= entry.label) then line = title .. ". " .. line
         elseif title and not line and n.snapshot.follow then line = title end
         local previous = from and entryFor(from)
         local previousStop = previous and previous.stop or fromStop
@@ -342,10 +359,13 @@ function M.new(host, K, T, P)
         n.search = nil
         if n.snapshot then
             n.lastScreen = { key = n.snapshot.key, follow = n.snapshot.follow == true, focus = n.lastKey, at = host.time() }
+            -- A prompt opens where its next press belongs each time it comes up (openFresh).
+            if n.snapshot.openFresh then n.states[n.snapshot.key], n.stateContexts[n.snapshot.key] = nil, nil end
         end
         n.active, n.snapshot, n.graph, n.lastKey, n.lastText = false, nil, nil, nil, nil
         n.waitingFocus = nil
         n.waitingTooltip = nil
+        n.assigning = nil
         n.pendingAttach = nil
         n.pendingBrowse = nil
         n.focusUnheard = nil
@@ -385,12 +405,24 @@ function M.new(host, K, T, P)
     local function attach(snapshot)
         groupStops(snapshot)
         local changed = not n.snapshot or n.snapshot.context ~= snapshot.context
+        -- The screen that was up: the same one changed under the player's own press, or another.
+        local previous = n.snapshot
+        local landed = false
+        if changed and previous and previous.key ~= snapshot.key and previous.openFresh then
+            n.states[previous.key], n.stateContexts[previous.key] = nil, nil
+        end
         if changed then n.search = nil end
         local fresh = changed and not n.states[snapshot.key]
         -- The same screen rebuilt in place (one roll with a bonus added): the cursor is kept.
         local rebuilt = changed and n.snapshot ~= nil and snapshot.rebuildScope ~= nil
             and n.snapshot.rebuildScope == snapshot.rebuildScope
         local reset = changed and not rebuilt and snapshot.resetFocus and n.stateContexts[snapshot.key] ~= snapshot.context
+        -- A prompt that opens fresh (openFresh) and comes up again while the last one is still on
+        -- the screen, about something else (a new titleScope: a second reaction asked while the
+        -- popup is up), is a new prompt: it opens on its own first choice. The cursor stayed on
+        -- Confirm, greyed out with nothing chosen (blindadventurer, review of #3, 2026-12-19).
+        reset = reset or (changed and not rebuilt and snapshot.openFresh and previous ~= nil
+            and previous.key == snapshot.key and previous.titleScope ~= snapshot.titleScope)
         local oldKey = n.lastKey
         local oldEntry = n.snapshot and oldKey and entryFor(oldKey)
         local oldEntries = n.snapshot and n.snapshot.entries
@@ -405,6 +437,7 @@ function M.new(host, K, T, P)
             host.release()
             n.waitingFocus = nil
             n.waitingTooltip = nil
+            n.assigning = nil
             n.reader.clear()
             n.padBrowsed = nil
             n.focusUnheard = nil
@@ -449,6 +482,7 @@ function M.new(host, K, T, P)
             if snapshot.landKey and snapshot.landKey ~= n.landedKey and entryFor(snapshot.landKey) then
                 n.graph:focus(snapshot.landKey)
                 n.landedKey = snapshot.landKey
+                landed = true
             elseif not snapshot.landKey then n.landedKey = nil end
         end
         n.active = true
@@ -498,6 +532,13 @@ function M.new(host, K, T, P)
             trace("attach screen=" .. snapshot.key .. " focus=" .. key .. " stops=" .. table.concat(stopOrder, ",") .. " entries=" .. #snapshot.entries
                 .. " options=" .. tostring(snapshot.optionCount) .. " realized=" .. tostring(snapshot.realizedCount))
             local title = snapshot.title or (snapshot.settings and host.translate("h19d0ff4bgd4d3g4d93gbcdaga7e6a1b1f125", "Options") or host.translate("h7c03e707g0f8cg4bf2g8772g315774fc4fa4", "Main menu"))
+            -- What only informs is said as the screen opens (its title), not again each time the
+            -- same screen changes under the player's own press: a trade's gold and prices after
+            -- every buy, a reaction's event after choosing one. shortTitle stands in then; a
+            -- new titleScope (another event, another reason the map refuses travel) is said whole.
+            local again = previous ~= nil and previous.key == snapshot.key and n.titleScope == snapshot.titleScope
+            if snapshot.shortTitle and again then title = snapshot.shortTitle end
+            n.titleScope = snapshot.titleScope
             if swap then
                 trace("twin screen=" .. snapshot.key .. " follow=" .. tostring(snapshot.follow == true)
                     .. " focus=" .. key .. " was=" .. tostring(before.focus))
@@ -513,7 +554,9 @@ function M.new(host, K, T, P)
                 -- from available to added. A row that vanished under the keyboard cursor (Roll
                 -- Dice, once pressed) leaves the graph's guess unsaid.
                 local now, was = entryFor(key), oldEntry and oldEntry.key
-                local moved = snapshot.follow and snapshot.focusKey ~= nil and key ~= was
+                -- On the keyboard the screen itself can move the cursor (landKey: the roll's
+                -- result once it is in), and the new place is said as the pad's is.
+                local moved = (snapshot.follow and snapshot.focusKey ~= nil or landed) and key ~= was
                 local regrouped = key == was and now
                     and (oldEntry.stop ~= now.stop or oldEntry.label ~= now.label)
                 -- A row that changed group away from the cursor is said with its new group: the
@@ -537,9 +580,10 @@ function M.new(host, K, T, P)
                     and host.format(snapshot.swapFormat[1], snapshot.swapFormat[2], left[1].label, entered[1].label)
                 if swapped then shifted = {} end
                 -- The passive line just said (the check, then its difficulty class) is not cut
-                -- off by the cursor, nor said again where the cursor rests on it.
+                -- off by the cursor, nor said again where the cursor rests on it, or where the
+                -- screen lands it there (the roll's result, said as it arrives).
                 local heard = spoken and now and now.label ~= "" and spoken:find(now.label, 1, true)
-                local said = (moved or regrouped) and not (heard and not moved)
+                local said = (moved or regrouped) and not (heard and (landed or not moved))
                     and not (swapped and key == entered[1].key)
                 if swapped then host.speak(swapped, not spoken) end
                 if said then announce(nil, nil, oldEntry and oldEntry.stop, spoken ~= nil or swapped ~= false)
@@ -683,6 +727,15 @@ function M.new(host, K, T, P)
             and not n.snapshot.noTypeAhead
         local searching = typing and searchStands()
         if n.snapshot.back or n.reader.depth() > 0 or searching then keys[#keys + 1] = "ESCAPE" end
+        if n.reader.depth() == 0 and entry and entry.assignKey and entry.enabled ~= false and not nativeEdit then
+            for _, key in ipairs(ASSIGN_KEYS) do keys[#keys + 1] = key end
+            -- While a key is being chosen, the number keys and Backspace are the graph's.
+            if n.assigning and n.assigning.key == entry.key then
+                for key in pairs(NUMBER_KEYS) do keys[#keys + 1] = key end
+                if not entry.secondary then keys[#keys + 1] = "BACKSPACE" end
+                if not n.snapshot.back then keys[#keys + 1] = "ESCAPE" end
+            end
+        end
         -- Backspace is the graph's right click: owned only where the entry has one.
         if searching or (n.reader.depth() == 0 and entry and entry.secondary and entry.enabled ~= false and not nativeEdit) then
             keys[#keys + 1] = "BACKSPACE"
@@ -796,6 +849,12 @@ function M.new(host, K, T, P)
             else
                 if usable and entry.activate then add("KeysEnter", "Enter, activate") end
                 if usable and entry.secondary then add("KeysBackspace", "Backspace, right click") end
+                if usable and entry.assignKey then
+                    -- The key left of Enter, said as printed on the player's keyboard (a11y-lang).
+                    local key = host.keyWord and host.keyWord("BACKSLASH", "KeyBackslash", "Backslash")
+                        or host.translate("KeyBackslash", "Backslash")
+                    lines[#lines + 1] = host.format("KeysNumberKey", "%s, put it on a number key", key)
+                end
                 if usable and (entry.adjust or entry.nativeAdjust) then add("KeysAdjust", "Left and Right, change the value") end
                 if not (entry and entry.stop == "line" and n.snapshot.nativeSpace) then add("KeysSpace", "Space, tooltip") end
                 if entry and entry.region then add("KeysZones", "Ctrl+Up and Ctrl+Down, jump between zones") end
@@ -872,6 +931,28 @@ function M.new(host, K, T, P)
         local entry = entryFor(before)
         if not entry then return end
         if key ~= "UP" and key ~= "DOWN" then n.pendingBrowse = nil end
+        -- Choosing a number key for the entry: a number key places it, Backspace takes it off
+        -- every number key, Escape gives up; any other key gives up and does what it does.
+        local assigning = n.assigning
+        n.assigning = nil
+        if assigning and assigning.key == before and assigning.context == n.snapshot.context
+            and host.time() < assigning.deadline then
+            local number = NUMBER_KEYS[key]
+            if number or key == "BACKSPACE" or key == "ESCAPE" then
+                if key == "ESCAPE" then host.speak(host.translate("NumberKeyCancelled", "Cancelled"), true); return false end
+                host.release()
+                n.serial = n.serial + 1
+                if not host.perform(n.snapshot.context, before, "assign", number or 0) then
+                    host.speak(host.translate("Unavailableba691ba0", "unavailable"), true)
+                end
+                return true
+            end
+        end
+        if (key == "BACKSLASH" or key == "NONUSHASH") and entry.assignKey and entry.enabled ~= false then
+            n.assigning = { key = before, context = n.snapshot.context, deadline = host.time() + ASSIGN_WAIT }
+            host.speak(host.translate("NumberKeyChoose", "Press a number key. Backspace takes it off its keys, Escape cancels"), true)
+            return false
+        end
         if entry.nativeEdit and entry.enabled ~= false and key ~= "TAB" and key ~= "ESCAPE" then return false end
         if ctrl and key == "TAB" and n.snapshot.switchKey then
             host.release()
@@ -1126,6 +1207,13 @@ function M.new(host, K, T, P)
                 -- A chord from before the reader opened or closed belongs to the old scope.
                 if not n.active or event.context ~= n.padContext or n.padContext ~= "graph/pad/" .. n.context then break end
                 padOperate(event.chord)
+            end
+            -- The wait for a number key lets the number keys go when its time is up.
+            if n.assigning and now >= n.assigning.deadline then
+                if n.snapshot and n.assigning.context == n.snapshot.context then
+                    host.speak(host.translate("NumberKeyCancelled", "Cancelled"), true)
+                end
+                n.assigning = nil
             end
             local pending = n.waitingTooltip
             if pending then

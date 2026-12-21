@@ -43,8 +43,10 @@ local options = node("ls.LSButton", { Name = "OptionsButton", Content = "Пар�
 local newGame = node("ls.LSButton", { Name = "NewGameButton", Content = "Новая игра", IsEnabled = true })
 local close = node("ls.LSButton", { Name = "CloseButtonBottom", Content = "Закрыть",
     IsEnabled = true, Command = true, CommandParameter = "CloseWidget" })
+-- Close is Escape and no entry; Apply stands for the page's action group.
+local apply = node("ls.LSButton", { Name = "ApplyButton", Content = "Применить", IsEnabled = true, Command = true })
 local main = node("ls.UIWidget", { Name = "MainMenu", IsVisible = true }, { newGame, options })
-local settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel }, { row, close })
+local settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel }, { row, apply, close })
 local modal = node("ls.UIWidget", { Name = "MessageBox", IsVisible = true }, {
     node("ls.LSButton", { Name = "Cancel", Content = "Отмена" }) })
 local edit = node("ls.LSTextBox", { IsKeyboardFocused = true })
@@ -566,7 +568,7 @@ local units = node("ls.VMComboBoxSetting", { ListItemType = "ComboBox", OptionTy
     Text = "Единицы", SelectedItem = items[1], ComboItems = items, Enabled = true })
 local combo = node("ls.LSComboBox", { Name = "comboBox", DataContext = units, SelectedIndex = 0 })
 settings.children = { row, node("ListBoxItem", { DataContext = volume }, { slider }),
-    node("ListBoxItem", { DataContext = units }, { combo }), close }
+    node("ListBoxItem", { DataContext = units }, { combo }), apply, close }
 settings.VisualChildrenCount = #settings.children
 step(); step("DOWN")
 check(n.status().focus == "option/Volume", "slider reachable in settings graph")
@@ -583,7 +585,7 @@ check(units.props.SelectedItem == items[2], "choice selection updates real item"
 check(spoken[#spoken]:find("Имперская", 1, true) ~= nil, "choice announces selected item only")
 check(not Host.perform(n.snapshot.context, "option/Units", "adjust", 1, false), "choice edge stays within items")
 step("TAB")
-check(n.status().focus == "button/CloseButtonBottom", "Tab reaches action group")
+check(n.status().focus == "button/ApplyButton", "Tab reaches action group")
 step("TAB", true)
 check(n.status().focus == "option/Units", "Shift Tab restores group position")
 
@@ -735,13 +737,14 @@ widgetModel.props.Options = allOptions
 widgetModel.props.ActiveOptionsID = "VideoOptions"
 settings = node("ls.UIWidget", { ContextName = "VideoOptions", DataContext = widgetModel }, { virtualList, close })
 step()
-check(n.snapshot.optionCount == 97 and n.snapshot.realizedCount == 15 and #n.snapshot.entries == 98,
-    "full collection supplies every row while only fifteen controls exist")
+check(n.snapshot.optionCount == 97 and n.snapshot.realizedCount == 15 and #n.snapshot.entries == 97
+    and n.snapshot.back == "button/CloseButtonBottom",
+    "full collection supplies every row while only fifteen controls exist; Close is Escape, not an entry")
 allOptions[98] = node("ls.VMTickBoxSetting", { ListItemType = "TickBox", OptionType = "HOLD_TO_END_TURN",
     Text = "Controller-only hidden setting", Enabled = true })
 allOptions[99] = node("ls.VMSliderSetting", { ListItemType = "Slider", OptionType = "UIScaling", Text = "Hidden scale" })
 step()
-check(#n.snapshot.entries == 98, "full collection preserves the keyboard XAML's collapsed option rules")
+check(#n.snapshot.entries == 97, "full collection preserves the keyboard XAML's collapsed option rules")
 local virtualSpeech = #spoken
 step("END")
 check(n.status().focus == "option/Virtual97" and requested == allOptions[97], "End requests the real final model item")
@@ -1046,6 +1049,110 @@ do
     check(not world.settings.listening(), "leaving the Options drops a capture still waiting")
     reader.stop()
     WorldUI = nil
+end
+-- An Options page with tabs and Close alone: Close is still no entry (the tabs are there to
+-- land on), and Escape still presses it.
+do
+    local saved, savedMode = settings, mode
+    widgetModel.props.ActiveOptionsID = "GameOptions"
+    settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel },
+        { node("ls.LSButton", { Name = "videoButton", Content = "Видео", Command = true }), close })
+    mode = "settings"
+    local s = Host.snapshot()
+    local listed = false
+    for _, e in ipairs(s.entries) do if e.key == "button/CloseButtonBottom" then listed = true end end
+    check(not listed and #s.entries > 0 and s.back == "button/CloseButtonBottom",
+        "a page of tabs alone keeps Close off the list and on Escape")
+    settings, mode = saved, savedMode
+end
+-- An action on a number key (an entry with assignKey, the action bar's actions): Backslash, then
+-- a number key, places it; Backspace takes it off every number key; Escape gives up; any other key
+-- gives up and does what it always does. The number keys and Backspace are the graph's only while
+-- a key is being chosen.
+do
+    local now, said, owned, events, performed = 0, {}, {}, {}, {}
+    local screen = { key = "Bar", context = "bar", title = "Action bar", entries = {
+        { key = "slot/jump", label = "Jump", stop = "actions", activate = true, assignKey = true },
+        { key = "slot/bolt", label = "Fire Bolt", stop = "actions", activate = true, assignKey = true, secondary = true },
+        { key = "turn", label = "End turn", stop = "turn", activate = true } } }
+    local host = {
+        time = function() return now end,
+        speak = function(line) said[#said + 1] = line end,
+        log = function(s) error(s) end, trace = function() end,
+        translate = function(_, fallback) return fallback end,
+        format = function(_, fallback, ...) return string.format(fallback, ...) end,
+        keyWord = function() return "#" end,
+        snapshot = function() return screen end,
+        perform = function(context, key, action, direction)
+            if action == "assign" then performed[#performed + 1] = { key = key, action = action, direction = direction } end
+            return true end,
+        publish = function(context, keys) owned = { context = context }; for _, k in ipairs(keys) do owned[k] = true end; return true end,
+        poll = function() local e = table.remove(events, 1); if e then return e[1], e[2], e[3], e[4] end end,
+        release = function() events = {}; owned = {} end,
+        subscribe = function() return 1 end, unsubscribe = function() end,
+        tooltip = function() end,
+    }
+    local bar = Navigator.new(host, K)
+    local function tick() now = now + 100; bar.tick() end
+    local function press(key)
+        if not owned.context then tick() end
+        events[#events + 1] = { owned.context, key }; tick()
+        if not owned.context then tick() end
+    end
+    bar.start(); now = now + 100; bar.tick()
+    check(bar.active and bar.status().focus == "slot/jump", "the bar opens on its first action")
+    check(owned.BACKSLASH and owned.NONUSHASH and not owned.NUM_1 and not owned.BACKSPACE,
+        "an assignable action owns Backslash, not yet the number keys or Backspace")
+    press("BACKSLASH")
+    check(said[#said]:find("Press a number key", 1, true) and owned.NUM_1 and owned.EQUALS and owned.BACKSPACE and owned.ESCAPE,
+        "Backslash asks for the key and takes the number keys and Backspace: " .. tostring(said[#said]))
+    press("NUM_3")
+    check(performed[#performed] and performed[#performed].action == "assign" and performed[#performed].direction == 3
+        and performed[#performed].key == "slot/jump", "a number key places the action on that key")
+    check(not owned.NUM_1, "and the number keys are the game's again")
+    press("BACKSLASH"); press("MINUS")
+    check(performed[#performed].direction == 11, "Minus is key 11")
+    press("BACKSLASH"); press("BACKSPACE")
+    check(performed[#performed].direction == 0, "Backspace takes it off every number key")
+    local count = #performed
+    press("BACKSLASH"); press("ESCAPE")
+    check(#performed == count and said[#said] == "Cancelled" and bar.active, "Escape gives up and keeps the screen")
+    press("BACKSLASH"); press("DOWN")
+    check(#performed == count and bar.status().focus == "slot/bolt", "another key gives up and does what it does")
+    press("NUM_2")
+    check(#performed == count, "a number key with no Backslash before it is not taken")
+    check(owned.BACKSPACE, "an action with its own right click keeps Backspace")
+    press("BACKSLASH")
+    check(owned.ESCAPE, "and Escape is taken while choosing")
+    press("BACKSPACE")
+    check(performed[#performed].direction == 0 and performed[#performed].key == "slot/bolt",
+        "while choosing, Backspace takes off rather than right-clicking")
+    press("TAB"); tick()
+    check(bar.status().focus == "turn" and not owned.BACKSLASH, "an entry that cannot be assigned does not own Backslash")
+    -- The wait has an end: after ten seconds the number keys are the game's again, said as
+    -- "Cancelled", and a late number places nothing (review of #5: ten minutes later it still
+    -- took the next one; five seconds left little once the prompt was heard out).
+    press("TAB")
+    check(bar.status().focus:find("^slot/"), "back on an action: " .. tostring(bar.status().focus))
+    count = #performed
+    press("BACKSLASH")
+    check(owned.NUM_1, "choosing a key takes the number keys")
+    for _ = 1, 50 do tick() end
+    check(owned.NUM_1, "after five seconds the number keys are still held")
+    for _ = 1, 51 do tick() end
+    check(not owned.NUM_1 and not owned.ESCAPE and owned.BACKSLASH and said[#said] == "Cancelled",
+        "after ten seconds the wait ends, says so, and the number keys are let go: " .. tostring(said[#said]))
+    events[#events + 1] = { owned.context, "NUM_4" }; tick()
+    check(#performed == count, "a number key after the wait places nothing")
+    -- A change of character with the wait open (the bar's context names the character) ends it.
+    press("BACKSLASH")
+    check(owned.NUM_1, "choosing again")
+    screen = { key = screen.key, context = "bar/gale", title = screen.title, entries = screen.entries }
+    tick()
+    check(not owned.NUM_1, "a change of character ends the wait")
+    events[#events + 1] = { owned.context, "NUM_4" }; tick()
+    check(#performed == count, "and the new character's bar takes no number from it")
+    bar.stop()
 end
 check(#errors == 0, table.concat(errors, "\n"))
 assert(loadfile(root .. "/BG3Access/Mods/BG3Access/ScriptExtender/Lua/BootstrapClient.lua"))

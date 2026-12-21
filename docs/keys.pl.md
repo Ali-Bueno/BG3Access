@@ -140,9 +140,13 @@ klawiszy.
 
 - Tab i Shift+Tab: przejście między strefami strony.
 - Strzałki: ruch w obrębie strefy.
-- Strzałki w lewo i w prawo: podniesienie lub obniżenie cechy; zmiana opcji wyglądu.
+- Strzałki w lewo i w prawo: podniesienie lub obniżenie cechy; przeniesienie premii (+2, +1)
+  na poprzednią lub następną cechę, z pominięciem tej, która ma drugą premię; zmiana opcji
+  wyglądu. Enter na przypisanej premii ją zdejmuje, na pustej mówi, jak ją przypisać.
 - Enter: wybór.
-- Spacja: podpowiedź bieżącego wyboru.
+- Spacja: podpowiedź bieżącego wyboru. Na rasie, klasie, pochodzeniu, bóstwie lub postaci
+  imiennej czyta opis właśnie tego wyboru, wybranego lub nie; przy pochodzeniu także
+  umiejętności, które ono daje.
 - W polu imienia: wpisz imię, a potem wyjdź z pola Tabem.
 
 Gdy strony nie da się jeszcze zatwierdzić, mod mówi, czego jeszcze nie wybrano.
@@ -153,17 +157,19 @@ Kwestie są czytane tak, jak pokazuje je gra. Nowe odpowiedzi nie są czytane sa
 strzałkę.
 
 - Strzałki w górę i w dół: następna lub poprzednia odpowiedź. Pierwsza strzałka po nowych
-  odpowiedziach czyta pierwszą z nich.
-- Tab i Shift+Tab: przejście między odpowiedziami, bieżącą kwestią, premiami i działaniami
-  (Historia dialogów jest wśród działań).
+  odpowiedziach czyta pierwszą z nich. Strzałka w górę z pierwszej odpowiedzi czyta ponownie
+  bieżącą kwestię; pod ostatnią odpowiedzią są Historia dialogów oraz, gdy gra je oferuje,
+  handel i atak.
 - Home i End: pierwsza lub ostatnia pozycja.
 - Enter: wybór odpowiedzi albo naciśnięcie działania.
 - Spacja: szczegóły bieżącej pozycji; Escape je zamyka.
 - Spacja na samej kwestii, gdy nie ma odpowiedzi: pominięcie kwestii, tak jak w grze.
 
-Ekran rzutu kością: najpierw czytany jest test i jego Stopień Trudności. Potem tymi samymi
-klawiszami przechodzisz po modyfikatorach, premiach, które możesz dodać (każda mówi, kto ją
-daje), przycisku rzutu i Kontynuuj. Enter na premii dodaje ją albo usuwa.
+Ekran rzutu kością: test, jego Stopień Trudności i dostępne premie są czytane przy otwarciu,
+a kursor stoi na przycisku rzutu: Enter rzuca. Gdy wynik jest gotowy, kursor przechodzi na
+wynik, a strzałka w dół prowadzi do ponownego rzutu (gdy pozwala na to Inspiracja) i do
+Kontynuuj. Strzałka w górę z przycisku rzutu czyta test i modyfikatory rzutu; Tab prowadzi do
+premii, które możesz dodać (każda mówi, kto ją daje), a Enter na premii dodaje ją albo usuwa.
 
 ## Ekwipunek, łupy i handel
 
@@ -312,7 +318,8 @@ Pytania, które możesz zadać:
 Pasek akcji:
 
 - Tab: otwiera pasek akcji. Jego części idą jak pasek gry, od lewej do prawej: Postać, Broń,
-  Akcje, Zasoby, Reakcje, Sekcje, Tura i odpoczynek, Kolejność tur.
+  Akcje, Zasoby (z reakcjami, włączonymi lub nie), Tura i odpoczynek, Kolejność tur. Gdy gra pokazuje tylko jedną
+  sekcję, przed Turą i odpoczynkiem jest część Sekcje, która znów pokazuje wszystkie.
 - Tab i Shift+Tab: następna lub poprzednia część. Tab za ostatnią częścią albo Escape wraca do
   świata.
 - Strzałki: ruch po akcjach. Każda mówi, czy można jej użyć, ile kosztuje, jak wybiera cel, jaki
@@ -321,6 +328,11 @@ Pasek akcji:
   klasy, przedmioty, pasywne, własne).
 - Enter: przygotowanie akcji. Na akcji, której nie można użyć, Enter mówi dlaczego.
 - Backspace: pokazuje albo ukrywa wyższe poziomy czaru, który można rzucić na wyższym poziomie.
+- Ukośnik wsteczny (klawisz na lewo od Enter albo nad nim), potem klawisz cyfry: przypisuje akcję
+  do tego klawisza (1 do 0, potem minus i równa się). Akcja przypisana już do innego klawisza
+  cyfry przechodzi na nowy. Klawisze cyfr używają jej potem w świecie, tak jak w grze. Ukośnik
+  wsteczny, potem Backspace: zdejmuje ją z klawiszy cyfr. Escape anuluje; dziesięć sekund bez
+  klawisza cyfry również anuluje wybór, co zostaje powiedziane. Akcja przypisana do klawisza cyfry podaje swój klawisz.
 - Spacja: podpowiedź akcji.
 
 Z przygotowaną akcją (celowanie):
