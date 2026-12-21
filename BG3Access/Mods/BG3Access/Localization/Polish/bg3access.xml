@@ -1136,6 +1136,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">sprzymierzeniec</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">wybrano do grupy</content>
   <content contentuid="BG3AccessPartyGroup" version="1">połączona grupa [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">tury: [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Ukrywaj zadania bez celu</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">w ruchu</content>
   <content contentuid="BG3AccessLitState" version="1">pali się</content>

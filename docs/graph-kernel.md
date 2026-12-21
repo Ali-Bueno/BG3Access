@@ -1881,8 +1881,41 @@ the game's XAML names, and asserts that no key is taken and nothing is pressed.
   twin `PartyLine_c` stays on the HUD list and is never read. `PartyLineActive_c` left the HUD
   list, so while the line is open the old reader's scope is no longer the world and the world
   layer stands aside, as it does for the radial. The line leaves the tree when it closes, and
-  the world comes back. Which pad buttons raise `GroupingSelect` and `GroupingSplit` is not in
-  the event table yet, so those two prompts are said without their button.
+  the world comes back. The grouping prompts' buttons are the game's controller bindings
+  (`controller_1.json`: `GroupingSelect` X, `GroupingSplit` and `GroupingConfirm` Y).
+  Since 2026-12-21 the line is read in rows (padBrowse with padPoint and padRows), at the
+  player's wish: the summons the game reaches sideways were hard to find by ear, and no
+  effect's text could be read. Up and down walk the characters, summons and followers among
+  them; left and right walk one character's row (an entry's `row`, a kernel row, so up and
+  down land on the character): its resources, then its effects (`Duration` in turns when
+  above 0; Back opens `Description`). The resources are the keyboard action bar's for the one
+  in control (`CurrentPlayer.UIData.ActionResourcesCostPreview`, that character's only) and
+  its own `Stats.ActionResources` for every other, the spell slots one row per kind. The
+  effects left the portrait's label; a linked group is named on its first character instead
+  of being a stop. The game's cursor stays on its portrait:
+  a native focus call (`FocusControl`) succeeded every time and never moved it (2026-12-21), and
+  tapping the game's own d-pad after the layer's was a second cursor to keep in step. On the
+  row of another character the page's buttons are the layer's instead (`padUseKey` in the nav,
+  one rule with the wheel's A on a slot the d-pad reached, captured only then; the buttons are
+  the screen's `padUseButtons`). Each runs what the game's own prompt runs for the portrait
+  under its cursor, with the character reached (the portrait's `use`, given the button), as a
+  sighted player's buttons act on the portrait they point at: A, `ButtonSelect`'s
+  `HideCharacterSelectCommand`; X, grouping (`CharacterToGroupSelectionCommand`, a summon
+  `LinkFollowerCommand`); Y, splitting off (`SeparateCharacterCommand`, `UnlinkFollowerCommand`)
+  or, with characters chosen, confirming (`GroupCharactersCommand`); the right bumper, level up
+  (`StartLevelUp`, then the line closes and selects the character, as its binding's triggers
+  do). The game's triggers show or hide those prompts by the portrait under its own cursor, so
+  their rules are read for the character reached instead, and a press they would not allow is
+  refused and said "unavailable": select off for all, a camp member outside the party (shown
+  instead), one handed a reward, grouping in a fight or turn-based mode, with one character,
+  on a follower, a level up with no level to take. The stick presses (interrupts, the game's
+  card) stay with the game's own portrait and are refused there. The capture sees only
+  presses, so the held X and Y (the whole party, all summons) work on the game's own
+  character only; there every button stays the game's. The game's
+  focus moved by anything else takes the cursor along. A character says its place among the
+  characters (`position`), where the kernel would number it within its own row.
+  An effect's text (`Description`) is a context string whose gaps the game fills from its
+  `Params`; the host's `contextText`, once the character pages' own, fills them for both.
 
 On every followed panel the prompts (LSButtons with a `BoundEvent`) are listed with the pad
 button they raise, and the screen's context stays the same while it is up, so a row that changes

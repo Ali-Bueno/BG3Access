@@ -198,6 +198,66 @@ function M.new(ui)
         return table.concat(out, ", "), usable
     end
 
+    -- The resource bar as rows, as the game's bar draws it (HotBar.xaml ActionResourcesList over
+    -- CurrentPlayer.UIData.ActionResourcesCostPreview): one row per named counter, its preview
+    -- kept for the filter, and one row per kind of spell slot.
+    -- The bar's own counter binds MaxValue on the ActionResource: the entry itself has none, and
+    -- the row said "Channel Divinity, 1.0" (2026-12-09). The game keeps the counts as floats;
+    -- whole ones are said without ".0". Said in words, not "1/1": a German voice read that as a
+    -- date and the full count went unheard, where "0/1" was said as numbers (2026-12-09).
+    -- Spell slots: the bar draws a box per spell level, marked only by its Roman numeral
+    -- (ActionResource.TypeId SpellSlot or WarlockSpellSlot, Level). None was ever heard in the
+    -- Resources part (logs to 2026-12-21), as a box was listed by its name. One row holds every
+    -- level, as the player asked (2026-12-21); the game pools a multiclass character's slots in
+    -- one set, and only a warlock's pact slots are their own, so those get a row of their own.
+    -- Named as the game names them (the pad's resource bar, ActionResourceTemplates_c.xaml).
+    local SLOT_KINDS = { SpellSlot = { "hbdeb8e2fg50e9g424fgbe6dg248268275452", "Spell Slots" },
+        WarlockSpellSlot = { "hae8be2f3ge703g4de9gb6a5gec812104e828", "Warlock Spell Slots" } }
+    local function count(v) v = tonumber(v); return v and (v == math.floor(v) and string.format("%d", v) or tostring(v)) end
+    local function resourceLines(previews)
+        local lines, slotLine = {}, {}
+        for i, r in ipairs(previews) do
+            -- A cost preview (the action bar's) holds its resource; a character's own list
+            -- (Stats.ActionResources) is the resources themselves.
+            local res = read(r, "ActionResource") or r
+            local kind = enum(read(res, "TypeId"))
+            local have = count(read(r, "Value") or read(res, "Value"))
+            local max = count(read(r, "MaxValue") or read(res, "MaxValue"))
+            local level = tonumber((read(res, "Level")))
+            if SLOT_KINDS[kind] and level then
+                -- The kind's row stands where its first box stands; each level adds to it. A level
+                -- the character has no slot of is left out: the game lists every level up to the
+                -- highest with a maximum of 0 (heard 2026-12-21: "level 8, 0 of 0" with only levels
+                -- 1 and 2).
+                if have and max and tonumber(max) > 0 then
+                    local line = slotLine[kind]
+                    if not line then
+                        line = { key = "resources/slots/" .. kind, levels = {} }
+                        slotLine[kind] = line
+                        lines[#lines + 1] = line
+                    end
+                    line.levels[#line.levels + 1] = { level = level,
+                        text = F("CombatSlotLevel", "level %s, %s of %s left", level, have, max) }
+                end
+            else
+                local name = plain(read(res, "Name")) or plain(read(r, "Name"))
+                if name then
+                    local label = name
+                    if have and max then label = label .. ", " .. F("CombatResourceLeft", "%s of %s left", have, max)
+                    elseif have then label = label .. ", " .. F("CombatQuantity", "%s left", have) end
+                    lines[#lines + 1] = { key = "resources/" .. i .. "/" .. name, label = label, name = name, preview = r }
+                end
+            end
+        end
+        for kind, line in pairs(slotLine) do
+            table.sort(line.levels, function(a, b) return a.level < b.level end)
+            local parts = { T(SLOT_KINDS[kind][1], SLOT_KINDS[kind][2]) }
+            for _, one in ipairs(line.levels) do parts[#parts + 1] = one.text end
+            line.label, line.levels = table.concat(parts, ", "), nil
+        end
+        return lines
+    end
+
     local function description(content)
         return plain(read(content, "Description")) or plain(read(content, "ShortDescription"))
     end
@@ -908,62 +968,14 @@ function M.new(ui)
                 end
             end, 600, 24)
         end
-        -- The bar's own counter (HotBar.xaml) binds MaxValue on the ActionResource: the entry
-        -- itself has none, and the row said "Channel Divinity, 1.0" (2026-12-09). The game
-        -- keeps the counts as floats; whole ones are said without ".0".
-        local function count(v) v = tonumber(v); return v and (v == math.floor(v) and string.format("%d", v) or tostring(v)) end
-        -- Spell slots: the bar draws a box per spell level, marked only by its Roman numeral
-        -- (ActionResource.TypeId SpellSlot or WarlockSpellSlot, Level; HotBar.xaml). None was
-        -- ever heard in the Resources part (logs to 2026-12-21). One row holds every level, as the
-        -- player asked (2026-12-21); the game pools a multiclass character's slots in one set,
-        -- and only a warlock's pact slots are their own, so those get a row of their own.
-        -- Named as the game names them (the pad's resource bar, ActionResourceTemplates_c.xaml).
-        local SLOT_KINDS = { SpellSlot = { "hbdeb8e2fg50e9g424fgbe6dg248268275452", "Spell Slots" },
-            WarlockSpellSlot = { "hae8be2f3ge703g4de9gb6a5gec812104e828", "Warlock Spell Slots" } }
-        local slotLevels, slotAt = {}, {}
-        for i, r in ipairs(list(uiData, "ActionResourcesCostPreview")) do
-            local res = read(r, "ActionResource")
-            local kind = enum(read(res, "TypeId"))
-            local level = tonumber((read(res, "Level")))
-            if SLOT_KINDS[kind] and level then
-                local have = count(read(r, "Value") or read(res, "Value"))
-                local max = count(read(r, "MaxValue") or read(res, "MaxValue"))
-                -- A level the character has no slot of is left out: the game lists every level up
-                -- to the highest with a maximum of 0 (heard 2026-12-21: "level 8, 0 of 0" with only
-                -- levels 1 and 2).
-                if have and max and tonumber(max) > 0 then
-                    slotLevels[kind] = slotLevels[kind] or {}
-                    slotAt[kind] = slotAt[kind] or i
-                    local levels = slotLevels[kind]
-                    levels[#levels + 1] = { level = level, text = F("CombatSlotLevel", "level %s, %s of %s left", level, have, max) }
-                end
-            end
-        end
-        for i, r in ipairs(list(uiData, "ActionResourcesCostPreview")) do
-            local res = read(r, "ActionResource")
-            local kind = enum(read(res, "TypeId"))
-            local name = plain(read(res, "Name")) or plain(read(r, "Name"))
-            local have = count(read(r, "Value") or read(res, "Value"))
-            local max = count(read(r, "MaxValue") or read(res, "MaxValue"))
-            if slotLevels[kind] then
-                -- The kind's row stands where its first box stands; the other boxes add nothing.
-                if slotAt[kind] == i then
-                    local levels = slotLevels[kind]
-                    table.sort(levels, function(a, b) return a.level < b.level end)
-                    local parts = { T(SLOT_KINDS[kind][1], SLOT_KINDS[kind][2]) }
-                    for _, one in ipairs(levels) do parts[#parts + 1] = one.text end
-                    add({ key = "resources/slots/" .. kind, label = table.concat(parts, ", "), stop = "resources", role = "Text" }, { passive = true })
-                end
-                name = nil
-            end
-            -- Said in words, not "1/1": a German voice read that as a date and the full count went
-            -- unheard, where "0/1" was said as numbers (2026-12-09).
-            if name then
-                local label = name
-                if have and max then label = label .. ", " .. F("CombatResourceLeft", "%s of %s left", have, max)
-                elseif have then label = label .. ", " .. F("CombatQuantity", "%s left", have) end
-                if filterName == name then label = label .. ", " .. T("CombatFilterOn", "filter on") end
-                add({ key = "resources/" .. i .. "/" .. name, label = label, stop = "resources" }, clickBinding(resourceButtons[tostring(r)], command("FilterActionResourceCommand", r)))
+        for _, line in ipairs(resourceLines(list(uiData, "ActionResourcesCostPreview"))) do
+            if line.preview then
+                local label = line.label
+                if filterName == line.name then label = label .. ", " .. T("CombatFilterOn", "filter on") end
+                add({ key = line.key, label = label, stop = "resources" },
+                    clickBinding(resourceButtons[tostring(line.preview)], command("FilterActionResourceCommand", line.preview)))
+            else
+                add({ key = line.key, label = line.label, stop = "resources", role = "Text" }, { passive = true })
             end
         end
         -- The filtering row says so, as the game marks its button (HotBar.xaml: the bar's
@@ -1145,6 +1157,7 @@ function M.new(ui)
         end
         return ok
     end
+    G.resourceLines = resourceLines
     return G
 end
 

@@ -373,6 +373,13 @@ W menu i na ekranach gry:
 - LT + RT razem: wymienia klawisze, które są tu ważne, jak Ctrl+F1. B + LT + RT: wymienia
   każdą kombinację z B i z Back.
 - Back + Y: Wstecz z samej gry.
+- Pasek drużyny (LT): krzyżak w górę i w dół przechodzi po postaciach, przywołane istoty i
+  chowańce są wśród nich. W lewo i w prawo idzie po wierszu postaci: jej zasoby i komórki
+  czarów, potem efekty z pozostałymi turami (Back czyta tekst efektu). W dowolnym miejscu
+  wiersza postaci przyciski strony działają na tę postać, jak na portret, na który wskazuje
+  widzący gracz: A przejmuje nad nią sterowanie, X wybiera ją do grupy (przywołaną istotę:
+  łączy), Y ją odłącza (gdy postacie są wybrane: zatwierdza grupę), prawy bumper zaczyna
+  awans na poziom. Przytrzymanie X i Y działa na postać pod kursorem gry.
 
 W świecie poza walką lewa gałka prowadzi Twoją postać. W walce, w Twojej turze, lewa gałka
 przesuwa znacznik gry na ziemi (mod mówi o drodze i pozostałym ruchu), a A idzie tam.

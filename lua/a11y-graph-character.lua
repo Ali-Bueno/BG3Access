@@ -166,31 +166,8 @@ local PAD_REPLACE = { outSpell = "OutSpellReplacement", inSpell = "InSpellReplac
 function M.new(host)
     local guardian, abilities, completion
     local read, text, walk, class = host.read, host.text, host.walk, host.class
-    -- A context string (ls.VMContextTransString, a feature's NameCTS) keeps its words on Text
-    -- with gaps the game fills as it draws them: "Zauberplätze der Stufe [4] freigeschaltet",
-    -- drawn "Stufe 1". The binary names the gaps "[%i]" and the values Params, a collection of
-    -- ls.VMContextTransStringParam; gap n is the nth, its words on Text (logged in game
-    -- 2026-12-12: four parameters, the fourth "1"). A gap it cannot fill stays as it is.
-    local function fillGaps(value, words)
-        if not words:find("%[%d+%]") then return words end
-        local params = read(value, "Params")
-        return (words:gsub("%[(%d+)%]", function(n)
-            local okItem, param = pcall(function() return params[tonumber(n)] end)
-            return okItem and param and text(read(param, "Text")) or nil
-        end))
-    end
-    local function display(value)
-        local s = text(value)
-        if s then return s end
-        if type(value) == "userdata" or type(value) == "table" then
-            local ok, str = pcall(read, value, "Str")
-            if ok and text(str) then return text(str) end
-            -- A translated string object (a feature's NameCTS) keeps its words on Text.
-            local okText, words = pcall(read, value, "Text")
-            words = okText and text(words)
-            if words then return fillGaps(value, words) end
-        end
-    end
+    -- A game string object as the game draws it, gaps filled (a11y-graph-host contextText).
+    local display = host.contextText
     local function words(object, wanted)
         local out = {}
         walk(object, function(child)

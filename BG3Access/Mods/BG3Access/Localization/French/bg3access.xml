@@ -1126,6 +1126,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">suiveur</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">choisi pour le regroupement</content>
   <content contentuid="BG3AccessPartyGroup" version="1">groupe lié [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">tours : [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Masquer les quêtes sans cible</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">en mouvement</content>
   <content contentuid="BG3AccessLitState" version="1">allumé</content>

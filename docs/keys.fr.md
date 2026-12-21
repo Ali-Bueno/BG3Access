@@ -407,6 +407,14 @@ Dans les menus et les écrans du jeu :
 - LT + RT ensemble (gâchette gauche et gâchette droite) : annoncer les touches utiles ici, comme
   Ctrl+F1. B + LT + RT : annoncer toutes les combinaisons avec B et avec Retour.
 - Retour + Y : le Retour du jeu lui-même.
+- La ligne du groupe (LT) : la croix haut et bas passe d'un personnage à l'autre, invocations
+  et familiers compris. Gauche et droite parcourent la ligne du personnage : ses ressources et
+  emplacements de sorts, puis ses effets avec les tours restants (Retour lit le texte d'un
+  effet). Partout sur la ligne d'un personnage, les boutons de la page agissent sur lui, comme
+  sur le portrait que vise un joueur voyant : A en prend le contrôle, X le choisit pour le
+  groupe (une invocation : la lie), Y le sépare (avec des personnages choisis : confirme le
+  groupe), la gâchette haute droite lance sa montée de niveau. X et Y maintenus agissent sur le
+  personnage sous le curseur du jeu.
 
 Dans le monde, hors combat, le stick gauche fait marcher votre personnage. En combat, pendant
 votre tour, le stick gauche déplace le sélecteur au sol du jeu (le mod annonce le chemin et le

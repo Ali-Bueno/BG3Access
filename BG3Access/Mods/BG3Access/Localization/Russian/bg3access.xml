@@ -1136,6 +1136,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">спутник</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">выбран для группы</content>
   <content contentuid="BG3AccessPartyGroup" version="1">связанная группа [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">ходов: [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Скрывать задания без цели</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">движется</content>
   <content contentuid="BG3AccessLitState" version="1">горит</content>
