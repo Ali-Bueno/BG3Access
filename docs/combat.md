@@ -816,6 +816,14 @@ combat, keyboard layout (`DCHotBar.Layout = Common`, `NumberOfRows = 2`). Left t
 - **ActionResources**: one `VMActionResourceCostPreview` per resource (action, bonus, spell slots
   with levels), each with a tooltip, plus `CantripResourceButton` (`FilterCantripsCommand`;
   resources filter the bar via `FilterActionResourceCommand`).
+  A spell slot box has no name of its own, only its level (`ActionResource.TypeId` `SpellSlot` or
+  `WarlockSpellSlot`, `Level`, drawn as a Roman numeral), and the Resources part, which listed a
+  box by its name, said none of them until 2026-12-21. They are now one row per kind with every
+  level in it ("Spell Slots, level 1, 0 of 4 left, level 2, 1 of 2 left"), named with the game's
+  own words; the game pools a multiclass character's slots, so only a warlock's pact slots
+  make a second row. The row is read only: a level's filter is on the bar's own box. The game
+  lists every level up to the highest with a maximum of 0 for those the character has no slot
+  of ("level 8, 0 of 0" heard with only levels 1 and 2); those are left out.
 - **ActiveInterruptList**: `ReactionsLineBtn` (arg `ToggleInterrupts`) listing `ls.VMInterrupt`
   (PlayerCharacterProperties.Interrupts).
 - **BottomLinks** (deck tabs): `HotbarDeckButton_Reset`, `_Common`, `_Class`, `_Items`,

@@ -36,7 +36,13 @@ local model = {
             Equipment = { MeleeMainHand = { Item = { Name = "Mace" } } } },
         UIData = { InputEvents = events, MovementResourceCostPreview = { Value = 9 },
             ActionResourcesCostPreview = { { ActionResource = { Name = "Action point" }, Value = 1, MaxValue = 1 },
-                { ActionResource = { Name = "Channel Divinity", Value = 1.0, MaxValue = 2.0 }, Value = 1.0 } } },
+                { ActionResource = { Name = "Channel Divinity", Value = 1.0, MaxValue = 2.0 }, Value = 1.0 },
+                -- Spell slot boxes carry no name, only their level (HotBar.xaml's Roman numeral).
+                { ActionResource = { TypeId = "SpellSlot", Level = 2, Value = 1.0, MaxValue = 2.0 } },
+                { ActionResource = { TypeId = "SpellSlot", Level = 1, Value = 0.0, MaxValue = 4.0 } },
+                { ActionResource = { TypeId = "WarlockSpellSlot", Level = 1, Value = 1.0, MaxValue = 1.0 } },
+                -- A level the character has none of: listed by the game with a maximum of 0.
+                { ActionResource = { TypeId = "SpellSlot", Level = 8, Value = 0.0, MaxValue = 0.0 } } } },
     },
     CurrentShownDeck = { HotBarType = "InvalidHotBar" }, IsShowingCustomDeck = false,
     UseSlotCommand = cmd("UseSlotCommand"), EndTurn = cmd("EndTurn"), SetCurrentShownDeckCommand = cmd("SetCurrentShownDeckCommand"),
@@ -162,6 +168,16 @@ check(G.perform(bindings["reactions/1/Opportunity Attack"], "activate") and ran[
     and byKey["reactions/1/Opportunity Attack"].role == "Button",
     "a reaction row opens the reactions page through the bar's reactions line")
 check(byKey["resources/1/Action point"].label == "Action point, 1 of 1 left", "resource left of max, in words")
+check(byKey["resources/slots/SpellSlot"] and byKey["resources/slots/SpellSlot"].label
+        == "Spell Slots, level 1, 0 of 4 left, level 2, 1 of 2 left",
+    "every spell slot level in one row, lowest first: " .. tostring(byKey["resources/slots/SpellSlot"] and byKey["resources/slots/SpellSlot"].label))
+check(byKey["resources/slots/WarlockSpellSlot"] and byKey["resources/slots/WarlockSpellSlot"].label == "Warlock Spell Slots, level 1, 1 of 1 left",
+    "a warlock's pact slots in a row of their own")
+do
+    local counters = 0
+    for key in pairs(byKey) do if key:find("^resources/") then counters = counters + 1 end end
+    check(counters == 4, "two counters and two slot rows, no row per level box: " .. counters)
+end
 check(byKey["resources/2/Channel Divinity"].label == "Channel Divinity, 1 of 2 left",
     "the maximum from the resource itself, whole counts without a decimal: " .. byKey["resources/2/Channel Divinity"].label)
 -- The filtering resource says so, as the game marks its button: the bar's filter is its Name.

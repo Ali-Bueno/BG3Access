@@ -889,6 +889,7 @@
   <content contentuid="BG3AccessCombatRadialPage" version="1">page [1] sur [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">reste [1]</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">reste [1] sur [2]</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">niveau [1], reste [2] sur [3]</content>
   <content contentuid="BG3AccessCombatFilterOn" version="1">filtre actif</content>
   <content contentuid="BG3AccessCombatReaction" version="1">réaction</content>
   <content contentuid="BG3AccessCombatReady" version="1">prêt</content>

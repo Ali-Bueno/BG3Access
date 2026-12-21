@@ -899,6 +899,7 @@
   <content contentuid="BG3AccessCombatRadialPage" version="1">Seite [1] von [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">[1] übrig</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">[1] von [2] übrig</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">Grad [1], [2] von [3] übrig</content>
   <content contentuid="BG3AccessCombatFilterOn" version="1">Filter an</content>
   <content contentuid="BG3AccessCombatReaction" version="1">Reaktion</content>
   <content contentuid="BG3AccessCombatReady" version="1">bereit</content>
