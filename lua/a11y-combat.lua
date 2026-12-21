@@ -158,9 +158,19 @@ function M.new(host)
         return tostring(list and list.blast or "") .. "#" .. table.concat(names, "|")
     end
 
+    -- A point as the cursor's rest and Enter both name it, to tell the same one.
+    local function spotOf(p) return string.format("%.1f/%.1f/%.1f", p[1], p[2], p[3]) end
+    -- The game aimed at a point, kept with the action readied then (c.aimedSpot): a new aim at
+    -- the same spot for the same action finds the game's preview already the point's
+    -- (newPointAim).
+    local function aimGame(point)
+        if host.aimArea and host.aimArea(point) then c.areaAim = true end
+        c.aimedSpot = { spot = spotOf(point), key = c.armed and c.armed.key }
+    end
     local function clearAim()
         if c.aim then host.aim(nil) end
         if c.areaAim and host.aimArea then host.aimArea(nil) end
+        c.aimedSpot = nil
         if c.area and host.watchArea then host.watchArea(nil) end
         c.aim, c.pending, c.area, c.areaAim, c.areaSaid = nil, nil, nil, nil, nil
         c.said = nil
@@ -198,7 +208,7 @@ function M.new(host)
             local point = { item.position[1], item.position[2], item.position[3] }
             c.aim = { id = item.id, entity = item.entity, name = item.name, point = point }
             c.pending = nil
-            if host.aimArea and host.aimArea(point) then c.areaAim = true end
+            aimGame(point)
             if watchArea({ point = point, zone = true }) then c.area.zone = true
             else say(T("CombatNoPreview", "No preview for this target"), false) end
             return
@@ -224,18 +234,22 @@ function M.new(host)
         return c.area ~= nil
     end
 
-    -- A point as the cursor's rest and Enter both name it, to tell the same one.
-    local function spotOf(p) return string.format("%.1f/%.1f/%.1f", p[1], p[2], p[3]) end
     -- A new aim at a point, with where the game's preview target stands before the game is aimed
     -- there (was): the preview counts for the point only once it has left that place, or lies on
     -- the point itself (tick). One still for the last point, within a metre beside it and the
     -- high ground's height above or below, was taken for the new one: the foot of a refused ledge
     -- answered for the floor above it, "Not enough space" for a legal jump, and the other way
     -- round (blindadventurer, review of #6, 2026-12-20). The game takes a few frames to move it.
+    -- When the game is already aimed at that spot for the action (the cursor rested there), its
+    -- preview is the point's, wherever it stands: a cone aimed beyond its reach, whose target the
+    -- game pulls in along the line, kept that target still, so Enter waited the whole second and
+    -- clicked unanswered, without "Not enough space" (review of #6, 2026-12-21).
     local function newPointAim(point, zone)
         local was
-        if host.pointPreviewMatches then was = select(3, host.pointPreviewMatches(point, c.armed.spell, zone)) end
-        if host.aimArea and host.aimArea(point) then c.areaAim = true end
+        local a = c.aimedSpot
+        local aimed = a ~= nil and a.spot == spotOf(point) and a.key == (c.armed and c.armed.key)
+        if host.pointPreviewMatches and not aimed then was = select(3, host.pointPreviewMatches(point, c.armed.spell, zone)) end
+        aimGame(point)
         return { point = { point[1], point[2], point[3] }, at = host.time(), was = was }
     end
     -- How far apart two points are, in metres.
@@ -262,14 +276,13 @@ function M.new(host)
         -- space), said once its preview is the action there (tick, c.pointAim).
         if c.aimsAtGround() then
             c.aim, c.pending = nil, nil
-            if held then
-                if host.aimArea and host.aimArea(point) then c.areaAim = true end
+            if held then aimGame(point)
             else c.pointAim = newPointAim(point, false) end
             return
         end
         if not (host.areaKind and host.areaKind(c.armed.spell)) or not host.caught then return end
         if id ~= nil and c.aim and c.aim.id == id then return end
-        if host.aimArea and host.aimArea(point) then c.areaAim = true end
+        aimGame(point)
         -- The game's aim is the point now, not a creature chosen before.
         c.aim, c.pending = nil, nil
         watchArea({ point = { point[1], point[2], point[3] } })
@@ -1568,7 +1581,7 @@ function M.new(host)
         local function finish(ok, why) if c.auto == u then c.auto = nil end; if u.done then u.done(ok, why) end end
         if not u.aimed then
             if c.armed and c.armed.spell == u.spell then
-                host.aimArea(u.point); c.areaAim = true; u.aimed = true; u.at = now
+                aimGame(u.point); c.areaAim = true; u.aimed = true; u.at = now
             elseif now - u.at > AUTO_READY then finish(false, nil) end
             return
         end

@@ -776,6 +776,34 @@ do
     frames(2)
     check(#j.used == used and j.last() == "Not enough space", "the ledge's own refusal decides: " .. j.last())
 end
+-- A cone aimed beyond its reach, Enter right after the cursor rested there: the game pulls its
+-- target in along the line and keeps it there, already the point's answer; Enter says the
+-- game's refusal at once and clicks nothing (review of #6, 2026-12-21: it waited a second for
+-- the target to move and clicked with only "Action at the cursor").
+do
+    local j
+    j = fixture({ areaKind = function(spell) return spell == "Zone_Cone" and "zone" or nil end,
+        caught = function() return {}, 0 end,
+        aimArea = function(point) if point then j.target = { 5, 0, 0 } end; return true end,
+        watchArea = function() return true end,
+        pointPreviewMatches = function(point, spell, zone)
+            local t = j.target
+            local near = math.sqrt((t[1] - point[1]) ^ 2 + (t[3] - point[3]) ^ 2) <= 1
+            local onLine = zone == true and t[3] == point[3]
+            return near or onLine, not (near or onLine) and "elsewhere" or nil, { t[1], t[2], t[3] }
+        end })
+    local function frames(n) for _ = 1, n do j.tick(0.05) end end
+    j.tick(1)
+    j.state.inCombat = true; j.state.acting = { "Tav" }; j.state.myTurn = true; j.tick()
+    j.armed = { key = "Zone_Cone/0", name = "Cone", spell = "Zone_Cone" }; j.tick()
+    j.target, j.preview = { 0, 0, 0 }, { canExecute = false, info = { "Not enough space" } }
+    local beyond = { 8, 0, 0 }
+    j.combat.restAt(beyond); frames(2)
+    local used = #j.used
+    j.combat.action("interactCursor", { cursor = beyond }); frames(3)
+    check(#j.used == used and j.last() == "Not enough space",
+        "Enter on a cone beyond its reach after the rest says the game's refusal at once: " .. j.last())
+end
 -- The walk's own jump (c.useAtPoint, a11y-world autoJump): readied from the bar, aimed at the
 -- landing, used there once the game's preview for that point allows it, unsaid as an aim; a
 -- point the game refuses is cancelled and its reason handed back. Not in a fight.
