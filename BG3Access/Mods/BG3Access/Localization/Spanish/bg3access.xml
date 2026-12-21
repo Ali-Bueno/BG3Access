@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Marcas propias</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Colocar o quitar una marca</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1], [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Oro</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Mercancía del comerciante</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Tu oferta</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Oferta del comerciante</content>
@@ -1065,7 +1064,7 @@
   <content contentuid="BG3AccessQuestOtherArea" version="1">objetivo en otra zona</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">objetivo en [1]</content>
   <content contentuid="BG3AccessQuestFastTravelHow" version="1">Abre el mapa con Ctrl+M y viaja a este punto de ruta</content>
-  <content contentuid="BG3AccessQuestFightFirst" version="1">Combate. Cuando todo se calme aparecerá un objetivo</content>
+  <content contentuid="BG3AccessQuestFightFirst" version="1">Lucha. Cuando todo se calme, aparecerá un objetivo</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Sin objetivo en el mapa</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">lugar sin explorar</content>
   <content contentuid="BG3AccessUnexploredPlace" version="1">Lugar sin explorar</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">No has descubierto ningún punto de ruta</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Ahora no puedes usar el viaje rápido</content>
   <content contentuid="BG3AccessReward" version="1">Recompensa</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Misión</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Recibes</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Elige una</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Para [1]</content>
@@ -1128,6 +1126,7 @@
   <content contentuid="BG3AccessExamineSurfaces" version="1">Superficies</content>
   <content contentuid="BG3AccessPinnedTooltip" version="1">Descripción emergente fijada</content>
   <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], puntos de característica disponibles, [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">Vacío. Usa las flechas izquierda y derecha para asignar el bonificador.</content>
   <content contentuid="BG3AccessPercentValue" version="1">[1] por ciento</content>
   <content contentuid="BG3AccessBookTitle" version="1">Libro, [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Dificultad, [1]</content>
@@ -1136,7 +1135,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">seguidor</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">seleccionado para agrupar</content>
   <content contentuid="BG3AccessPartyGroup" version="1">grupo vinculado [1]</content>
-  <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Ocultar misiones sin objetivo</content>
+  <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Ocultar misiones sin destino en el mapa</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">en movimiento</content>
   <content contentuid="BG3AccessLitState" version="1">encendido</content>
   <content contentuid="BG3AccessGlowing" version="1">brillante</content>
@@ -1168,9 +1167,20 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Ocultarse</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Enter, activar</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Retroceso, clic derecho</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], asignar a una tecla numérica</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Barra inversa</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Pulsa una tecla numérica. Retroceso elimina las asignaciones y Escape cancela</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Cancelado</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">El juego rechazó la asignación</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">No se encontró [1] en la barra. No se cambió ninguna tecla</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">No hay ninguna casilla para la tecla [2] en la barra [1]</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] ya no tiene ninguna tecla numérica asignada</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] en la tecla [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">Menos</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">Igual</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Izquierda y derecha, cambiar el valor</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Espacio, descripción emergente</content>
-  <content contentuid="BG3AccessKeysZones" version="1">Ctrl+Arriba y Ctrl+Abajo, saltar entre zonas</content>
+  <content contentuid="BG3AccessKeysZones" version="1">Ctrl+flecha arriba y Ctrl+flecha abajo, saltar entre zonas</content>
   <content contentuid="BG3AccessKeysTab" version="1">Tab y Mayús+Tab, parte siguiente y anterior de la pantalla</content>
   <content contentuid="BG3AccessKeysEscape" version="1">Escape, volver</content>
   <content contentuid="BG3AccessKeysEdit" version="1">Escribe en el campo. Pulsa Tab para salir</content>
