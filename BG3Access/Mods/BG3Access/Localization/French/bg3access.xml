@@ -779,6 +779,13 @@
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Clic du stick gauche</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Clic du stick droit</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingpadPlayStation" version="1">Noms des touches PlayStation</content>
+  <content contentuid="BG3AccessPadPSCross" version="1">Croix</content>
+  <content contentuid="BG3AccessPadPSCircle" version="1">Rond</content>
+  <content contentuid="BG3AccessPadPSSquare" version="1">Carré</content>
+  <content contentuid="BG3AccessPadPSTriangle" version="1">Triangle</content>
+  <content contentuid="BG3AccessPadPSCreate" version="1">Création</content>
+  <content contentuid="BG3AccessPadPSOptions" version="1">Options</content>
   <content contentuid="BG3AccessPadView" version="1">Bouton Retour (Back/View)</content>
   <content contentuid="BG3AccessPadMenu" version="1">Bouton Menu (Start)</content>
   <content contentuid="BG3AccessPadLeftTrigger" version="1">Gâchette gauche</content>
@@ -1149,9 +1156,9 @@
   <content contentuid="BG3AccessKeysCursor" version="1">[1], déplacer le curseur</content>
   <content contentuid="BG3AccessKeysWhileAiming" version="1">pendant la visée de [1]</content>
   <content contentuid="BG3AccessKeysPadStick" version="1">Stick gauche, marcher</content>
-  <content contentuid="BG3AccessKeysPadStickFight" version="1">Stick gauche, le curseur du jeu, A y va ou y agit</content>
-  <content contentuid="BG3AccessKeysPadA" version="1">A, l'interaction du jeu sur ce qu'il sélectionne</content>
-  <content contentuid="BG3AccessKeysPadX" version="1">X, le menu du jeu pour cet élément</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="2">Stick gauche, le curseur du jeu, [1] y va ou y agit</content>
+  <content contentuid="BG3AccessKeysPadA" version="2">[1], l'interaction du jeu sur ce qu'il sélectionne</content>
+  <content contentuid="BG3AccessKeysPadX" version="2">[1], le menu du jeu pour cet élément</content>
   <content contentuid="BG3AccessKeysPadHolds" version="1">Maintenez [1] pour la navigation, maintenez [2] pour les informations. [3] et les deux gâchettes les annoncent toutes</content>
   <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + stick gauche, déplacer le curseur d'un pas</content>
   <content contentuid="BG3AccessKeysPadTapJump" version="1">Sauter</content>
@@ -1166,8 +1173,8 @@
   <content contentuid="BG3AccessKeysEdit" version="1">La saisie va dans le champ, Tab en sort</content>
   <content contentuid="BG3AccessKeysReader" version="1">Espace, suivre la référence de la ligne. Échap, retour</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], lecteur d'infobulles</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="1">[1] + Y, le [2] propre au jeu</content>
-  <content contentuid="BG3AccessKeysPadReaderOpen" version="1">[1], suivre la référence de la ligne. B, retour</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="2">[1] + [3], le [2] propre au jeu</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], suivre la référence de la ligne. [2], retour</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">vu par [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">Test de Discrétion, [1]</content>
   <content contentuid="BG3AccessFieldAround" version="1">tout autour</content>
@@ -1215,6 +1222,10 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Réglages du mod fermés</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Navigation</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Raccourcis</content>
+  <content contentuid="BG3AccessModSettingsPagepad" version="1">Raccourcis de la manette</content>
+  <content contentuid="BG3AccessKeysPadHelp" version="1">Annoncer les raccourcis disponibles</content>
+  <content contentuid="BG3AccessKeysPadHoldHelp" version="1">Annoncer les combinaisons avec [1] ou [2]</content>
+  <content contentuid="BG3AccessKeyboardBindingNeedsKeyboard" version="2">Utilisez le clavier pour modifier ce raccourci. [1] pour revenir.</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Glossaire audio</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Rétablir les touches par défaut</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Appuyez sur Entrée pour ouvrir. Échap pour revenir.</content>

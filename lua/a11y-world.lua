@@ -4,7 +4,7 @@
 local M={}
 local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
-    primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
+    primary="continuous",units="metres",padChords=true,padLayout="dpad",padPlayStation=false,hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
     rememberSeen=true,marks=true,usePassages=true,autoJump=true,bindings={},radarSounds={},northUp=true,sayLit=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
 -- The quest helper, from what a sighted player sees to being led: see h.questHelp in
 -- a11y-world-host. "hints" is where the old "Story item hints" (on) stood. The ids are kept
@@ -154,6 +154,10 @@ function M.new(host,keys,audio,combat,field)
     local function T(key, fallback) return host.translate(key, fallback) end
     local function E(value) return T("World" .. value, value) end
     local function F(key, fallback, ...) return host.format(key, fallback, ...) end
+    local function padName(button)
+        local name=keys.padNames[button]
+        return name and keys.padLabel(name[1],name[2],T,n.config.padPlayStation) or tostring(button)
+    end
     local function speak(text,interrupt) if text and text~="" then host.speak(text,interrupt~=false) end end
     local function length(value)
         return string.format("%.1f %s",n.config.units=="feet" and value/0.3048 or value,E(n.config.units))
@@ -1211,6 +1215,7 @@ function M.new(host,keys,audio,combat,field)
         {key="range",label="Scanner range",delta=5,min=5,max=100},
         {key="padChords",label="Pad chords",boolean=true},
         {key="padLayout",label="Pad layout",values={"dpad","chords"}},
+        {key="padPlayStation",label="PlayStation button names",boolean=true},
         {key="hideLooted",label="Hide searched empty containers and bodies",boolean=true},
         {key="hideFurnishings",label="Furniture and tableware only in their own subcategory",boolean=true},
         {key="questHelp",label="Quest helper",values=QUEST_HELP},
@@ -1231,10 +1236,9 @@ function M.new(host,keys,audio,combat,field)
         {key="keyboardLayout",label="Keyboard layout",values={"layoutAuto","qwerty","azerty","qwertz"}},
     }
     -- The mod settings: one model for both ways in, Ctrl+Shift+M here and the BG3Access tab the
-    -- graph adds to the game's Options (a11y-graph-host, through n.settings). Three pages: the
-    -- navigation settings, the world keys, and the audio glossary, each sound the layer plays
-    -- with what it means (a11y-world-audio GLOSSARY).
-    local PAGES={{page="navigation",label="Navigation"},{page="keys",label="Key bindings"},{page="glossary",label="Audio glossary"}}
+    -- graph adds to the game's Options (a11y-graph-host, through n.settings).
+    local PAGES={{page="navigation",label="Navigation"},{page="keys",label="Key bindings"},
+        {page="pad",label="Controller shortcuts"},{page="glossary",label="Audio glossary"}}
     local settings={}
     n.settings=settings
     function settings.pages() return PAGES end
@@ -1246,6 +1250,8 @@ function M.new(host,keys,audio,combat,field)
         elseif page=="keys" then
             for _,binding in ipairs(n.bindings) do out[#out+1]={binding=binding,label=binding.label} end
             out[#out+1]={resetKeys=true,label="Restore default keys"}
+        elseif page=="pad" then
+            return settings.padRows()
         elseif page=="glossary" then
             for _,entry in ipairs(audio.GLOSSARY or {}) do out[#out+1]={sample=entry,label=entry.label} end
         end
@@ -1254,11 +1260,13 @@ function M.new(host,keys,audio,combat,field)
     -- A row's stable name, for the graph's entry keys.
     function settings.id(row)
         return row.page or row.key or row.binding and row.binding.id or row.sample and row.sample.id
+            or row.pad and ("chord"..row.pad.chord)
             or row.resetKeys and "resetKeys" or "reset"
     end
     function settings.label(row)
         if row.page then return T("ModSettingsPage"..row.page,row.label) end
         if row.binding then return T("WorldBinding"..row.binding.id,row.label) end
+        if row.pad then return settings.padLabel(row.pad) end
         if row.sample then return T("Glossary"..row.sample.id,row.label) end
         if row.resetKeys then return T("WorldSettingresetKeys",row.label) end
         return T("WorldSetting"..(row.key or "reset"),row.label)
@@ -1342,9 +1350,12 @@ function M.new(host,keys,audio,combat,field)
         local value=settings.value(row)
         speak(settings.label(row)..(value~="" and ", "..value or "")..", "..F("PositionOf", "%s of %s", n.menu.index, #list))
     end
-    local function menuKey(chord,repeated)
+    local function menuKey(chord,repeated,fromPad)
         local key=chord%512; local list=menuRows(); local row=list[n.menu.index]
         if n.menu.capture then
+            -- A menu button emulates a key only for browsing. B may cancel a
+            -- keyboard capture, but a d-pad press must never bind an arrow.
+            if fromPad and key~=keys.scan.ESCAPE then return end
             if repeated then return end
             local result=settings.capture(n.menu.capture,chord)
             if not result then return end
@@ -1367,6 +1378,7 @@ function M.new(host,keys,audio,combat,field)
             n.menu.index=key==keys.scan.HOME and 1 or #list; menuSpeak()
         elseif n.menu.rows then
             if enter and n.menu.enter then n.menu.enter(row) end
+        elseif row.pad and (enter or key==keys.scan.SPACE) then menuSpeak()
         elseif key==keys.scan.SPACE then
             speak(row.page and T("PressEnterToOpen", "Press Enter to open. Escape goes back.")
                 or row.sample and T("PressEnterToHearTheSound", "Press Enter to hear the sound. Escape goes back.")
@@ -1376,6 +1388,10 @@ function M.new(host,keys,audio,combat,field)
             n.menu.back,n.menu.page,n.menu.index=n.menu.index,row.page,1; menuSpeak()
         elseif enter and row.sample then settings.play(row.sample)
         elseif enter and row.binding then
+            if fromPad then
+                speak(F("KeyboardBindingNeedsKeyboard", "Use the keyboard to change this binding. %s goes back.",padName("B")))
+                return
+            end
             n.menu.capture=row.binding.id; release(); speak(T("PressTheNewKeyOrChordEscapeCancels", "Press the new key or chord. Escape cancels."))
         elseif enter and (row.reset or row.resetKeys) then
             settings.reset(row); release(); menuSpeak()
@@ -1492,10 +1508,6 @@ function M.new(host,keys,audio,combat,field)
     local FIGHT_ONLY={combatHud=true,combatOrder=true,aimDetails=true,combatThreat=true}
     local function bindingNamed(id) for _,b in ipairs(n.bindings) do if b.id==id then return b end end end
     local function actionName(id) local b=bindingNamed(id); return b and T("WorldBinding" .. id, b.label) or id end
-    local function padName(button)
-        local name=keys.padNames[button]
-        return name and (name[1] and T(name[1],name[2]) or name[2]) or tostring(button)
-    end
     local function padChordName(chord)
         local button,modifier=keys.padParts(chord)
         if not modifier then return padName(button) end
@@ -1528,28 +1540,55 @@ function M.new(host,keys,audio,combat,field)
     -- left free: under a held B or Back it reaches the game neither way.
     local function padWanted(entry) return not entry.lead or n.config.questHelp=="lead" end
     local function padEntries()
-        local out={}
-        for _,entry in ipairs(keys.padFor(n.config.padLayout)) do if padWanted(entry) then out[#out+1]=entry end end
+        -- The eight directions of one stick gesture need only one spoken line.
+        local out,flick={},false
+        for _,entry in ipairs(keys.padFor(n.config.padLayout)) do
+            if padWanted(entry) and not (entry.step and flick) then
+                out[#out+1]=entry
+                if entry.step then flick=true end
+            end
+        end
         return out
     end
     -- An action and every pad chord that runs it (Describe: bare R3 and B + Y).
     local function padLine(entry,chords)
+        if entry.step then
+            local _,held=keys.padParts(entry.chord)
+            return F("KeysPadFlick", "%s + left stick, step the cursor one cell", padName(held))
+        end
+        local label
+        if entry.tap then label=T("KeysPadTap" .. (entry.label or entry.tap), entry.label or entry.tap)
+        elseif entry.id=="padHelp" then label=T("KeysPadHelp", "Read shortcuts for the current situation")
+        elseif entry.id=="padHoldHelp" then label=F("KeysPadHoldHelp", "Read combinations with %s or %s", padName("B"), padName("BACK"))
+        else label=actionName(entry.id) end
         local names={}; for _,chord in ipairs(chords or {entry.chord}) do names[#names+1]=padChordName(chord) end
-        local line=F("PadPrompt", "%s, %s", actionName(entry.id), table.concat(names,", "))
+        local line=F("PadPrompt", "%s, %s", label, table.concat(names,", "))
         if entry.armed then line=line..", "..F("KeysWhileAiming", "while aiming %s", actionName(entry.armed)) end
         return line
+    end
+    -- A reference for the current layout, including combat shortcuts even outside a fight.
+    function settings.padRows()
+        if not n.config.padChords then return {{pad={chord="Off",disabled=true}}} end
+        local out={}
+        for _,entry in ipairs(padEntries()) do out[#out+1]={pad=entry} end
+        return out
+    end
+    function settings.padLabel(entry)
+        if entry.disabled then return F("PadPrompt", "%s, %s", T("WorldSettingpadChords", "Pad chords"), T("Off", "off")) end
+        return padLine(entry)
     end
     local function sayPadKeys()
         local fight=n.actor and n.actor.combat
         -- In a fight the game's stick moves its cursor and A walks there (combat on the pad).
-        local lines={fight and T("KeysPadStickFight", "Left stick, the game's cursor, A goes or acts there")
-            or T("KeysPadStick", "Left stick, walk"), T("KeysPadA", "A, the game's interact on what it selects"),
-            T("KeysPadX", "X, the game's menu for it")}
+        local lines={fight and F("KeysPadStickFight", "Left stick, the game's cursor, %s goes or acts there",padName("A"))
+            or T("KeysPadStick", "Left stick, walk"), F("KeysPadA", "%s, the game's interact on what it selects",padName("A")),
+            F("KeysPadX", "%s, the game's menu for it",padName("X"))}
         -- The guide only where the pad has it (padEntries leaves it out with the helper off).
         local ids=helpIds(fight); ids[#ids+1]="guide"
+        local entries=padEntries()
         for _,id in ipairs(ids) do
             local first,chords=nil,{}
-            for _,entry in ipairs(padEntries()) do
+            for _,entry in ipairs(entries) do
                 if entry.id==id then first=first or entry; chords[#chords+1]=entry.chord end
             end
             if first then lines[#lines+1]=padLine(first,chords) end
@@ -1560,16 +1599,12 @@ function M.new(host,keys,audio,combat,field)
     end
     local function sayPadHolds()
         local fight=n.actor and n.actor.combat
-        local lines,flick={},false
+        local lines,entries={},padEntries()
         for _,modifier in ipairs({"B","BACK"}) do
-            for _,entry in ipairs(padEntries()) do
+            for _,entry in ipairs(entries) do
                 local _,held=keys.padParts(entry.chord)
                 if held==modifier and entry.id~="padHoldHelp" and not (FIGHT_ONLY[entry.id] and not fight) then
-                    if entry.step then
-                        if not flick then flick=true; lines[#lines+1]=F("KeysPadFlick", "%s + left stick, step the cursor one cell", padName(modifier)) end
-                    elseif entry.tap then
-                        lines[#lines+1]=F("PadPrompt", "%s, %s", T("KeysPadTap" .. (entry.label or entry.tap), entry.label or entry.tap), padChordName(entry.chord))
-                    elseif entry.id then lines[#lines+1]=padLine(entry) end
+                    lines[#lines+1]=padLine(entry)
                 end
             end
         end
@@ -1920,7 +1955,7 @@ function M.new(host,keys,audio,combat,field)
             if not eventContext then break end
             if eventContext==context then
                 if n.menu then
-                    local key=n.padMenu[chord]; if key then menuKey(key,false) end
+                    local key=n.padMenu[chord]; if key then menuKey(key,false,true) end
                 else
                     local entry=n.padmap and n.padmap[chord]
                     if entry and not padWanted(entry) then entry=nil end

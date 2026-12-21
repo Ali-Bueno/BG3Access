@@ -346,8 +346,8 @@ flèches pour choisir, Entrée pour confirmer ou refuser.
 
 Ctrl+Maj+M les ouvre dans le monde. Ils sont aussi le dernier onglet des Options du jeu, nommé
 BG3Access, dans le menu principal et dans le menu Échap : Tab jusqu'aux onglets, puis flèche
-droite jusqu'à lui et Entrée. Les deux s'ouvrent sur trois pages : Navigation, Raccourcis et
-Glossaire audio. Flèches haut et bas pour choisir, Entrée ouvre une page, Échap revient aux
+droite jusqu'à lui et Entrée. Les deux s'ouvrent sur quatre pages : Navigation, Raccourcis,
+Raccourcis de la manette et Glossaire audio. Flèches haut et bas pour choisir, Entrée ouvre une page, Échap revient aux
 pages et, depuis celles-ci, ferme.
 
 Sur une page, flèches gauche et droite changent un réglage, Espace lit son aide. Sur une touche,

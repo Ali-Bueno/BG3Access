@@ -425,6 +425,36 @@ tick()
 check(#spoken == 1 and quiet(), "and nothing more; no key taken, nothing pressed")
 Nav.stop()
 
+do
+    local savedLang, savedKeys, savedWorld = Lang, WorldKeys, WorldUI
+    WorldKeys = assert(loadfile(root .. "/lua/a11y-world-keys.lua"))()
+    local cfg = { padPlayStation = true, padChords = true, padLayout = "dpad" }
+    WorldUI = { nav = { config = cfg } }
+    local fixture = assert(loadfile(root .. "/tests/localization-fixture.lua"))()
+    local es = fixture.read(root, "Spanish")
+    Lang = assert(loadfile(root .. "/lua/a11y-lang.lua"))()
+    for id, value in pairs(es) do LOCA[id] = value end
+    event.props.IEventID = "ToggleSpells"
+    local hint = assert(Host.snapshot())
+    check(hint.padTutorial == "Jumping. Press R1 to jump over gaps. Finish, Equis",
+        "a controller tutorial names gameplay events inline and the actual confirm button")
+    local button = Host.ui().buttonName
+    check(button("PartyManagement") == "L2" and button("PanelSelect") == "R2"
+        and button("ShowSneakCones") == "R3" and button("ToggleInGameMenu") == "Options"
+        and button("ContextMenu") == "Cuadrado" and button("UIEndTurn") == "Triángulo",
+        "DualSense labels for tutorial and combat actions")
+    check(button("Jump") == "Círculo + D-pad Up" and Host.isPadButton("Equis") and not Host.isPadButton("A"),
+        "the scanner layout moves jump onto the cancel-button chord")
+    cfg.padLayout = "chords"
+    check(button("Jump") == "D-pad Up" and not Host.isPadButton("Círculo + D-pad Up"), "layout updates cached names")
+    cfg.padPlayStation = false
+    check(Host.isPadButton("A") and not Host.isPadButton("Equis") and button("Interact") == "A",
+        "turning off PlayStation names restores the default pad")
+    event.props.IEventID = "UIAccept"
+    for id in pairs(es) do LOCA[id] = nil end
+    Lang, WorldKeys, WorldUI = savedLang, savedKeys, savedWorld
+end
+
 -- TutorialPopup_c: the keyboard's x:Name, told apart by TutorialsList. The bumpers move the
 -- selection; the "Tutorial n / m" line is English literal text and is not read.
 local function tab(title, selected)
@@ -449,6 +479,7 @@ check(snapshot.follow and snapshot.key == "TutorialPopup", "the controller tutor
 check(snapshot.title == "Movement, 1 of 3. Walk with the left stick. Open in Journal, A. Close, B",
     "it is the selected tutorial, its place and the prompts: " .. snapshot.title)
 check(not has(snapshot.title, "Combat") and not has(snapshot.title, "Tutorial 1"), "neither the other tabs nor the literal counter")
+check(snapshot.padTutorial == snapshot.title, "the selected tutorial can be repeated in full")
 spoken, driven = {}, {}
 Nav.start(); tick(); tick(); tick()
 check(last() == snapshot.title, "the popup is said whole when it opens")

@@ -780,6 +780,13 @@
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Нажатие левого стика</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Нажатие правого стика</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingpadPlayStation" version="1">Названия кнопок PlayStation</content>
+  <content contentuid="BG3AccessPadPSCross" version="1">Крест</content>
+  <content contentuid="BG3AccessPadPSCircle" version="1">Круг</content>
+  <content contentuid="BG3AccessPadPSSquare" version="1">Квадрат</content>
+  <content contentuid="BG3AccessPadPSTriangle" version="1">Треугольник</content>
+  <content contentuid="BG3AccessPadPSCreate" version="1">Создание</content>
+  <content contentuid="BG3AccessPadPSOptions" version="1">Параметры</content>
   <content contentuid="BG3AccessPadView" version="1">Кнопка просмотра</content>
   <content contentuid="BG3AccessPadMenu" version="1">Кнопка меню</content>
   <content contentuid="BG3AccessPadLeftTrigger" version="1">Левый триггер</content>
@@ -1159,9 +1166,9 @@
   <content contentuid="BG3AccessKeysCursor" version="1">[1], двигать курсор</content>
   <content contentuid="BG3AccessKeysWhileAiming" version="1">при прицеливании [1]</content>
   <content contentuid="BG3AccessKeysPadStick" version="1">Левый стик, идти</content>
-  <content contentuid="BG3AccessKeysPadStickFight" version="1">Левый стик, курсор игры, A идёт или действует там</content>
-  <content contentuid="BG3AccessKeysPadA" version="1">A, взаимодействие игры с выбранным</content>
-  <content contentuid="BG3AccessKeysPadX" version="1">X, меню игры для него</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="2">Левый стик, курсор игры, [1] идёт или действует там</content>
+  <content contentuid="BG3AccessKeysPadA" version="2">[1], взаимодействие игры с выбранным</content>
+  <content contentuid="BG3AccessKeysPadX" version="2">[1], меню игры для него</content>
   <content contentuid="BG3AccessKeysPadHolds" version="1">Удерживайте [1] для навигации, [2] для сведений. [3] и оба триггера называют их все</content>
   <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + левый стик, шаг курсора на клетку</content>
   <content contentuid="BG3AccessKeysPadTapJump" version="1">Прыжок</content>
@@ -1176,8 +1183,8 @@
   <content contentuid="BG3AccessKeysEdit" version="1">Ввод идёт в поле, Tab выходит из него</content>
   <content contentuid="BG3AccessKeysReader" version="1">Пробел, перейти по ссылке строки. Escape, назад</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], чтение подсказки</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="1">[1] + Y, собственная [2] игры</content>
-  <content contentuid="BG3AccessKeysPadReaderOpen" version="1">[1], перейти по ссылке строки. B, назад</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="2">[1] + [3], собственная [2] игры</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], перейти по ссылке строки. [2], назад</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">заметит [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">проверка скрытности, [1]</content>
   <content contentuid="BG3AccessFieldAround" version="1">вокруг</content>
@@ -1225,6 +1232,10 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Настройки мода закрыты</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Навигация</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Назначение клавиш</content>
+  <content contentuid="BG3AccessModSettingsPagepad" version="1">Комбинации на геймпаде</content>
+  <content contentuid="BG3AccessKeysPadHelp" version="1">Назвать доступные сейчас сочетания кнопок</content>
+  <content contentuid="BG3AccessKeysPadHoldHelp" version="1">Назвать сочетания с кнопками [1] и [2]</content>
+  <content contentuid="BG3AccessKeyboardBindingNeedsKeyboard" version="2">Чтобы изменить назначение клавиши, используйте клавиатуру. Нажмите [1], чтобы вернуться.</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Словарь звуков</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Восстановить клавиши по умолчанию</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Enter открывает. Escape возвращает назад.</content>

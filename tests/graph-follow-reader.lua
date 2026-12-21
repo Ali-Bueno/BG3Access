@@ -109,6 +109,10 @@ press(BOTH); tick()
 check(last() == "Accept, A. Back, B, unavailable. View button, tooltip reader. View button + Y, the game's own View button",
     "both triggers say the prompts, then the layer's own buttons: " .. tostring(last()))
 
+current.padTutorial = "Use the left stick to walk. Finish, A"
+tick(); press(BOTH); tick()
+check(last() == current.padTutorial, "both triggers repeat the tutorial body with its input instructions")
+current.padTutorial = nil
 -- Back + Y gives the game its own Back.
 press(BACK_Y); tick()
 check(pad.taps and pad.taps[#pad.taps] == P.padButtons.BACK and n.status().tooltipDepth == 0,

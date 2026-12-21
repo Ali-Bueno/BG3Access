@@ -139,7 +139,7 @@ spellbook lists spells by level with a "prepared" mark; Enter prepares or unprep
 ## The world: turning navigation on and off
 
 - Ctrl+Shift+A: turn the mod's world keys on or off. Off, the world keys go back to the game.
-- Ctrl+Shift+M: mod settings: navigation settings, every world key, and the audio glossary.
+- Ctrl+Shift+M opens navigation settings, world keys, controller shortcuts and the audio glossary.
 
 ## The world: exploration cursor
 
@@ -307,7 +307,7 @@ confirm or decline.
 
 Ctrl+Shift+M opens them in the world. They are also the last tab of the game's Options, called
 BG3Access, in the main menu and in the Escape menu: Tab to the tabs, then Right to it and
-Enter. Both open on three pages: Navigation, Key bindings and Audio glossary. Up and Down
+Enter. The pages are Navigation, Key bindings, Controller shortcuts and Audio glossary. Up and Down
 choose, Enter opens a page, Escape goes back to the pages and, from them, closes.
 
 On a page, Left and Right change a setting, Space reads its help. On a key, Enter waits for the
@@ -335,7 +335,19 @@ Navigation:
 
 Key bindings: every world key, one by one, then Restore default keys.
 
+**Controller shortcuts** lists the mod's world and combat buttons for your current layout.
+In the world, hold B and press Start, press Down twice, then A. Up and Down read one shortcut
+at a time, A repeats it and B goes back. The list is read-only. Change the pad layout under
+Navigation. To reassign a keyboard shortcut, use the keyboard on the Key bindings page.
+
+In Navigation, turn on **PlayStation button names** to hear Cross, Circle, Square and Triangle.
+This changes speech only. In a tutorial, press LT and RT together (L2 and R2) to hear it again.
+To learn the sounds from the world, hold B and press Start (Circle and Options), release both,
+then press Up once and A (Cross). Up and Down browse the glossary. A plays the sound again.
+
 ## Controller
+
+[Guía en español para jugar con mando](mando.es.md)
 
 The mod follows the game's own controller interface: the game moves the cursor and presses
 the buttons, and the mod says where the cursor is on every screen, in the world and in a fight.
@@ -363,6 +375,8 @@ Hold B for navigation (tap B alone for the game's B):
 - B + Back: things to use (M).
 - B + L3: move the cursor to the scanner's object (Home).
 - B + Start: mod settings.
+- B + RT walks to the cursor. Move the left stick to stop.
+- B + LT checks who can reach the spot in combat.
 - B and a flick of the left stick: move the cursor one step in that direction.
 
 Hold Back for information (tap Back alone for the game's Back):
@@ -376,6 +390,7 @@ Hold Back for information (tap Back alone for the game's Back):
 - Back + R3: route sound to the scanner's object.
 - Back + L3: points of interest (B).
 - Back + LT: how far is left to the target (End).
+- Back + RT walks toward the quest target when the quest helper is set to guide.
 
 The d-pad, with the default "Pad layout", "scanner on d-pad":
 
