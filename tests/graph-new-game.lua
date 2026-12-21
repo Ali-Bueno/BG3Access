@@ -106,7 +106,10 @@ local snapshot = assert(Host.snapshot())
 check(snapshot.key == "DMSettings/presets", "difficulty takes priority over Main Menu")
 check(entry(snapshot, "preset").value == "Explorer", "preset uses game localized Title.Str")
 check(entry(snapshot, "preset/description").label == "Story focused.", "description is independently readable")
-check(entry(snapshot, "preset/description").stop == "description", "description has its own Tab zone")
+check(entry(snapshot, "preset/description").stop == "actions" and entry(snapshot, "button/ConfirmBtn").stop == "actions",
+    "the description is the row above the buttons, in their stop")
+check(entry(snapshot, "button/ConfirmBtn").position.count == 3, "the buttons keep their own count: "
+    .. tostring(entry(snapshot, "button/ConfirmBtn").position.count))
 local crossplay = node("ls.LSToggleButton", { Name = "CrossplayBtn", DataContext = model }, {
     node("TextBlock", { Text = "Crossplay" }) })
 dm.children[#dm.children + 1] = crossplay; model.props.Crossplay = false
@@ -223,13 +226,13 @@ step("ESCAPE")
 check(nav.status().tooltipDepth == 0 and not owns("LEFT"), "closing tooltip restores native preset input")
 step("TAB")
 check(nav.status().focus == "preset/description" and owns("LEFT") and owns("RIGHT"),
-    "first Tab lands in description and prevents difficulty changes from that zone")
-check(spoken[#spoken]:find("Description. Story focused.", 1, true), "description zone is named on entry")
+    "first Tab lands on the description above the buttons and prevents difficulty changes from there")
+check(spoken[#spoken]:find("Story focused.", 1, true), "the description is said on entry: " .. tostring(spoken[#spoken]))
 step("TAB", true)
 check(nav.status().focus == "preset" and not owns("LEFT"), "Shift Tab returns to native difficulty selector")
 check(spoken[#spoken] == "Difficulty, Explorer", "returning to difficulty speaks its short label and value without list role")
-step("TAB"); step("TAB")
-check(nav.status().focus == "button/MoreInfoButton", "Tab moves to difficulty actions")
+step("TAB"); step("DOWN")
+check(nav.status().focus == "button/MoreInfoButton", "Down from the description reaches the difficulty actions")
 step("RETURN"); step()
 check(nav.status().screen:find("DMSettingsMoreInfo", 1, true) == 1, "navigator attaches to information modal")
 step("ESCAPE"); step()
@@ -248,7 +251,8 @@ local msgModel = node("ls.DCMessageBox", { Context = "ConfirmNewGame" })
 local accept = button("Btn", "Yes", nil, { BoundEvent = "UIAccept" })
 local reject = button("Btn", "No", nil, { BoundEvent = "UICancel" })
 local message = node("ls.UIWidget", { Name = "Dialog_box", ContextName = "MessageBox", DataContext = msgModel }, {
-    node("TextBlock", { Text = "Confirm" }), node("TextBlock", { Text = "Start with these rules?" }), accept, reject })
+    node("TextBlock", { Name = "Title", Text = "Confirm" }), node("TextBlock", { Name = "Message", Text = "Start with these rules?" }),
+    accept, reject })
 local formattedMessage = message.children[2]
 formattedMessage.props.Text = "[ForceUpdate]"
 formattedMessage.props.Inlines = { node("Run", { Text = "Start with " }),
@@ -257,20 +261,51 @@ canvas.children = { dm, message }
 snapshot = Host.snapshot()
 check(snapshot.back == "button/2" and #snapshot.entries == 4, "repeated message-box button names have distinct actions")
 check(entry(snapshot, "text/2").label == "Start with these rules?", "popup reads formatted runs instead of ForceUpdate sentinel")
+check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "text/2",
+    "a question says all its text and opens on its message, not on its title or an answer: "
+    .. tostring(snapshot.title) .. " " .. tostring(snapshot.initialKey))
+check(entry(snapshot, "text/1").stop == "actions" and entry(snapshot, "button/2").stop == "actions",
+    "its lines sit above the answers in one stop, with no Tab between them")
 local tutorialModel = node("ls.DCMessageBox", { CheckBoxLabelProperty = "Enable tutorials", CheckBoxValueProperty = true })
 local tutorialCheck = node("ls.LSToggleButton", { Name = "CheckBox", DataContext = tutorialModel })
 tutorialCheck.click = function() tutorialModel.props.CheckBoxValueProperty = not tutorialModel.props.CheckBoxValueProperty end
 local tutorialRow = node("StackPanel", {}, { tutorialCheck, node("TextBlock", { Text = "Enable tutorials" }) })
-message.children[#message.children + 1] = tutorialRow
+-- MessageBoxTemplates draws the checkbox with the text, above the answers (DialogBoxItemsControl).
+table.insert(message.children, 3, tutorialRow)
 local tutorialSnapshot = Host.snapshot()
-local tutorialKey = "button/3"
+local tutorialKey = "button/1"
 check(entry(tutorialSnapshot, tutorialKey).role == "TickBox" and entry(tutorialSnapshot, tutorialKey).value == true
     and not entry(tutorialSnapshot, "text/3"), "icon-only tutorial checkbox uses its sibling label binding and real value once")
+do
+    local order = {}
+    for i, row in ipairs(tutorialSnapshot.entries) do order[i] = row.key end
+    check(table.concat(order, ",") == "text/1,text/2,button/1,button/2,button/3" and tutorialSnapshot.initialKey == "text/2",
+        "the new game box: its text, then the tutorials choice, then Yes and No, opening on the message: " .. table.concat(order, ","))
+    -- Walked as the player walks it: the text said whole, Down to the choice said with its
+    -- state, Down to Yes. Enter on the message presses nothing.
+    local boxNav = Navigator.new(Host, K); boxNav.start(); now = now + 100; boxNav.tick()
+    check(spoken[#spoken] == "Confirm. Start with these rules?" and boxNav.status().focus == "text/2",
+        "the box opens on its message, said whole and once: " .. tostring(spoken[#spoken]))
+    local function press(k)
+        queue[#queue + 1] = { context = published.context, key = k }
+        now = now + 100; boxNav.tick()
+    end
+    local before = clicks
+    press("RETURN"); press("RETURN")
+    check(clicks == before and boxNav.status().focus == "text/2", "Enter on the message, even twice quickly, presses nothing")
+    press("DOWN")
+    check(boxNav.status().focus == "button/1" and spoken[#spoken]:find("Enable tutorials", 1, true)
+        and spoken[#spoken]:find("Enable tutorials, on", 1, true),
+        "Down reaches the tutorials choice, said with its state: " .. tostring(spoken[#spoken]))
+    press("DOWN")
+    check(boxNav.status().focus == "button/2" and spoken[#spoken]:find("Yes", 1, true), "and Down again reaches Yes")
+    boxNav.stop()
+end
 check(Host.perform(tutorialSnapshot.context, tutorialKey, "activate")
     and entry(Host.snapshot(), tutorialKey).value == false, "tutorial checkbox clicks its native control and reports off")
 tutorialCheck.props.IsEnabled = false
 check(not Host.perform(tutorialSnapshot.context, tutorialKey, "activate"), "disabled tutorial checkbox cannot toggle")
-message.children[#message.children] = nil
+table.remove(message.children, 3)
 check(Host.perform(snapshot.context, "button/2", "activate"), "cancel action is independently invokable")
 message.children[2].props.Text = "A different question"
 check(not Host.perform(snapshot.context, "button/1", "activate"), "changed dialog body rejects stale queued confirmation")
@@ -689,11 +724,21 @@ end
 -- Quit confirmation is the same game-owned MessageBox, even without CC or
 -- difficulty underneath it. Closing any modal must not announce a dying parent.
 canvas.children = { main, message }
+-- A box whose answers are all greyed out (the game still busy) opens on a line, not on nothing.
+accept.props.IsEnabled, reject.props.IsEnabled = false, false
+do
+    local s = assert(Host.snapshot())
+    local opens = s.initialKey and entry(s, s.initialKey)
+    check(opens and opens.enabled ~= false, "with no answer to give the box opens on its text: " .. tostring(s.initialKey))
+end
+accept.props.IsEnabled, reject.props.IsEnabled = nil, nil
 local quitSnapshot = assert(Host.snapshot())
 check(quitSnapshot.modal and quitSnapshot.key:find("MessageBox", 1, true) == 1,
     "main-menu confirmation takes priority and exposes its actual controls")
 local dialogNav = Navigator.new(Host, K); dialogNav.start(); now = now + 100; dialogNav.tick()
 check(not spoken[#spoken]:find("Confirm. Confirm", 1, true), "dialog title is not repeated on its first text line")
+check(spoken[#spoken] == quitSnapshot.title and #quitSnapshot.title > #"Confirm" and not spoken[#spoken]:find("Yes", 1, true)
+    and dialogNav.status().focus == "text/2", "the question is heard whole, and the cursor opens on its message: " .. tostring(spoken[#spoken]))
 local beforeDismiss = #spoken
 canvas.children = { cc }; now = now + 100; dialogNav.tick()
 check(not dialogNav.active and not published and #spoken == beforeDismiss,
@@ -702,6 +747,49 @@ canvas.children = { cc, node("ls.UIWidget", { Name = "LoadingScreen" }) }
 now = now + 100; dialogNav.tick()
 check(#spoken == beforeDismiss and not dialogNav.active, "loading cancels pending parent announcement")
 dialogNav.stop()
+-- Every box opens on its own text: a box that replaces another with the same title, and the
+-- same box met again, never keep the cursor where the last one was left (review of #3).
+do
+    local function box(question, countdown)
+        local children = { node("TextBlock", { Text = "Confirm" }), node("TextBlock", { Text = question }) }
+        if countdown then children[#children + 1] = node("TextBlock", { Name = "CountdownTimer", Text = countdown }) end
+        children[#children + 1] = button("Btn", "Yes", nil, { BoundEvent = "UIAccept" })
+        children[#children + 1] = button("Btn", "No", nil, { BoundEvent = "UICancel" })
+        return node("ls.UIWidget", { Name = "Dialog_box", ContextName = "MessageBox",
+            DataContext = node("ls.DCMessageBox", {}) }, children)
+    end
+    local boxNav = Navigator.new(Host, K)
+    local function press(k)
+        queue[#queue + 1] = { context = published.context, key = k }
+        now = now + 100; boxNav.tick()
+    end
+    canvas.children = { main, box("Delete this save?") }
+    boxNav.start(); now = now + 100; boxNav.tick()
+    press("DOWN"); press("DOWN")
+    check(boxNav.status().focus == "button/1", "the player walks down to Yes")
+    canvas.children = { main, box("Overwrite this save?") }; now = now + 100; boxNav.tick()
+    check(boxNav.status().focus == "text/1" and spoken[#spoken] == "Confirm. Overwrite this save?",
+        "a box replacing another opens on its own text and says it whole: " .. tostring(boxNav.status().focus)
+        .. " " .. tostring(spoken[#spoken]))
+    press("DOWN"); press("DOWN")
+    canvas.children = { main }; now = now + 100; boxNav.tick()
+    canvas.children = { main, box("Overwrite this save?") }; now = now + 100; boxNav.tick()
+    check(boxNav.status().focus == "text/1", "the same box met again opens on its text: " .. tostring(boxNav.status().focus))
+    -- A countdown (keep these display settings): the question once, then each new number alone.
+    local timed = box("Keep these display settings?", "10")
+    canvas.children = { main, timed }; now = now + 100; boxNav.tick()
+    check(spoken[#spoken] == "Confirm. Keep these display settings? 10" and boxNav.status().focus == "text/1",
+        "the countdown box says its question and the seconds left as it opens: " .. tostring(spoken[#spoken]))
+    press("DOWN"); press("DOWN"); press("DOWN")
+    check(boxNav.status().focus == "button/1", "Down passes the seconds and reaches Yes: " .. tostring(boxNav.status().focus))
+    local before = #spoken
+    timed.children[3].props.Text = "9"; now = now + 100; boxNav.tick()
+    check(#spoken == before + 1 and spoken[#spoken] == "9" and boxNav.status().focus == "button/1",
+        "each second says only the new number and keeps the cursor: " .. tostring(spoken[#spoken]))
+    timed.children[3].props.Text = "8"; now = now + 100; boxNav.tick()
+    check(#spoken == before + 2 and spoken[#spoken] == "8", "and again the next second")
+    boxNav.stop()
+end
 canvas.children = { main, message }
 local quitClicks = clicks
 accept.click = function() canvas.children = {} end
@@ -1172,7 +1260,8 @@ check(owns("TAB") and owns("ESCAPE") and not owns("LEFT") and not owns("SPACE") 
 nameField.props.Text = "New name"; step()
 check(entry(Host.snapshot(), "name").value == "New name", "native edited name is read back")
 step("TAB")
-check(nav.status().focus == "button/namingToGameplay" and owns("RETURN") and owns("LEFT"), "Tab leaves editing and restores graph actions")
+check(nav.status().focus == "button/namingToCompanion" and owns("RETURN") and owns("LEFT"),
+    "one Tab leaves editing and lands on the button that goes on: " .. tostring(nav.status().focus))
 ccModel.props.Validity.props.Name = false; continueName.props.IsEnabled = false
 check(entry(Host.snapshot(), "name").reason == "Invalid name"
     and not Host.perform(snapshot.context, "button/namingToCompanion", "activate"), "invalid name is announced and native continuation stays disabled")

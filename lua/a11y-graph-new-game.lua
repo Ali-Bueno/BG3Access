@@ -48,7 +48,7 @@ function M.new(host)
             .. ":" .. tostring(model) .. ":" .. phase, entries = {}, title = host.translate("h46616d84g0ebag4586g9230gca30c54e7596", "Difficulty") }
         local bindings, buttons, prose, rows, order, byModel = {}, {}, {}, {}, {}, {}
         local checkboxParents, proseSeen = {}, {}
-        local unsupported, list, presetList, field
+        local unsupported, list, presetList, field, countdown
         local modRows = {}
         local function add(entry, binding)
             if bindings[entry.key] then error("Duplicate new game control: " .. entry.key) end
@@ -161,13 +161,22 @@ function M.new(host)
                 end
                 return true
             end
+            -- The seconds a box counts down before it answers itself (MessageBox.xaml's
+            -- CountdownTimer, the Tag the game animates on GridRoot): kept apart from the text, so
+            -- the box stays one screen while it counts.
+            if dialog and kind == "TextBlock" and id == "CountdownTimer" then
+                local value = host.renderedText(object)
+                if value then countdown = { value = value, control = object, parent = tostring(parent) } end
+                return true
+            end
             if dialog and kind == "TextBlock" then
                 local value = host.renderedText(object)
                 -- Each sentence once, however many TextBlocks carry it (the game-over box was heard
                 -- from the old pad reader with its sentence four times over, 2026-12-03).
                 if value and not proseSeen[value] then
                     proseSeen[value] = true
-                    prose[#prose + 1] = { value = value, control = object, parent = tostring(parent) }
+                    prose[#prose + 1] = { value = value, control = object, parent = tostring(parent),
+                        message = id == "Message" }
                 end
             end
         end, 6000, 64)
@@ -182,10 +191,55 @@ function M.new(host)
             snapshot.key = snapshot.key .. "/" .. snapshot.title
             local baseContext = snapshot.context .. "/" .. snapshot.title
             snapshot.context = baseContext
+            -- A question is heard whole, and the player arrows to the answer (2026-12-19). The
+            -- keyboard MessageBox says all its text when it opens and opens on that text, its
+            -- first line, and the answers are the rows under its lines in one stop: Down, and
+            -- Down again, reaches each with nothing pressed on the way, so every answer is given
+            -- knowing what it does. A box with a choice of its own (the new game's "Enable
+            -- tutorials") has it as a row above the answers, as the game draws it. The box first
+            -- opened on its first line with the answers a Tab away; on 2026-12-18 it opened on
+            -- the answer the game's Enter gives, and a quick second Enter on Delete or Save then
+            -- confirmed the deletion or the overwrite before the question was heard, the new game
+            -- box was confirmed without its tutorials choice ever being said (blindadventurer,
+            -- review of #3, 2026-12-19). Each box opens there, and a box that replaces another
+            -- opens on its own text: the cursor is never kept from another box (resetFocus,
+            -- openFresh). A box with a text field still opens in the field; the other dialogs
+            -- here (the difficulty's explanation) are read line by line.
+            local question = not controller and name == "MessageBox" and not field
+            -- The countdown is a line of the box on the pad and in the other dialogs, as before.
+            if countdown and not question then prose[#prose + 1] = countdown; countdown = nil end
+            if question then
+                local whole = {}
+                for i, item in ipairs(prose) do whole[i] = item.value end
+                whole[#whole + 1] = countdown and countdown.value or nil
+                snapshot.title = host.sentences(whole)
+                -- The title already says the line the cursor opens on: it is not said twice.
+                snapshot.titleHoldsFocus, snapshot.resetFocus, snapshot.openFresh = true, true, true
+            end
             for i, item in ipairs(prose) do
-                add({ key = "text/" .. i, label = item.value, stop = "information" },
-                    { passive = true, control = item.control })
+                add({ key = "text/" .. i, label = item.value, stop = question and "actions" or "information",
+                    speechPosition = not question }, { passive = true, control = item.control })
                 snapshot.context = snapshot.context .. "/" .. item.value
+            end
+            if question then
+                if countdown then
+                    -- The number is a row under the text, to read again; each second only the new
+                    -- number is said (passiveSpeech), the question once as the box opens. It once
+                    -- changed the box, and the whole question was said every second (review of #3).
+                    -- It is in neither the key nor the context, so the cursor stays where it is.
+                    add({ key = "countdown", label = countdown.value, stop = "actions", speechPosition = false },
+                        { passive = true, control = countdown.control })
+                    snapshot.passiveScope = "messagebox/" .. tostring(root) .. "/" .. tostring(model)
+                    snapshot.passiveSpeech = { key = countdown.value, text = countdown.value }
+                end
+                for _, button in ipairs(buttons) do button.entry.speechPosition = false end
+                -- It opens on the box's message (MessageBox.xaml's Message), the line that says
+                -- what is asked; its first line is the box's Title, and the cursor often opened on
+                -- that heading (heard 2026-12-20). A box with no message opens on its first line.
+                snapshot.initialKey = "text/1"
+                for i, item in ipairs(prose) do
+                    if item.message then snapshot.initialKey = "text/" .. i; break end
+                end
             end
             if field then
                 add({ key = "field", label = host.translate("TextField", "text field"), value = field.value,
@@ -293,8 +347,11 @@ function M.new(host)
                     { control = presetList, description = description })
             end
             if description and not controller then
-                add({ key = "preset/description", label = description, stop = "description" },
+                -- What the preset means is the row above the buttons that act on it, in their
+                -- stop: no stop holds it alone (2026-12-18). The buttons keep their own count.
+                add({ key = "preset/description", label = description, stop = "actions", speechPosition = false },
                     { passive = true, control = presetList, description = description })
+                for i, button in ipairs(buttons) do button.entry.position = { index = i, count = #buttons } end
             end
         end
         for _, button in ipairs(buttons) do add(button.entry, button.binding) end
