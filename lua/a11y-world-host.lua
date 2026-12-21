@@ -322,28 +322,25 @@ function M.new()
     local PEOPLE_FRESH=2
     function h.addMinimapPeople(snapshot)
         local cache=h.questCache
-        if not cache or cache.scene~=h.scene or type(cache.people)~="table" or h.time()-cache.at>PEOPLE_FRESH then return end
-        -- A trader's marker shows at any distance: it counts within the sight range, this
-        -- answer's or the last one known. With neither it is left out, and that is said once.
-        local range=tonumber(snapshot.sightRange) or h.sightRange
-        local me=h.actor and h.actor.position
-        local noRange=0
+        h.traders=nil
+        if not cache or cache.scene~=h.scene or type(cache.people)~="table" or h.time()-cache.at>PEOPLE_FRESH then h.traderMarkCache=nil; return end
+        -- A trader's marker shows at any distance: esv::trade::TraderMapTrackingSystem (update
+        -- 0x1430f4d50 in bg3_dx11.exe) gives a present trader a marker once a party member's
+        -- viewshed holds them, and takes it away only on death, invisibility, hostility to all
+        -- players, the end of trading or the level's unload, never for distance. The world's
+        -- lists keep the scan's range for a trader as for anyone (h.scan), no longer the sight
+        -- range (2026-12-20: the goblin camp's trader stood 19 to 25 m off for five minutes of
+        -- searching, his mark on the minimap all along), and not past it either (a trader 300 m
+        -- off among the neutrals nearby was wrong, the player found). h.traders keeps the mark's
+        -- name, for one the client holds without its own.
+        local traders={}
         for _,person in ipairs(cache.people) do
-            if snapshot.entities[person.id]==nil then
-                local keep=true
-                if person.trader then
-                    local entity=soft(function() return Ext.Entity.Get(person.id) end)
-                    local p=entity and soft(function() return _G.Nav.positionOf(entity) end)
-                    if range==nil then noRange=noRange+1 end
-                    keep=p~=nil and me~=nil and range~=nil and distance(me,p)<=range
-                end
-                if keep then snapshot.entities[person.id]=person.kind end
-            end
+            -- The mark's name stands in for the trader's own: the client holds a far trader
+            -- without one (2026-12-20: all four traders, 190 to 340 m off, were said as "Neutral").
+            if person.trader then traders[person.id]=person.name or true end
+            if snapshot.entities[person.id]==nil then snapshot.entities[person.id]=person.kind end
         end
-        if noRange~=(h.tradersWithoutRange or 0) then
-            h.tradersWithoutRange=noRange
-            if noRange>0 then h.diagnostic("minimap-traders-without-range",{count=noRange}) end
-        end
+        h.traders=traders
     end
     function h.accept(snapshot)
         if type(snapshot)=="table" and snapshot.hotkeyResult then
@@ -1582,7 +1579,8 @@ function M.new()
             elseif components["ecl::Item"] or components.ClientItem then kind="items"
             else return nil end
         end
-        local name=kept.name or h.translate("World" .. kind, kind)
+        local mark=h.traders and h.traders[id]
+        local name=kept.name or (type(mark)=="string" and mark) or h.translate("World" .. kind, kind)
         -- Furniture and tableware have their own subcategories (a11y-world, hideFurnishings).
         if (kind=="objects" or kind=="items") and kept.clutter==nil then kept.clutter=M.clutter(entity) or false end
         local clutter=(kind=="objects" or kind=="items") and kept.clutter or nil
@@ -2323,7 +2321,7 @@ function M.new()
     -- in a room not yet uncovered (gui::WorldMapMarkerSystem, read from bg3_dx11.exe;
     -- docs/world-navigation.md, "Who the scanner lists"). A sighted player has the minimap on screen at
     -- all times, so these are offered as seen (h.accept). A trader's marker shows at any
-    -- distance; it counts here only within the controlled character's sight range.
+    -- distance; it counts here within the scan's range, as anyone does (h.addMinimapPeople).
     -- The party's own members are CharacterParty, drawn in and out of the map's view (an arrow at
     -- its edge, Map.MiniMarkerDataTemplateInAndOutViewport in DataTemplates.xaml): a sighted
     -- player always knows where they are. Left out, one who stood where no one of the party could
@@ -2332,10 +2330,11 @@ function M.new()
     local PEOPLE={CharacterEnemy="enemies",CharacterFriendly="allies",CharacterNeutral="neutrals",Trader="neutrals",
         CharacterParty="allies"}
     -- One walk over the map's markers gives both: the quest markers and the people.
+    local TRADER_MARK,TRADER_RETRY=2,5
     function h.readMinimap(node)
         local markers=uiProps(uiProps(uiProps(soft(function() return node:GetProperty("DataContext") end)).CurrentPlayer).WorldMap).Markers
         if not markers then return nil end
-        local quests,people,missing={},{},0
+        local quests,people,missing,traderMarks={},{},0,{}
         for i=1,(soft(function() return #markers end) or 0) do
             local m=uiProps(soft(function() return markers[i] end))
             local at=m.WorldPos
@@ -2348,10 +2347,96 @@ function M.new()
             elseif kind then
                 local id=uiProps(m.GameObject).EntityUUID
                 if type(id)=="string" and #id==36 then people[#people+1]={id=id,kind=kind,trader=m.Type=="Trader" or nil}
+                elseif m.Type=="Trader" and type(at)=="table" and tonumber(at[1]) and tonumber(at[2]) then
+                    traderMarks[#traderMarks+1]={at[1],tonumber(m.Height),at[2],name=loca(m.Name)}
                 else missing=missing+1 end
             end
         end
+        -- A trader's mark is an entity of its own (eoc::trade::ShownTraderMapMarker*, linked to
+        -- the trader by esv::trade::TraderMapMarkerLinkedWithComponent), so its GameObject names
+        -- no character: four such marks went without an id in every session of 2026-12-20, and
+        -- the trader was never offered. The server keeps the mark on the trader's place (its
+        -- TranslateChanged queries), so the trader is the character standing at it, read in one
+        -- walk over the client's characters: the nearest within TRADER_MARK m across, the party
+        -- (the game's IsPlayer) left out. A mark with no character there (one the client does not
+        -- hold) is counted.
+        local matched=0
+        local cache=h.traderMarkCache
+        if #traderMarks==0 then h.traderMarkCache=nil
+        else
+            -- The marks stay until the trader dies or the level unloads, so the walk over every
+            -- character the client holds ran each second from the first trader met. The trader
+            -- matched to a mark is kept by uuid and looked up again at each reading; the walk runs
+            -- only for a mark none of them stands at, when such marks are new or moved, or after
+            -- TRADER_RETRY seconds (the client may come to hold a far trader as the party nears).
+            if not cache or cache.scene~=h.scene then cache={scene=h.scene,ids={},walkedAt=-math.huge}; h.traderMarkCache=cache end
+            local function character(e)
+                local flags=soft(function() return tostring(e.ClientCharacter.Flags) end) or ""
+                if flags:find("IsPlayer",1,true) then return nil end
+                local p=vec(soft(function() return e.Transform.Transform.Translate end))
+                return p and {entity=e,position=p}
+            end
+            local function nearest(mark,characters)
+                local best,bestAway
+                for _,c in ipairs(characters) do
+                    local away=math.sqrt((c.position[1]-mark[1])^2+(c.position[3]-mark[3])^2)
+                    if away<=TRADER_MARK and (not mark[2] or math.abs(c.position[2]-mark[2])<=TRADER_MARK)
+                        and (not bestAway or away<bestAway) then best,bestAway=c,away end
+                end
+                return best
+            end
+            local known={}
+            for _,id in ipairs(cache.ids) do
+                local e=soft(function() return Ext.Entity.Get(id) end)
+                local c=e and character(e)
+                if c then c.id=id; known[#known+1]=c end
+            end
+            local ids,open={},{}
+            for i,mark in ipairs(traderMarks) do
+                local best=nearest(mark,known)
+                if best then
+                    mark.id=best.id; ids[#ids+1]=best.id
+                    for j,c in ipairs(known) do if c==best then table.remove(known,j); break end end
+                else open[#open+1]=i end
+            end
+            -- The marks without a trader, by place, to tell new or moved ones from those last walked for.
+            local function openKey()
+                local keys={}
+                for _,mark in ipairs(traderMarks) do
+                    if not mark.id then keys[#keys+1]=math.floor(mark[1]+0.5)..","..math.floor(mark[3]+0.5) end
+                end
+                table.sort(keys)
+                return table.concat(keys,";")
+            end
+            if #open>0 then
+                local now=h.time()
+                -- A kept trader gone from his mark (dead, unloaded, walked off) walks at once.
+                if #ids<#cache.ids or openKey()~=cache.open or now-cache.walkedAt>=TRADER_RETRY then
+                    cache.walkedAt=now
+                    local characters={}
+                    for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("ClientCharacter") end) or {}) do
+                        characters[#characters+1]=character(e)
+                    end
+                    for _,i in ipairs(open) do
+                        local mark=traderMarks[i]
+                        local best=nearest(mark,characters)
+                        local id=best and uuid(best.entity)
+                        if id then mark.id=id; ids[#ids+1]=id end
+                    end
+                    cache.open=openKey()
+                end
+            end
+            cache.ids=ids
+            for _,mark in ipairs(traderMarks) do
+                if mark.id then matched=matched+1; people[#people+1]={id=mark.id,kind="neutrals",trader=true,name=mark.name} end
+            end
+        end
         if missing~=(h.minimapMissing or 0) then h.minimapMissing=missing; h.diagnostic("minimap-people-without-id",{count=missing}) end
+        local traderState=#traderMarks..":"..matched
+        if traderState~=h.minimapTraderState then
+            h.minimapTraderState=traderState
+            h.diagnostic("minimap-trader-marks",{marks=#traderMarks,matched=matched})
+        end
         return quests,people
     end
     function h.readQuestMarkers(node) return (h.readMinimap(node)) end
