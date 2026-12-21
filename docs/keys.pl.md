@@ -87,8 +87,8 @@ który mod czyta.
   sama litera jeszcze raz przechodzi do następnej pasującej pozycji, niezależnie od tego, jak
   długo słuchasz każdej. Dopóki wyszukiwanie trwa, strzałki w górę i w dół chodzą po
   znalezionych pozycjach, a Escape kończy wyszukiwanie i to mówi (drugi Escape zamyka ekran).
-  Zaraz po literze spacja jest częścią wpisywanego tekstu, jeśli z nią wciąż pasuje jakaś
-  nazwa, a Backspace cofa ostatnią literę. W przeciwnym razie spacja otwiera podpowiedź
+  Zaraz po literze spacja jest częścią wpisywanego tekstu, jeśli z nią wciąż pasuje
+  znaleziona pozycja, a Backspace cofa ostatnią literę. W przeciwnym razie spacja otwiera podpowiedź
   znalezionej pozycji i wyszukiwanie zostaje, więc spacja, w dół, spacja czyta pozycję po
   pozycji; a Backspace kończy wyszukiwanie i robi to, co zwykle. Każdy inny klawisz od razu
   kończy wyszukiwanie i robi to, co zawsze. Litery są takie, jakie wpisuje twój układ

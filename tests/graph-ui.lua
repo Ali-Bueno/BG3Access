@@ -203,7 +203,8 @@ do
     local knives = node("ls.LSButton", { Name = "KnivesButton", Content = "Ножи", IsEnabled = true })
     local potion = node("ls.LSButton", { Name = "PotionButton", Content = "Зелье лечения", IsEnabled = true })
     local book = node("ls.LSButton", { Name = "BookButton", Content = "Книга «Жрецы»", IsEnabled = true })
-    main.children = { newGame, options, profile, help, ueber, tree, snake, street, knives, potion, book, broken }
+    local eye = node("ls.LSButton", { Name = "EyeButton", Content = "Глаз бехолдера", IsEnabled = true })
+    main.children = { newGame, options, profile, help, ueber, tree, snake, street, knives, potion, book, eye, broken }
     main.VisualChildrenCount = #main.children
     step(); step()
     typed("п")
@@ -299,11 +300,33 @@ do
     check(spoken[#spoken] == localized.t("NoTooltip", "No tooltip"), "Space after a letter that finds nothing with a space goes to the tooltip: "
         .. tostring(spoken[#spoken]))
     step("ESCAPE"); step()
-    typed("е"); step("SPACE")
-    check(spoken[#spoken] ~= localized.t("NoTooltip", "No tooltip"), "Space after a letter that still finds something with a space is typed")
+    typed("ь"); typed("е"); step("SPACE")
+    check(spoken[#spoken] ~= localized.t("NoTooltip", "No tooltip") and focus() == "button/PotionButton",
+        "Space after letters the entry under the cursor still fits with a space is typed, and the cursor stays")
     typed("л")
-    check(focus() == "button/PotionButton", "and the search goes on with it (е, space, л: Зелье лечения): " .. tostring(focus()))
+    check(focus() == "button/PotionButton", "and the search goes on with it (ье, space, л: Зелье лечения): " .. tostring(focus()))
     step("ESCAPE"); step()
+    -- Another entry that fits with the space does not take the cursor (review of #2,
+    -- 2026-12-21): "з" lands on "Зелье лечения", and "Глаз бехолдера" ends a word in "з ".
+    typed("з")
+    check(focus() == "button/PotionButton", "з lands on the entry that begins with it")
+    step("SPACE"); step()
+    check(focus() == "button/PotionButton" and spoken[#spoken] == localized.t("NoTooltip", "No tooltip"),
+        "Space where only another entry fits with it opens the tooltip and stays: " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- The same letter reads its hits again (review of #2, 2026-12-21): an entry built while
+    -- the search stands is reached; the hits kept from the first letter never reached it.
+    typed("п")
+    check(focus() == "button/OptionsButton", "the first entry with the letter, before the list grows")
+    local belt = node("ls.LSButton", { Name = "BeltButton", Content = "Пояс", IsEnabled = true })
+    main.children = { newGame, options, profile, help, belt, ueber, tree, snake, street, knives, potion, book, eye, broken }
+    main.VisualChildrenCount = #main.children
+    step(); step()
+    typed("п"); typed("п"); typed("п")
+    check(focus() == "button/BeltButton", "the same letter reaches an entry built after the search began: " .. tostring(focus()))
+    main.children = { newGame, options, profile, help, ueber, tree, snake, street, knives, potion, book, eye, broken }
+    main.VisualChildrenCount = #main.children
+    step("ESCAPE"); step(); step()
     -- After Up or Down, Backspace ends the search without a word and does its own job.
     typed("п"); step("DOWN")
     local said = #spoken

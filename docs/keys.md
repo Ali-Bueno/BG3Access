@@ -85,7 +85,7 @@ map, the inventory, camp, rewards, reactions and every other screen the mod read
   again goes to the next entry that fits, however long you listen to each. While the search
   stands, Up and Down move between the entries found, and Escape ends it and says so (a
   second Escape closes the screen). Right after a letter, Space is part of what you type when
-  a name still fits with it, and Backspace takes the last letter back. Otherwise Space opens
+  the entry found still fits with it, and Backspace takes the last letter back. Otherwise Space opens
   the tooltip of the entry found and the search stays, so Space, Down, Space reads one entry
   after another; and Backspace ends the search and does its own job. Any other key ends the
   search at once and does what it always does. A letter that finds nothing says "No match" and is not kept. The letters are

@@ -702,7 +702,7 @@ function M.new(host, K, T, P)
     -- typed and the cursor goes to the best entry of its stop that it finds; the same letter
     -- again and again walks every entry it finds. While the search stands, Up and Down walk
     -- its hits and Escape ends it, said. Right after a letter (s.typing) Space is typed when
-    -- what was typed and a space still find something, and Backspace takes the last letter
+    -- the entry under the cursor still fits with a space, and Backspace takes the last letter
     -- back. Otherwise Space opens the hit's tooltip and the search stays, so Space, Down,
     -- Space reads hit after hit; and Backspace ends it without a word and does its own job,
     -- as any other key does (review of #2, 2026-12-20: after the end of a timed search,
@@ -738,14 +738,20 @@ function M.new(host, K, T, P)
         showHit(before)
         return true
     end
-    local function typeLetter(letter, before, entry)
+    local function typeLetter(letter, before, entry, keep)
         local ok, folded = pcall(fold, letter)
         if not ok or folded == "" then return end
         local standing = n.search
         -- One letter over and over: the next entry it finds, round and round. What was typed
-        -- stays that one letter.
+        -- stays that one letter. The hits are read again, as Up and Down read them: the list
+        -- may have been rebuilt since the search began, and a letter kept on the old hits stuck
+        -- on one entry and never reached a new one (review of #2, 2026-12-21).
         if standing and standing.letter == folded then
-            standing.at = standing.at % #standing.hits + 1
+            standing.hits = searchHits(standing.typed, standing.stop)
+            if #standing.hits == 0 then endSearch(true); return end
+            local here = 0
+            for i, hit in ipairs(standing.hits) do if hit == before then here = i; break end end
+            standing.at = (here > 0 and here or standing.at) % #standing.hits + 1
             standing.since = host.time()
             showHit(before)
             standing.typing = true
@@ -758,7 +764,7 @@ function M.new(host, K, T, P)
         units[#units + 1] = folded
         -- A letter that finds nothing leaves the search as it stood, its walking letter too,
         -- and keeps it standing: the player is still typing.
-        if search(units, before, entry.stop) then
+        if search(units, before, entry.stop, keep) then
             if not standing then n.search.letter = folded end
             n.search.typing = true
         elseif standing then standing.since = host.time(); standing.typing = true end
@@ -816,11 +822,19 @@ function M.new(host, K, T, P)
                 return false
             end
             if key == "ESCAPE" then endSearch(true); return false end
+            -- Space is typed only when the entry under the cursor still fits with it, and the
+            -- cursor stays there: a space found anywhere else ("з" on "Зелье лечения", then the
+            -- "з " that ends "Глаз") jumped to another entry (review of #2, 2026-12-21).
             local s = n.search
-            if key == "SPACE" and s.typing and entry
-                and #searchHits((s.letter or s.typed) .. " ", s.stop) > 0 then
-                typeLetter(" ", before, entry)
-                return false
+            if key == "SPACE" and s.typing and entry then
+                local fits = false
+                for _, hit in ipairs(searchHits((s.letter or s.typed) .. " ", s.stop)) do
+                    if hit == before then fits = true; break end
+                end
+                if fits then
+                    typeLetter(" ", before, entry, before)
+                    return false
+                end
             end
             if key == "SPACE" then s.typing = false
             elseif key == "BACKSPACE" and s.typing then
