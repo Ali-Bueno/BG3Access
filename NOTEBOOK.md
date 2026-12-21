@@ -12,6 +12,9 @@ below); design docs for players and developers in `docs/`. Replace stale lines.
 - The mod is installed and loads from the player's usual shortcut (pak route: Mods\BG3Access.pak
   on in modsettings.lsx, no GustavX graft; loose Lua in `Script Extender\A11y`). Hot reload: `just push`; full rebuild and install with the game
   closed: `just install`.
+- Installed on the player's PC 2026-12-19: main at 7aecadc (with #47-#49 and SE 6a798aef, DLL sha 238e0711...);
+  48 tests, check-lua, check-lang pass; starts and walks in the game (player, 2026-12-19); the fight parts of #47 and #49 not yet heard.
+  The set it replaced (Lua of 836349d, SE DLL sha e9f886ba...) is kept in `build/before-2026-12-19` for going back.
 
 ## Stages (where the work stands)
 
@@ -45,6 +48,7 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 - notes/trials.md: how Trials of Tav starts and asks, the main menu freeze with its set on (MCM lock, SE fix), facts for the player (currency, spawns).
 - notes/screens.md: the IMGUI mod windows reader (Trials, MCM), the alchemy page (keyboard and pad), the crafting test kit, the pad's quick menu and action wheel, item banners, pad walk chords.
 - notes/levelup.md: the keyboard level-up (PRs #41-#43), the level-up page read, XP and "can level up", the primary ability wording, spell selection lists.
+- notes/pr-review-2026-12-19.md: review of PRs #1-#10, #51 and bg3se#10: verdicts, findings, fixes, merge order; the re-check of the fixes of 2026-12-20 and bg3se#12.
 - notes/test-log.md: one line per in-game test from 2026-12-16 on; earlier tests are in the topic files under their dates.
 
 ## Decisions
@@ -138,7 +142,8 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 ## Open questions
 
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
-- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, waiting for JeanStiletto's fixes. Follow-ups posted on #47 and #49: notes/github.md.
+- GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, both answered by JeanStiletto the same day. Follow-ups posted on #47 and #49: notes/github.md.
+- PRs #1-#10 on glos-access, #51 on blindadventurer (new commits 2026-12-18) and bg3se#10 reviewed 2026-12-19, comments posted on all 11 the same day, nothing merged; waiting for the authors (player, 2026-12-19: the authors fix their own PRs, we neither merge nor repair them meanwhile): notes/pr-review-2026-12-19.md. When one is updated, check its points against its comment. State on GitHub 2026-12-20 16:40: JeanStiletto pushed fixes and answered on #2-#8 and #10 (re-checked offline the same day: #4, #6, #7, #10 ready, #3 with follow-ups, #2 and #8 each need one small fix, #5 a live test; answers posted 2026-12-20 17:27 on all eight; waiting for the authors); no answer yet on #1, #9, #51. New, not reviewed: #11 (multiplayer, after #2-#8 and #10), bg3se#12 (steal checks, needed by #8), bg3se#13 (live key bindings, needed by #11's off switch). Alex pushed 50d43b3 to main with SE 014f7d2f (startup crash with MSVC 19.52; makes bg3se#9 needless); not pulled or installed here.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 

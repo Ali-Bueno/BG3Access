@@ -2,3 +2,4 @@
 
 One line per in-game test, newest last: date and time, build, what was tried, what was heard, the log read.
 Tests before the notebook split (2026-12-16) are in the topic notes files under their dates.
+- 2026-12-19 18:40-18:49, main 7aecadc with SE 6a798aef (game v4.78.54.485, keyboard), first start after the install: menu, a save loaded, scanner and walking work as before (player's word). Logs 029-030: no Lua code errors; 18 "Ext.Graph: the interface is busy in this update" as screens opened and closed, the bounded wait of SE 258caf71 (2026-12-12; 486 in the playtest log up to 2026-12-14), each followed by a normal read of the screen where one was open. No fight: spell targeting of #49 (several targets, Shift+Enter) and End turn on the action bar (#47) still not heard.
