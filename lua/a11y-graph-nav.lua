@@ -438,7 +438,9 @@ function M.new(host, K, T, P)
             for i, stop in ipairs(stopOrder) do stopOrder[i] = stop .. "=" .. stopCounts[stop] end
             trace("attach screen=" .. snapshot.key .. " focus=" .. key .. " stops=" .. table.concat(stopOrder, ",") .. " entries=" .. #snapshot.entries
                 .. " options=" .. tostring(snapshot.optionCount) .. " realized=" .. tostring(snapshot.realizedCount))
+            -- false: the screen has no title to say (a wheel whose page could not be named).
             local title = snapshot.title or (snapshot.settings and host.translate("h19d0ff4bgd4d3g4d93gbcdaga7e6a1b1f125", "Options") or host.translate("h7c03e707g0f8cg4bf2g8772g315774fc4fa4", "Main menu"))
+            if snapshot.title == false then title = nil end
             -- What only informs is said as the screen opens (its title), not again each time the
             -- same screen changes under the player's own press: a trade's gold and prices after
             -- every buy, a reaction's event after choosing one. shortTitle stands in then; a

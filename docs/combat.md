@@ -569,9 +569,21 @@ pad says, from the same code. Checked live on 2026-12-03 unless said otherwise.
   tooltip in the reader on Back (`docs/graph-kernel.md`). Choosing a slot is announced as a
   readied action is on the keyboard: "Aiming Fire Bolt". The radial is titled by its page, the
   bar the shoulder buttons turn to, in the name the keyboard bar gives it ("Common", the class's
-  name, "Items"), with its place: "Cleric, page 2 of 3". It is not called "Radial menu", and an
-  empty slot says nothing: the game plays its own sounds for both, and the words came before
-  every slot of a fight, 115 times, and 36 empty slots as "empty" (2026-12-05).
+  name, "Items"), with its place among that bar's pages: "Cleric, page 2 of 2". It is not called
+  "Radial menu", and an empty slot says nothing: the game plays its own sounds for both, and the
+  words came before every slot of a fight, 115 times, and 36 empty slots as "empty" (2026-12-05).
+  The page was first named through the bar list's SelectedIndex, which the game never sets, so
+  every wheel was titled with the graph's own fallback, "Main menu" (2026-12-21); the page's
+  DataContext is its bar, and the page's StartIndex its place. A wheel with no name to read has
+  no title.
+- A on a spell with variants (Command) or with levels to cast it at, or on Throw, swaps the
+  pages for the game's single wheel (SingleBar, its slots the model's SingleHotBar), titled by
+  the game's own line above it ("Select Variant", "Select Spell Slot Level", "Select Item"). It
+  is read and stepped with the d-pad like a page; it was read as one unnamed slot, the d-pad
+  dead, until 2026-12-21. The game opens the levels only when more than one level can be cast;
+  with one it aims at once at that level (heard 2026-12-21: Arms of Hadar with only level 2
+  castable aimed as level 2, Guiding Bolt with two opened its levels). A passes through either
+  way, and logs how many levels the spell has and how many can be cast.
 - Targets are the game's own d-pad cycle, each said as period says it, preview included (see
   Targeting). A is the game's own confirm, where Enter and I are on the keyboard. A target the
   game will not take, it refuses in silence, so the A says the game's reason, as I does ("Can't
