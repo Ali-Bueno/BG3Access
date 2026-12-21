@@ -12,7 +12,7 @@ end
 -- Read the game's language only for grammar and recognition of legacy captions.
 -- This does not select translations; GetTranslatedString uses the game repository.
 local CODES = { English = "en", Russian = "ru", German = "de", French = "fr",
-    Italian = "it", Spanish = "es", LatamSpanish = "es", Polish = "pl",
+    Italian = "it", Spanish = "es", LatinSpanish = "es", LatamSpanish = "es", Polish = "pl",
     Portuguese = "pt", BrazilianPortuguese = "pt", Turkish = "tr", Ukrainian = "uk",
     Chinese = "zh", ChineseTraditional = "zh", Japanese = "ja", Korean = "ko" }
 function M.detect()
@@ -75,10 +75,13 @@ local function decodeXml(s)
 end
 function M.loadOverrides(language)
     language = language or M.language or (M.detect() and M.language)
+    if language == "LatamSpanish" then language = "LatinSpanish" end
+    if language == "Portuguese" then language = "BrazilianPortuguese" end
     local function read(name)
         return soft(function() return Ext.IO.LoadFile("A11y/Localization/" .. name .. "/bg3access.xml") end)
     end
     local used, xml = language, language and read(language)
+    if language == "LatinSpanish" and (type(xml) ~= "string" or xml == "") then used, xml = "Spanish", read("Spanish") end
     if type(xml) ~= "string" or xml == "" then used, xml = "English", read("English") end
     if type(xml) ~= "string" or xml == "" then return nil, "no staged localization" end
     local changed, total = 0, 0
@@ -185,7 +188,8 @@ M.GAME = {
     -- What that much food buys, which is the one line of the camp panel worth hearing whole.
     -- A root rather than a handle: the panel writes a sentence around the words, so what is
     -- wanted is the part of "Enough for a Long Rest" that stays put, matched in lower case.
-    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" } },
+    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" },
+                        fr = { "repos" }, es = { "descanso" }, pt = { "descanso" } },
 }
 
 local resolved = {}
@@ -254,7 +258,21 @@ function M.dice() return M.t("DiceSeparator", "d") end
 --- list here loses the landmark category and nothing else; everything the game itself marks
 --- on the map is still found, since that comes from the journal index and carries no words at
 --- all.
+-- For Spanish and Portuguese, match whole nouns and their plurals. Looking for
+-- "porta" inside a name would also find a carrier ("portador").
+local function nouns(regular, other)
+    local words = {}
+    for word in regular:gmatch("%S+") do words[word], words[word .. "s"] = true, true end
+    for word in other:gmatch("%S+") do words[word] = true end
+    return { words = words }
+end
 M.LANDMARKS = {
+    es = nouns([[puerta compuerta trampilla escalera entrada salida pasadizo cofre caja ruina
+        cripta tumba torre palanca escondite hoguera campamento pozo santuario]],
+        "portón portones barril barriles altar altares botón botones portal portales"),
+    pt = nouns([[porta escada escadaria entrada saída baú caixa ruína cripta túmulo torre
+        alavanca esconderijo fogueira acampamento poço santuário]],
+        "portão portões alçapão alçapões passagem passagens barril barris altar altares botão botões portal portais"),
     ru = {
         "вер",      -- дверь
         "орот",     -- ворота

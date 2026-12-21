@@ -739,6 +739,12 @@ local function isLandmark(name)
     local stems = landmarkStems()
     if stems == nil then return false end
     name = withoutExclusions(name)
+    if stems.words then
+        for word in name:lower():gmatch("[^%s%p]+") do
+            if stems.words[word] then return true end
+        end
+        return false
+    end
     for i = 1, #stems do
         if stemHit(name, stems[i]) then return true end
     end

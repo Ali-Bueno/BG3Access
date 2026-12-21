@@ -117,6 +117,43 @@ check(language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLO
 language.layout = "qwertz"
 check(language.keyLabel("CTRL + Z") == "CTRL + Y", "QWERTZ swaps Y and Z")
 language.layout = "auto"
+for _, case in ipairs({
+    { locale = "Spanish", code = "es", one = "1 línea", many = "2 líneas", tip = "Sin descripción emergente",
+        yes = { "Puerta de madera", "Un cofre cerrado", "Las ruinas", "Botón oculto", "Portones" },
+        no = { "Puertaventana", "Portador", "Tumbado", "Cajamar" } },
+    { locale = "BrazilianPortuguese", code = "pt", one = "1 linha", many = "2 linhas", tip = "Sem dica",
+        yes = { "Porta de madeira", "Um baú fechado", "As ruínas", "Alçapão", "Portões" },
+        no = { "Portador", "Importante", "Embaixada", "Baunilha" } },
+}) do
+    language, repository = Fixture.install(root, case.locale)
+    check(language.lang == case.code and language.t("NoTooltip") == case.tip, case.locale .. " native lookup")
+    check(language.plural(1, "Line", "line") == case.one and language.plural(2, "Line", "line") == case.many,
+        case.locale .. " line counts")
+    check(language.plural(2, "Character", "character") == "2 caracteres", case.locale .. " text length")
+    check(language.decimal() == "," and language.dice() == "d" and language.f("Text0fM", "%.0f m", 11.6) == "12 m",
+        case.locale .. " number and dice formatting")
+    A11y = assert(loadfile(root .. "/lua/a11y-menu.lua"))()
+    nav = assert(loadfile(root .. "/lua/a11y-nav.lua"))()
+    for _, name in ipairs(case.yes) do check(nav.isLandmark(name), case.locale .. " landmark " .. name) end
+    for _, name in ipairs(case.no) do check(not nav.isLandmark(name), case.locale .. " look-alike " .. name) end
+    local savedIO = Ext.IO
+    Ext.IO = { LoadFile = function(path)
+        if path == "A11y/Localization/" .. case.locale .. "/bg3access.xml" then
+            local file = assert(io.open(root .. "/BG3Access/Mods/BG3Access/Localization/" .. case.locale .. "/bg3access.xml", "rb"))
+            local text = file:read("*a"); file:close(); return text
+        end
+    end }
+    Ext.Loca.UpdateTranslatedString = function(handle, text) repository[handle] = text; return true end
+    repository.BG3AccessNoTooltip = nil
+    local changed, total, used = language.loadOverrides()
+    check(changed == 1 and total > 0 and used == case.locale and language.t("NoTooltip") == case.tip, case.locale .. " reload")
+    if case.code == "es" then
+        Ext.Utils.GetGlobalSwitches = function() return { Language = "LatinSpanish" } end
+        check(language.detect() == "es" and select(3, language.loadOverrides()) == "Spanish",
+            "Latin Spanish shares Spanish grammar and can reload the source before staging")
+    end
+    Ext.IO = savedIO; Ext.Loca.UpdateTranslatedString = nil
+end
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
 local parsed = 0
