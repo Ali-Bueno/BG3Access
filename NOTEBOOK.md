@@ -142,10 +142,12 @@ Read the notes file of a feature before working on it; search all of notes/ (and
 - Why some testers' first start is silent with no mod policy at 0 (notes/first-start.md).
 - GitHub issues still open: #13 (stable numbers wait for a room map), #38 (the pad cannot open the mod settings from its Options), #45, #50 (Options tab place on pad vs keyboard, pad bindings page). #47 (French), #48 (background skills), #49 (spell targeting) merged into glos-access main 2026-12-18 after review and offline tests, not played (testers check them in the dev build), closed on blindadventurer with a link. #51 (pad Options, for #50) held: a crash on the keys page when the device switches, and the unbounded busy skip; review posted 2026-12-18, both answered by JeanStiletto the same day. Follow-ups posted on #47 and #49: notes/github.md.
 - Outside PRs: reviewed in three rounds (2026-12-19, -20, -21), notes/pr-review-2026-12-19.md; the authors fix their own PRs (player,
-  2026-12-19). 2026-12-21: #3, #4, #5, #9, #10 ready, #6 and #12 with follow-ups, #7 waits on the windmill walk (author cannot reach it),
-  #8 one small fix and bg3se#12 first, #2 two small fixes and a rebase after #3/#5, #13 rebase after the others, #14, #11, bg3se#13 held;
-  #1, #51 no answer. Comment drafts in build/reviews/2026-12-21/comments, not posted; nothing merged. SE with fork main + bg3se#10/#12/#13
-  builds. Alex's 50d43b3 (SE 014f7d2f) merged into local main 2026-12-21; the PC still runs the 2026-12-19 install.
+  2026-12-19). Merged 2026-12-21 (player's word): #3, #4, #5, #9, #10 into glos-access main ccc4fb3, bg3se#10 and #12 into the fork's
+  main 7b1abc04 (main's pointer moved there); offline tests only, not played, not installed on the PC (it still runs the 2026-12-19
+  install). Answers posted the same day on #2, #3, #5, #6, #8, #11-#14, bg3se#13. Waiting for authors: #6, #12 follow-ups; #8 one fix;
+  #2 two fixes and a rebase; #13 rebase after the others; held: #14 (also #14 vs #51 for issue #50: the player's choice), #11, bg3se#13.
+  #7: the player decides whether to merge without the windmill walk. #2: the player decides on Up/Down in a standing search and two
+  Escapes. #1, #51: no answer since 2026-12-19.
 - Installer 1.7's WinRAR route is untried (notes/installer-releases.md).
 - The startup reader's tick of ~146 ms on the loading screen (notes/navigation.md, 2026-12-13 F1-F4).
 
