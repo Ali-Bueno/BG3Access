@@ -514,6 +514,16 @@ function M.new()
     end
     -- The game's own name for an entity, for one the scanner does not hold.
     function h.entityName(entity) return entity and _G.Nav.nameOf(entity) or nil end
+    function h.creatureRace(entity)
+        -- The race component can describe the original form during a disguise or a shape change.
+        local disguised=soft(function() return entity.IdentityState.Disguised end)
+        if disguised or (disguised==nil and component(entity,"OriginalIdentity"))
+            or soft(function() return entity.ShapeshiftState.Template end)
+            or soft(function() return entity.ShapeshiftReplicatedChanges.VisualChanged end) then return nil end
+        local race=soft(function() return entity.Race.Race end)
+        if not race then return nil end
+        return translated(soft(function() return Ext.StaticData.Get(tostring(race),"Race").DisplayName end))
+    end
     -- The last d-pad press, counted by the graph host for every reader that follows the game.
     function h.padNavPress()
         local graph=_G.GraphHost

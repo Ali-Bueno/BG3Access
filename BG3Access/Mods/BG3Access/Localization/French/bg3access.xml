@@ -1009,6 +1009,8 @@
   <content contentuid="BG3AccessMarkNamed" version="1">Repère [1], [2]</content>
   <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">Mémoriser les objets vus</content>
   <content contentuid="BG3AccessWorldSettingsayLit" version="1">Annoncer les lumières allumées</content>
+  <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="3">Annoncer l’espèce avec le nom</content>
+  <content contentuid="BG3AccessScannerNameWithRace" version="2">[1], [2]</content>
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Repères personnels</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Placer ou retirer un repère</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1] : [2]</content>

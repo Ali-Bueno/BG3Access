@@ -1019,6 +1019,8 @@
   <content contentuid="BG3AccessMarkNamed" version="1">Метка [1], [2]</content>
   <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">Запоминать увиденные объекты</content>
   <content contentuid="BG3AccessWorldSettingsayLit" version="1">Говорить, какие светильники горят</content>
+  <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="3">Произносить вид вместе с именем</content>
+  <content contentuid="BG3AccessScannerNameWithRace" version="2">[1], [2]</content>
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Свои метки</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Поставить или убрать метку</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>

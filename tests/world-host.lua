@@ -183,6 +183,24 @@ check(noGrid and not noGrid.terrainAvailable and #noGrid.tiles==0 and noGrid.sig
     "missing observer ground viewshed stays explicit and does not import a light's terrain")
 player.ServerAiGridViewshed=grid
 local Host=module("a11y-world-host"); local h=Host.new(); local actor=h.context()
+do
+    local getResource=Ext.StaticData.Get
+    Ext.StaticData.Get=function(id,kind)
+        if id=="wolf" and kind=="Race" then return {DisplayName={Get=function() return "Loup" end}} end
+    end
+    local wolf={Race={Race="wolf"}}
+    check(h.creatureRace(wolf)=="Loup" and h.creatureRace({})==nil,
+        "scanner race uses the localized game resource when available")
+    wolf.IdentityState={Disguised=true}
+    check(h.creatureRace(wolf)==nil, "scanner race stays silent while the creature is disguised")
+    wolf.OriginalIdentity={}
+    wolf.IdentityState=nil
+    check(h.creatureRace(wolf)==nil, "scanner race stays silent when the identity state is unknown")
+    wolf.OriginalIdentity=nil
+    wolf.ShapeshiftReplicatedChanges={VisualChanged=true}
+    check(h.creatureRace(wolf)==nil, "scanner race stays silent after an unverified form change")
+    Ext.StaticData.Get=getResource
+end
 check(_G.Pad.readerScope(_G.Pad.findWidgets())=="world","actual gameplay classifier recognizes the complete live keyboard HUD")
 check(actor and actor.movement==9 and #requests==1,"adapter discovers controlled actor and game movement resource")
 check(not _G.Pad.contextPopup(_G.Pad.findWidgets()),"visible context-menu container with closed popup remains world HUD")

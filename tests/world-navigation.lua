@@ -62,6 +62,39 @@ local function fixture(combat,savedConfig)
     function f.saved() return saved end
     f.tick(); return f
 end
+do
+    local f=fixture()
+    local settings=f.nav.settings
+    local raceSetting
+    for _, row in ipairs(settings.rows("navigation")) do
+        if row.key=="sayCreatureRace" then raceSetting=row; break end
+    end
+    local lang=module("a11y-lang")
+    local resource=assert(io.open(root.."/BG3Access/Mods/BG3Access/Localization/English/bg3access.xml"))
+    local format=assert(resource:read("*a"):match('contentuid="BG3AccessScannerNameWithRace" version="%d+">(.-)</content>'))
+    resource:close()
+    local previousExt=Ext
+    Ext={Loca={GetTranslatedString=function(handle, fallback)
+        if handle=="BG3AccessScannerNameWithRace" then return format end
+        return fallback
+    end}}
+    f.host.format=lang.f
+    local lookups=0
+    f.host.creatureRace=function() lookups=lookups+1; return "Wolf" end
+    f.key("PERIOD")
+    check(settings.value(raceSetting)=="off" and lookups==0, "race speech is off by default")
+    settings.change(raceSetting,1)
+    f.key("PERIOD")
+    local reopened=fixture(nil,f.saved())
+    check(reopened.nav.settings.value(raceSetting)=="on" and f.spoken[#f.spoken]:find("Upper, Wolf,",1,true),
+        "the option adds race to the enemy quick list and survives reloading the saved settings")
+    f.host.creatureRace=function() return "upper" end
+    f.key("PERIOD")
+    local speech=f.spoken[#f.spoken]
+    check(speech:find("^Upper,") and not speech:find("Upper, upper",1,true),
+        "the scanner skips a duplicate race name")
+    Ext=previousExt
+end
 local approach=fixture(); local approachTarget
 approach.host.path=function(_,_,_,target)
     approachTarget=target; return {reached=true,cost=1,destination={0,0,1}}
