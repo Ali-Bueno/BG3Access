@@ -1424,7 +1424,7 @@ local function checkRespec()
     }
     Ext.Loca.GetTranslatedString = function(handle) return handles[handle] or oldTranslate(handle) end
     local exited, confirmed = false, false
-    local exit = button(nil, nil, function() exited = true end, { ToolTip = "Cancel" })
+    local exit = button(nil, nil, function() exited = true; canvas.children = {} end, { ToolTip = "Cancel" })
     local confirm = button("proceedButton", "CONFIRM", function() confirmed = true end, { IsEnabled = false })
     local points = text("1", "AssignAbilityPointsValue")
     local score = text("10", "value")
@@ -1451,8 +1451,10 @@ local function checkRespec()
         }),
     })
     local tab = node("ListBoxItem", { Name = "abilityTab", IsSelected = true }, { text("Abilities", "label") })
+    local classTab = node("ListBoxItem", { Name = "classTab", IsSelected = false }, { text("Class", "label") })
+    local selector = node("ContentControl", { Name = "gameplaySubPanel" })
     local content = node("Control", { Name = "gamePlayPage" }, {
-        tab, confirm, node("Grid", { Name = "summary" }, { text("Forest Gnome") }),
+        classTab, tab, selector, confirm, node("Grid", { Name = "summary" }, { text("Forest Gnome") }),
         node("Control", { Name = "gameplayPanel" }, {
             row, bonusPanel, text("Ability Points", "AssignAbilityPointsTitle"), points, clear, recommend, editSkills, skills,
         }),
@@ -1483,13 +1485,31 @@ local function checkRespec()
         "respec clear activates the game's unnamed button")
     check(Host.perform(s.context, "ability/Recommend", "activate") and score.props.Text == "12",
         "respec recommended scores activate the game's unnamed button")
-    check(Host.perform(s.context, "ability/editSkillsButton", "activate"), "respec Change opens the shared skill editor")
     local respecNav = Navigator.new(Host, K); respecNav.start()
     local function step(key)
         if key then queue[#queue + 1] = { context = assert(published).context, key = key } end
         now = now + 100; respecNav.tick()
     end
     step()
+    check(spoken[#spoken]:find("Respec", 1, true) == 1, "opening respec announces its screen title")
+    local function expectTab(name)
+        local line = spoken[#spoken]
+        check(line:find(name, 1, true) and not line:find("Respec", 1, true),
+            "a respec page announces its tab without repeating the screen title: " .. line)
+    end
+    tab.props.IsSelected, classTab.props.IsSelected = false, true
+    step()
+    expectTab("Class")
+    tab.props.IsSelected, classTab.props.IsSelected = true, false
+    step()
+    expectTab("Abilities")
+    selector.props.DataContext = node("ls.VMSpellSelector", {})
+    step()
+    check(not spoken[#spoken]:find("Respec", 1, true), "rebuilding the same respec tab does not repeat the title")
+    s = assert(Host.snapshot())
+    check(Host.perform(s.context, "ability/editSkillsButton", "activate"), "respec Change opens the shared skill editor")
+    step()
+    check(spoken[#spoken]:find("Skills", 1, true) == 1, "the skills panel announces its own title")
     step("ESCAPE")
     check(not skills.props.IsVisible and not exited, "Escape closes skills before respec")
     details.props.IsVisible = true
@@ -1497,6 +1517,7 @@ local function checkRespec()
     step()
     now = now + 250
     step()
+    expectTab("Abilities")
     step("ESCAPE")
     check(not details.props.IsVisible and not exited, "Escape closes class details before respec")
     confirm.props.IsEnabled = true
@@ -1505,6 +1526,10 @@ local function checkRespec()
     step()
     step("ESCAPE")
     check(exited and not confirmed, "Escape activates the game's X and never applies respec")
+    step()
+    canvas.children = { respec }
+    step()
+    check(spoken[#spoken]:find("Respec", 1, true) == 1, "reopening the same respec announces its title again")
     respecNav.stop()
     row.children[2].children[3] = nil
     check(Host.snapshot().back == "button/ExitRespec", "a missing ability control leaves respec Escape available")
@@ -1514,7 +1539,7 @@ local function checkRespec()
     outer.children[3] = nil
     respec.props.Name = "CharacterCreation"
     s = assert(Host.snapshot())
-    check(not s.back and not entry(s, "button/proceedButton") and not entry(s, "ability/Strength"),
+    check(not s.shortTitleScope and not s.back and not entry(s, "button/proceedButton") and not entry(s, "ability/Strength"),
         "respec-specific controls never leak into the creation reader")
     canvas.children = { cc }
     Ext.Loca.GetTranslatedString = oldTranslate

@@ -700,7 +700,7 @@ function M.new(host)
         end
         local tabs, choices, info, sheet, actions, bindings = {}, {}, {}, {}, {}, {}
         local activeTab, gameplayPage, subpage = "originTab", false, ""
-        local selectedChoice, unsupported
+        local selectedChoice, unsupported, activeTabTitle, selectedSubtabTitle
         local detailRoots, detailSeen, selectedSubtab = {}, {}, nil
         local abilityPanel, abilityResult, selectionModel
         local selectionControls, selectionNumber, emptyNumber = {}, 0, 0
@@ -907,7 +907,7 @@ function M.new(host)
                     bind({ key = key, label = title, value = value, selected = selected,
                         enabled = read(item, "IsEnabled") ~= false, activate = true, stop = "tabs" },
                         { control = item, selection = true }, tabs)
-                    if selected then selectedSubtab = key end
+                    if selected then selectedSubtab, selectedSubtabTitle = key, title end
                     return true
                 end, 2500, 32)
                 return true
@@ -1017,7 +1017,7 @@ function M.new(host)
                 local title, value = words(object, "label")[1], words(object, "selection")[1]
                 if not title then unsupported = "character tab label not ready"; return true end
                 local selected = read(object, "IsSelected") == true
-                if selected then activeTab = id end
+                if selected then activeTab, activeTabTitle = id, title end
                 bind({ key = "tab/" .. id, label = title, value = value, selected = selected,
                     enabled = read(object, "IsEnabled") ~= false, activate = true, stop = "tabs" },
                     { control = object, selection = true }, tabs)
@@ -1166,8 +1166,9 @@ function M.new(host)
             or (bindings["button/ExitRespec"] and "button/ExitRespec" or nil)
             or (bindings["button/ExitCC"] and "button/ExitCC" or nil)
             or (bindings["button/CloseLevelUpButton"] and "button/CloseLevelUpButton" or nil)
+        local screenInstance = screen .. ":" .. tostring(root) .. ":" .. tostring(model)
         local snapshot = { key = screen .. "/" .. page,
-            context = screen .. ":" .. tostring(root) .. ":" .. tostring(model) .. ":" .. page .. ":" .. tostring(selectionModel),
+            context = screenInstance .. ":" .. page .. ":" .. tostring(selectionModel),
             title = abilityResult and abilityResult.popup and abilityResult.title or screenTitle, entries = {},
             stopTitles = { tabs = host.translate("Sections", "Sections"), choices = host.translate("Choices", "Choices"),
                 description = host.translate("Description", "Description"),
@@ -1177,6 +1178,11 @@ function M.new(host)
             modal = abilityResult and abilityResult.popup or false,
             back = back }
         -- Each spell list under the game's own header, its rows counted in that list alone.
+        if respec then
+            -- The same respec stays open while its tabs and Skills panel change.
+            snapshot.shortTitleScope = screenInstance
+            if not snapshot.modal then snapshot.shortTitle = selectedSubtabTitle or activeTabTitle or "" end
+        end
         if next(spellLists) then
             snapshot.zoneOnEntry = true
             snapshot.regionTitles = {

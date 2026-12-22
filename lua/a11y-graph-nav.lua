@@ -444,7 +444,10 @@ function M.new(host, K, T, P)
             -- every buy, a reaction's event after choosing one. shortTitle stands in then; a
             -- new titleScope (another event, another reason the map refuses travel) is said whole.
             local again = previous ~= nil and previous.key == snapshot.key and n.titleScope == snapshot.titleScope
-            if snapshot.shortTitle and again then title = snapshot.shortTitle end
+            if snapshot.shortTitleScope and previous and previous.shortTitleScope == snapshot.shortTitleScope
+                and snapshot.shortTitle then
+                title = snapshot.shortTitle ~= previous.shortTitle and snapshot.shortTitle or nil
+            elseif snapshot.shortTitle and again then title = snapshot.shortTitle end
             n.titleScope = snapshot.titleScope
             if swap then
                 trace("twin screen=" .. snapshot.key .. " follow=" .. tostring(snapshot.follow == true)
