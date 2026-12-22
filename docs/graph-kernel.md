@@ -1058,7 +1058,7 @@ mode, the rest's name, the victim's, the quest's, "Choose a reaction"). A new `t
   that starts the rest.
 - Map: the region and why travel is refused open the map. The refusal also heads the
   waypoints, where it can be heard again, and a new reason is said whole.
-- Pickpocket: the difficulty opens the page and heads the items.
+- Keyboard Pickpocket confirms the selected item and queues its difficulty when the game's preview is ready for the only item. Steal repeats both on focus. List updates after a theft are silent so the roll result can finish.
 - Character panel: level, gold and weight open the panel and head the items.
 - Reward: the quest's sentence and the receiver open it; the receiver heads what is given.
 - Conversation: the line is the row above the replies, in their stop, and is not counted among
