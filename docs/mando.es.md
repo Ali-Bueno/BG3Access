@@ -1,5 +1,7 @@
 # BG3Access con mando
 
+[English guide](controller.md)
+
 ## Si estás en combate
 
 1. Pulsa Crear + cuadrado para oír el orden de los turnos. Crear + triángulo te dice cómo está tu personaje.
@@ -32,7 +34,7 @@ Para hacer Crear + cuadrado, mantén pulsado Crear, pulsa cuadrado y suelta los 
 
 En el mundo, mantén círculo y pulsa Options. Suelta ambos. Pulsa arriba una vez para llegar al «Glosario de sonidos» y equis para entrar. Arriba y abajo leen el significado de cada señal. Pulsa equis y espera medio segundo para oírla. Círculo vuelve atrás.
 
-Empieza por las tres primeras señales, enemigo, aliado y personaje neutral. Para el combate, busca los ejemplos 35, 36 y 37. Indican si desde el punto previsto alcanzas a alguien cuerpo a cuerpo, a distancia o si ningún enemigo te alcanza. La señal de alcance no garantiza el acierto.
+Empieza por las tres primeras señales, enemigo, aliado y personaje neutral. Para el combate, busca los ejemplos 37, 38 y 39. Indican si desde el punto previsto alcanzas a alguien cuerpo a cuerpo, a distancia o si ningún enemigo te alcanza. La señal de alcance no garantiza el acierto.
 
 ## Primer paseo fuera del combate
 
@@ -47,10 +49,11 @@ La palanca izquierda mueve al personaje. La cruceta recorre el escáner, una lis
 
 Para buscar una salida directamente, pulsa círculo + R3. Cada pulsación pasa a la siguiente salida. Para recorrer cosas que puedes usar, pulsa círculo + Crear.
 
-## Si la cruceta hace algo distinto
+## Si la cruceta o R3 hacen algo distinto
 
 - Al apuntar, izquierda y derecha cambian el objetivo del ataque. En una rueda, recorren sus opciones. Pulsa círculo para volver al mundo.
 - Si al pulsar arriba saltas, comprueba el ajuste «Distribución de botones del mando» en «Navegación». Esta guía usa «escáner en la cruceta». Con «solo combinaciones de botones», mantén círculo y usa arriba o abajo para recorrer objetos e izquierda o derecha para cambiar de categoría.
+- Para resaltar objetos con R3, elige «solo combinaciones de botones». Puedes seguir usando círculo + triángulo para describir la selección del escáner.
 - Si el juego acaba de cambiar al teclado, vuelve a usar el mando y espera a que cambie la interfaz. Evita alternar entre teclado y mando mientras eliges una acción.
 
 ## Más controles para cuando los necesites

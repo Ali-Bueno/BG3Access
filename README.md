@@ -41,7 +41,7 @@ Act 1 has been played the most. Please tell us what does not work.
 - **Combat.** Turns, the combat log, your status and the turn order are read. U sums up who is
   around, in groups and where they stand, in a fight or out of one; Shift+U lists it line by line.
   An accessible action bar shows every action with its cost, range and why it cannot be used.
-  When aiming you hear each target's hit chance and damage. Moving tells you the cost first.
+  When aiming you hear each target's hit chance. Moving tells you the cost first.
 - **Controller.** The mod follows the game's own controller interface on every screen, in the
   world and in fights, and adds button chords for the scanner and information.
 - **Languages.** The mod follows the game's language and supports English, Russian, German, Polish, French,
@@ -83,8 +83,10 @@ What the installer puts in place:
   the camera toward a screen edge the mouse pointer rests on, and a pointer left in a corner
   carried the camera away from your character. Removing the mod switches it back on if it was on.
 - The mod itself, switched on in the game's mod list.
-- The game's actions on the mod's letter keys moved to Ctrl plus the same key; for example,
-  the map becomes Ctrl+M (it asks first). The list is in [All keys](docs/keys.md#the-games-own-keys-that-move-to-ctrl).
+- The game's actions on the letter keys the mod takes moved to Ctrl plus the same key: the
+  world's keys, for example the map becomes Ctrl+M; and J, H and P get Ctrl+J, Ctrl+H and
+  Ctrl+P for inside a game screen, where a letter searches, while the plain keys keep working
+  in the world (it asks first). The list is in [All keys](docs/keys.md#the-games-own-keys-that-move-to-ctrl).
 - Larian's mod terms accepted, if they were not yet; without that the game loads no mods at all
   (it asks first and gives links to both documents).
 - Steam: `--skip-launcher` in the game's launch options, because Larian's launcher cannot be
@@ -110,7 +112,7 @@ the folder below). The accepted mod terms stay accepted, since other mods need t
   gives the world keys back to the game and takes them again.
 - In a fight: Tab opens the action bar, R says your status, Space ends the turn.
 
-The full list, with the controller: [All keys](docs/keys.md).
+See [All keys](docs/keys.md) and [Getting started with a controller](docs/controller.md).
 
 ## Known problems
 
@@ -179,8 +181,8 @@ Work this mod is built on:
 - **[Ali-Bueno](https://github.com/Ali-Bueno)**, the author of
   [poe2-access](https://github.com/Ali-Bueno/poe2-access) and
   [d2r-access](https://github.com/Ali-Bueno/d2r-access): the wall radar that sounds only where
-  the way opens or closes comes from those mods, and its whistle is used with Ali-Bueno's
-  permission ([notice](THIRD-PARTY-NOTICES.md)).
+  the way opens or closes comes from those mods, and its whistle and the breath where the Jump
+  can cross are used with Ali-Bueno's permission ([notice](THIRD-PARTY-NOTICES.md)).
 - **[ahicks92](https://github.com/ahicks92)**, the author of
   [grimdark](https://github.com/ahicks92/grimdark), the accessibility mod for Grim Dawn: the
   radar's simulated walk and its wall checks follow it.

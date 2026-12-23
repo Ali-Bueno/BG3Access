@@ -441,21 +441,31 @@ do
         "a controller tutorial names gameplay events inline and the actual confirm button")
     local button = Host.ui().buttonName
     check(button("PartyManagement") == "L2" and button("PanelSelect") == "R2"
-        and button("ShowSneakCones") == "R3" and button("ToggleInGameMenu") == "Options"
+        and button("GroupingSelect") == "Cuadrado" and button("GroupingSplit") == "Triángulo"
+        and button("GroupingConfirm") == "Triángulo" and button("ToggleInGameMenu") == "Options"
         and button("ContextMenu") == "Cuadrado" and button("UIEndTurn") == "Triángulo",
         "DualSense labels for tutorial and combat actions")
     check(button("Jump") == "Círculo + D-pad Up" and Host.isPadButton("Equis") and not Host.isPadButton("A"),
         "the scanner layout moves jump onto the cancel-button chord")
+    local r3 = "R3 (en «Distribución de botones del mando», elige «solo combinaciones de botones»)"
+    check(button("ShowWorldTooltips") == r3 and button("ShowSneakCones") == r3
+        and Host.isPadButton(r3), "the scanner takes R3, so explain how to restore game highlights")
     WorldUI.nav.enabled = false
+    check(button("ShowWorldTooltips") == "R3" and not Host.isPadButton(r3), "world focus off restores R3")
     check(button("Jump") == "D-pad Up" and button("ToggleSneak") == "D-pad Down"
         and not Host.isPadButton("Círculo + D-pad Up"), "Ctrl+Shift+A returns jump and sneak to the game")
     WorldUI.nav.enabled = true
     WorldUI.nav.actor = { plain = false, radials = true }
-    check(button("Jump") == "D-pad Up", "the scanner does not take the d-pad on a radial")
+    check(button("Jump") == "D-pad Up" and button("ShowWorldTooltips") == "R3", "the scanner does not take the d-pad on a radial")
     WorldUI.nav.actor = { plain = true }
     check(Host.isPadButton("Círculo + D-pad Up") and button("ToggleSneak") == "Círculo + D-pad Down",
         "the scanner claims vertical directions again on the plain HUD")
+    check(button("ShowWorldTooltips") == r3, "plain HUD takes R3")
+    WorldUI.nav.actor = { armed = true }
+    check(button("ShowWorldTooltips") == "R3" and not Host.isPadButton(r3), "aiming leaves R3 alone")
+    WorldUI.nav.actor = { plain = true }
     cfg.padLayout = "chords"
+    check(button("ShowWorldTooltips") == "R3", "chords only leaves R3 alone")
     check(button("Jump") == "D-pad Up" and not Host.isPadButton("Círculo + D-pad Up"), "layout updates cached names")
     cfg.padPlayStation = false
     check(Host.isPadButton("A") and not Host.isPadButton("Equis") and button("Interact") == "A",

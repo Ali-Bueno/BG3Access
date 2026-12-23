@@ -1292,4 +1292,47 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Do ponto planejado, a magia de ilusão preparada alcança um inimigo</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Do ponto planejado, a magia de necromancia preparada alcança um inimigo</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Do ponto planejado, a magia de transmutação preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessForbiddenUse" version="1">proibido</content>
+  <content contentuid="BG3AccessPathCosts" version="1">custa [1]</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], em seleção, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], em seleção</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">turno encerrado</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">turno encerrado, é possível desfazer</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">nível [1], restam [2] de [3]</content>
+  <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="1">Anunciar a espécie junto com o nome</content>
+  <content contentuid="BG3AccessScannerNameWithRace" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessDonateGiven" version="1">Entregue: [1]</content>
+  <content contentuid="BG3AccessDonateRefused" version="1">Não entregue: [1]</content>
+  <content contentuid="BG3AccessPickpocketSelected" version="1">Item selecionado: [1]</content>
+  <content contentuid="BG3AccessPickpocketStack" version="1">[1] [2]</content>
+  <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. Dificuldade [3].</content>
+  <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">turnos: [1]</content>
+  <content contentuid="BG3AccessLiftHere" version="1">plataforma aqui</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">plataforma acima</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">plataforma abaixo</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">plataforma do outro lado</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">plataforma em movimento</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">extremidade inferior</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">extremidade superior</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">na plataforma</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">Letras, pesquisar nesta parte da tela. Escape encerra a pesquisa</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">Nenhum resultado: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">Pesquisa limpa</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar: uma borda que você pode transpor com Saltar</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar: um perigo ou uma queda que você pode evitar com Saltar</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">acento agudo</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">hífen</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">acento grave</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">mais</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apóstrofo</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">exclamação invertida</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">abre chaves</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">fecha chaves</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">interrogação invertida</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">til</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">ponto e vírgula</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">abre colchetes</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">fecha colchetes</content>
+  <content contentuid="BG3AccessPadGameStick" version="1">[1] (em “[2]”, escolha “[3]”)</content>
 </contentList>
