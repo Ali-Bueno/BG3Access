@@ -543,6 +543,48 @@ mode = "settings"; widgetModel.props.Options = nil
 settings = node("ls.UIWidget", { ContextName = "GameOptions", DataContext = widgetModel }, { row, close })
 step()
 check(n.active and n.waitingFocus == nil, "a new screen cannot reuse a pending virtual row")
+-- Escape on the screen's Close: while the game takes the screen down its controls turn off, and
+-- that is not said (heard 2026-12-21: "unavailable" alone after every close of the inventory).
+do
+    local activate = Ext.Graph.Activate
+    function Ext.Graph.Activate(control)
+        if control == close then calls = calls + 1; return true end
+        return activate(control)
+    end
+    local focusKey, said = n.status().focus, #spoken
+    step("ESCAPE")
+    setting.props.Enabled, toggle.props.IsEnabled = false, false
+    step()
+    check(#spoken == said and n.status().focus == focusKey,
+        "the screen Escape closes says nothing as its controls turn off: " .. tostring(spoken[#spoken]))
+    -- The close did not happen: past a second the entry still unavailable is said, once, and the
+    -- screen's changes are said again.
+    for _ = 1, 10 do step() end
+    check(#spoken == said + 1 and spoken[#spoken] == localized.t("Unavailableba691ba0", "unavailable"),
+        "a screen that stays up says its entry is unavailable after the wait: " .. (#spoken - said) .. ", " .. tostring(spoken[#spoken]))
+    setting.props.Enabled, toggle.props.IsEnabled = true, true
+    step()
+    check(spoken[#spoken] == localized.t("h76bfc212gcdd9g4c2ag899eg6bbeaf84f1e5", "available"),
+        "a screen still up after the wait says its changes again: " .. tostring(spoken[#spoken]))
+    -- Escape that stays on the screen and lands on another entry (a spell's variants closing on
+    -- the action bar, review of #16, 2026-12-22): the landing is said at once.
+    step("ESCAPE")
+    said = #spoken
+    row.props.Visibility = "Collapsed"
+    step()
+    check(#spoken > said and n.status().focus ~= focusKey, "a landing after Escape is said within the wait: " .. tostring(spoken[#spoken]))
+    row.props.Visibility = nil
+    for _ = 1, 12 do step() end
+    if n.status().focus ~= focusKey then step("HOME") end
+    -- Without Escape, a control turning off is said, as before.
+    setting.props.Enabled, toggle.props.IsEnabled = false, false
+    step()
+    check(spoken[#spoken] == localized.t("Unavailableba691ba0", "unavailable"),
+        "a control turning off under the cursor is still said: " .. tostring(spoken[#spoken]))
+    setting.props.Enabled, toggle.props.IsEnabled = true, true
+    step()
+    Ext.Graph.Activate = activate
+end
 
 local arrowModel = node("ls.VMKeyBinding", { BindingString = "ResStr_3455818087" })
 local forwardModel = node("ls.VMKeyBinding", { BindingString = "ResStr_3455818087" })
