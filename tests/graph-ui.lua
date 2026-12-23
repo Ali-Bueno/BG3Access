@@ -1087,7 +1087,8 @@ do
             if action == "assign" then performed[#performed + 1] = { key = key, action = action, direction = direction } end
             return true end,
         publish = function(context, keys) owned = { context = context }; for _, k in ipairs(keys) do owned[k] = true end; return true end,
-        poll = function() local e = table.remove(events, 1); if e then return e[1], e[2], e[3], e[4] end end,
+        poll = function() local e = table.remove(events, 1); if e then return e[1], e[2], e[3], e[4], e[5] end end,
+        canType = function() return true end,
         release = function() events = {}; owned = {} end,
         subscribe = function() return 1 end, unsubscribe = function() end,
         tooltip = function() end,
@@ -1122,6 +1123,19 @@ do
     press("NUM_2")
     check(#performed == count, "a number key with no Backslash before it is not taken")
     check(owned.BACKSPACE, "an action with its own right click keeps Backspace")
+    -- A letter is another key too (review of #2): searched away and back again, the number placed
+    -- the action, though nothing had been asked for since.
+    local function typed(letter)
+        events[#events + 1] = { owned.context, letter:upper(), false, false, letter }; tick()
+    end
+    press("UP")
+    press("BACKSLASH"); typed("i")
+    check(bar.status().focus == "slot/bolt" and not owned.NUM_1, "a letter gives up choosing and searches: " .. tostring(bar.status().focus))
+    press("ESCAPE"); typed("j")
+    check(bar.status().focus == "slot/jump", "and the search comes back to the action")
+    events[#events + 1] = { owned.context, "NUM_3" }; tick()
+    check(#performed == count, "where a number key places nothing")
+    press("ESCAPE"); press("DOWN")
     press("BACKSLASH")
     check(owned.ESCAPE, "and Escape is taken while choosing")
     press("BACKSPACE")

@@ -877,6 +877,8 @@ function M.new(host, K, T, P)
             local before = n.state.curKey.key
             local entry = entryFor(before)
             if letter then
+                -- As any other key, it gives up choosing a number key.
+                n.assigning = nil
                 if entry and n.typing then typeLetter(letter, before, entry) end
                 return false
             end
