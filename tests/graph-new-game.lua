@@ -1507,11 +1507,19 @@ local function checkRespec()
     step()
     check(not spoken[#spoken]:find("Respec", 1, true), "rebuilding the same respec tab does not repeat the title")
     s = assert(Host.snapshot())
+    skills.children[2] = nil
     check(Host.perform(s.context, "ability/editSkillsButton", "activate"), "respec Change opens the shared skill editor")
     step()
     check(spoken[#spoken]:find("Skills", 1, true) == 1, "the skills panel announces its own title")
     step("ESCAPE")
-    check(not skills.props.IsVisible and not exited, "Escape closes skills before respec")
+    check(skills.props.IsVisible and not exited and spoken[#spoken] == "unavailable"
+        and table.remove(errors) == "Action unavailable: skills/close-pending",
+        "Escape stays in Skills and reports unavailable while its Close control is missing")
+    skills.children[2] = skillsClose
+    skills.children[3] = node("Grid", { Name = "selectableClassCheckboxes" }, { node("Grid", { Name = "checkBox" }) })
+    step()
+    step("ESCAPE")
+    check(not skills.props.IsVisible and not exited, "Escape closes only Skills once Close is ready, even if a row is pending")
     details.props.IsVisible = true
     check(Host.snapshot().back == "button/OpenClassDetailsButton", "class details take priority over respec exit")
     step()

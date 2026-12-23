@@ -153,15 +153,34 @@ function M.new(host)
                 add("info", "skills/description", words(refs.proficiencyDescription)[1],
                     { passive = true, control = refs.proficiencyDescription, document = true })
             end
+            local close
             walk(popup, function(o)
                 if class(o):find("Button", 1, true) then
-                    if result.back then unsupported = "unexpected skills popup button"; return true end
-                    result.back = "skills/confirm"
-                    add("actions", result.back, words(o)[1], { control = o }, { activate = true })
+                    if close == nil then
+                        close = o
+                    else
+                        close = false
+                        unsupported = "unexpected skills popup button"
+                    end
                     return true
                 end
             end, 6000, 48)
-            if not result.back then unsupported = "skills confirmation not ready" end
+            local closeLabel = close and words(close)[1]
+            if not closeLabel then unsupported = unsupported or "skills confirmation not ready" end
+            if respec and unsupported then
+                -- Keep the popup modal while it loads. Only its own close button can act.
+                result.choices, result.info, result.bindings, result.covered = {}, {}, {}, {}
+                unsupported = nil
+                if not closeLabel then
+                    result.back = "skills/close-pending"
+                    add("actions", result.back, host.translate("h7a174735g0099g4ca9ga1f7ga53ad66b1aa4", "Confirm"),
+                        { passive = true }, { enabled = false })
+                end
+            end
+            if closeLabel then
+                result.back = "skills/confirm"
+                add("actions", result.back, closeLabel, { control = close }, { activate = true })
+            end
         else
             -- The page as the pad's is heard (2026-12-18, after the keyboard's was played and
             -- found a long list with no order): an ability says its score and the points left
