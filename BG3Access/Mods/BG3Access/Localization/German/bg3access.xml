@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Eigene Markierungen</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Markierung setzen oder entfernen</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Gold</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Waren des Händlers</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Euer Angebot</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Angebot des Händlers</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Keine Wegpunkte entdeckt</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Schnellreise ist gerade nicht möglich</content>
   <content contentuid="BG3AccessReward" version="1">Belohnung</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Quest</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Ihr erhaltet</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Wählt eines aus</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Für [1]</content>
@@ -1128,6 +1126,7 @@
   <content contentuid="BG3AccessExamineSurfaces" version="1">Oberflächen</content>
   <content contentuid="BG3AccessPinnedTooltip" version="1">Angehefteter Tooltip</content>
   <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], Attributspunkte verfügbar, [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">Leer. Links und Rechts setzen ihn.</content>
   <content contentuid="BG3AccessPercentValue" version="1">[1] Prozent</content>
   <content contentuid="BG3AccessBookTitle" version="1">Buch: [1]</content>
   <content contentuid="BG3AccessPickpocketDifficulty" version="1">Schwierigkeit: [1]</content>
@@ -1170,6 +1169,17 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Schleichen</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Eingabe, aktivieren</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Rücktaste, Rechtsklick</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], auf eine Zahlentaste legen</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Backslash</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Drücke eine Zahlentaste. Rücktaste nimmt es von seinen Tasten, Escape bricht ab</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Abgebrochen</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">Das Spiel hat es nicht übernommen</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">[1] nicht auf der Leiste gefunden, keine Taste geändert</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">[1]: kein Platz für Taste [2]</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] liegt auf keiner Zahlentaste</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] auf Taste [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">Minus</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">Akut</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Links und Rechts, Wert ändern</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Leertaste, Tooltip</content>
   <content contentuid="BG3AccessKeysZones" version="1">Strg+Hoch und Strg+Runter, zwischen Bereichen springen</content>

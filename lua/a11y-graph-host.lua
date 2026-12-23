@@ -170,6 +170,14 @@ local function characterName(model)
     local found, named = pcall(nav.nameOf, ok and entity or nil)
     return found and text(named) or nil
 end
+-- An item's stats entry, from the entity behind its interface model (Data.StatsId, as the
+-- world host reads it): the game's own name for what a thing is ("OBJ_GoldPile").
+local function statsId(model)
+    local uuid = model and read(model, "EntityUUID")
+    if not uuid or not (Ext and Ext.Entity and Ext.Entity.Get) then return nil end
+    local ok, id = pcall(function() return Ext.Entity.Get(tostring(uuid)).Data.StatsId end)
+    return ok and type(id) == "string" and id or nil
+end
 local function visible(object)
     if read(object, "IsVisible") == false then return false end
     if read(object, "Opacity") == 0 then return false end
@@ -199,6 +207,28 @@ local glossaryEnv = {
     end,
     pages = _G.Tooltips,
 }
+-- A game record by its Guid (Ext.StaticData: a background, race, class, god or origin): the
+-- handle of its description and the names of the passives it gives. A lookup that finds
+-- nothing is traced once per kind: if the choice's Guid is not the record's, every Space on
+-- that list falls back to the model's text, and the log should say so.
+local recordMissed = {}
+local function record(guid, kind)
+    if guid == nil or guid == "" then return nil end
+    local ok, resource = pcall(function() return Ext.StaticData.Get(tostring(guid), kind) end)
+    if not ok or not resource then
+        if not recordMissed[kind] then
+            recordMissed[kind] = true
+            if H.trace then H.trace("record not found: " .. tostring(kind) .. " " .. tostring(guid) .. (ok and "" or (" " .. tostring(resource)))) end
+        end
+        return nil
+    end
+    local function field(get)
+        local okField, value = pcall(get)
+        return okField and type(value) == "string" and value ~= "" and value or nil
+    end
+    return { Description = field(function() return resource.Description.Handle.Handle end),
+        Passives = field(function() return resource.Passives end) }
+end
 local function glossaryTerm(tag, kind)
     return _G.Glossary ~= nil and _G.Glossary.resolvable(glossaryEnv, tag, kind)
 end
@@ -607,6 +637,7 @@ local function reactionAdapterFor()
     if not reactionAdapter then
         reactionAdapter = _G.ReactionGraph.new({ read = read, text = text, walk = walk, class = class,
             renderedText = renderedText, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine,
+            sentences = H.sentences,
             translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
     end
@@ -616,7 +647,7 @@ local panelsAdapter
 panelFor = function(name, widget)
     if not _G.PanelsGraph then return nil end
     if not panelsAdapter then
-        panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName,
+        panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName, statsId = statsId,
             renderedText = renderedText, documentLines = documentLines, api = api, label = label,
             buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
             sentences = H.sentences, time = function() return H.time() end,
@@ -728,7 +759,9 @@ local function characterAdapterFor()
         if not _G.CharacterGraph then return nil end
         characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, renderedText = renderedText, walk = walk,
             class = class, children = children, translate = function(key, fallback) return H.translate(key, fallback) end,
-            format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
+            format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
+            record = record, stat = glossaryEnv.stat, handleText = handleText,
+            speak = function(line) H.speak(line, true) end })
     end
     return characterAdapter
 end
@@ -889,7 +922,7 @@ local function inspectUncached(widget)
         if not newGameAdapter then
             if not _G.NewGameGraph then return nil, "new game adapter unavailable" end
             newGameAdapter = _G.NewGameGraph.new({ read = read, text = text, renderedText = renderedText, walk = walk,
-                class = class, label = label, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
+                class = class, label = label, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim, sentences = H.sentences,
                 translate = function(key, fallback) return H.translate(key, fallback) end,
                 format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
         end
@@ -1137,7 +1170,8 @@ local function inspectUncached(widget)
                     if gameMenu and (id:match("^inviteButton/") or id == "CrossplayManagementBtn") then stop = "multiplayer" end
                     local enabled = read(object, "IsEnabled") ~= false
                     buttons[#buttons + 1] = { key = key, label = title, stop = stop,
-                        enabled = enabled, selected = TABS[id] and not enabled or nil, role = "Button" }
+                        enabled = enabled, selected = TABS[id] and not enabled or nil, role = "Button",
+                        closes = settings and not follow and parameter == "CloseWidget" }
                     bindings[key] = { control = object, noTooltip = gameMenu and enabled
                         and (id == "SaveGameButton" or id == "LoadGameButton") }
                     if gameMenu and id == "ResumeButton" then hasPrimary = true; snapshot.initialKey = key end
@@ -1238,7 +1272,10 @@ local function inspectUncached(widget)
             -- This is the authored tooltip of the visible warning icon.
             button.value = text("h61df9aeag7c90g43cbgaac8g1c3d458ebcee")
         end
-        if button.stop ~= "tabs" and button.stop ~= "account" and button.stop ~= "multiplayer" then
+        -- The settings' Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+        -- A page holding nothing else keeps it, and a pad page keeps it as its prompt.
+        local unlisted = button.closes and #snapshot.entries > 0
+        if button.stop ~= "tabs" and button.stop ~= "account" and button.stop ~= "multiplayer" and not unlisted then
             add(button)
             if not settings and not snapshot.initialKey and button.enabled then snapshot.initialKey = button.key end
         end
@@ -1949,7 +1986,7 @@ function H.perform(context, key, action, direction, large)
         local done = binding.layer(action, direction)
         if done ~= nil then return done end
     end
-    if binding.combat then return combatAdapterFor().perform(binding, action, key) end
+    if binding.combat then return combatAdapterFor().perform(binding, action, key, direction) end
     if binding.inventory and not binding.passive then
         local previous = type(direction) == "string" and bindings[direction] or nil
         return inventoryAdapterFor().perform(binding, action,
@@ -2128,6 +2165,11 @@ function H.subscribe(fn) return Ext.Events.Tick:Subscribe(fn) end
 function H.unsubscribe(id) Ext.Events.Tick:Unsubscribe(id) end
 function H.time() return Ext.Utils.MonotonicTime() end
 function H.translate(key, fallback) return _G.Lang and _G.Lang.t(key, fallback) or fallback or key end
+-- A key named in a sentence, as printed on the player's keyboard (a11y-lang keyWord).
+function H.keyWord(name, key, fallback)
+    if _G.Lang and _G.Lang.keyWord then return _G.Lang.keyWord(name, key, fallback) end
+    return H.translate(key, fallback)
+end
 function H.format(key, fallback, ...)
     return _G.Lang and _G.Lang.f(key, fallback, ...) or string.format(fallback, ...)
 end
