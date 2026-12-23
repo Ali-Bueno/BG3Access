@@ -665,6 +665,20 @@ local lever = { id = "lever", entity = "LEVER", name = "Lever", kind = "objects"
 g.combat.review(lever)
 g.combat.action("interactReview", { item = lever })
 check(g.used[#g.used] == "BOTTOM" and g.last() == "No target", "an object that cannot be broken is not aimed at: " .. g.last())
+-- A reason the game does not name (an attack with the action used up, lenar on the ledge,
+-- 2026-12-23): what lacks for the action, from the shared reasons; without one the plain word.
+do
+    local lacking, asked
+    local r = fixture({ lacking = function(spell) return lacking and lacking(spell) end })
+    r.tick(1); r.state.inCombat = true; r.state.acting = { "Tav" }; r.state.myTurn = true; r.tick()
+    local text = r.combat.previewText({ canExecute = false, info = {} })
+    check(text == "cannot be used here", "no reason known: " .. text)
+    lacking = function(spell) asked = spell; return spell and "needs action" or nil end
+    text = r.combat.previewText({ canExecute = false, info = {}, spell = "Target_MainHandAttack" })
+    check(text == "needs action" and asked == "Target_MainHandAttack", "what lacks for the refused action is said: " .. text)
+    text = r.combat.previewText({ canExecute = false, info = { "Out of range" }, spell = "Target_MainHandAttack" })
+    check(text == "Out of range", "the game's own reason goes first: " .. text)
+end
 
 -- Answer keys.
 f.order = { { name = "Tav", current = false, health = { hp = 20, max = 30 } },

@@ -57,6 +57,7 @@ local ORDER = {
     { name = "a11y-graph-saves", global = "SaveGraph" },
     { name = "a11y-graph-journal", global = "JournalGraph" },
     { name = "a11y-graph-inventory", global = "InventoryGraph" },
+    { name = "a11y-reasons", global = "Reasons" },
     { name = "a11y-graph-combat", global = "CombatGraph" },
     { name = "a11y-graph-reaction", global = "ReactionGraph" },
     { name = "a11y-graph-panels", global = "PanelsGraph" },

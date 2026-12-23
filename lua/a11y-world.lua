@@ -158,6 +158,11 @@ function M.new(host,keys,audio,combat,field)
     local function length(value)
         return string.format("%.1f %s",n.config.units=="feet" and value/0.3048 or value,E(n.config.units))
     end
+    -- A walk nobody took, with the reason when the fight's movement is used up (a11y-reasons).
+    local function walkRefused()
+        local a=n.actor
+        return a and a.combat and _G.Reasons and _G.Reasons.walk(a.movement,F) or T("MovementUnavailable", "Movement unavailable")
+    end
     -- The hazard a route meets (host.hazardOnRoute), said after the route: the one it ends in,
     -- else the first it crosses and how far on; "" for a clean route.
     local function hazardPart(hazard)
@@ -771,7 +776,7 @@ function M.new(host,keys,audio,combat,field)
                         local metres=length(toPass.cost or 0)
                         speak(pass.name and F("MovingToPassageNamed","Moving to %s on the way, %s",pass.name,metres)
                             or F("MovingToPassage","Moving to the passage on the way, %s",metres))
-                    else speak(reason or T("MovementUnavailable", "Movement unavailable")) end
+                    else speak(reason or walkRefused()) end
                     release(); return
                 end
             end
@@ -793,7 +798,7 @@ function M.new(host,keys,audio,combat,field)
                         still=host.time(),last=copy(n.actor.position),final=leg and copy(toDoor.destination) or nil,legs=leg and 1 or nil,
                         door=true}
                     speak(F("MovingToDoor","Moving to the shut door on the way, %s",length(toDoor.cost or door.along)))
-                else speak(reason or T("MovementUnavailable", "Movement unavailable")) end
+                else speak(reason or walkRefused()) end
                 release(); return
             end
         end
@@ -840,7 +845,7 @@ function M.new(host,keys,audio,combat,field)
                         still=host.time(),last=copy(n.actor.position),final=leg and copy(walkRoute.destination or jump.takeoff) or nil,
                         legs=leg and 1 or nil,jump=atEdge}
                     speak(F("JumpOnWay","The way needs a jump of %s; walking to the edge, %s",length(jump.gap),length(walkRoute.cost or 0)))
-                else speak(reason or T("MovementUnavailable", "Movement unavailable")) end
+                else speak(reason or walkRefused()) end
                 release(); return
             end
         end
@@ -901,7 +906,7 @@ function M.new(host,keys,audio,combat,field)
         elseif ok and route.approach then
             speak(F("MovingNearTarget", "Moving to the nearest reachable spot, %s from the target",
                 length(distance(ground,fresh and fresh.position or ground)))..onWay)
-        else speak(ok and (T("Moving", "Moving")..onWay) or (reason or T("MovementUnavailable", "Movement unavailable"))) end
+        else speak(ok and (T("Moving", "Moving")..onWay) or (reason or walkRefused())) end
         release()
     end
     -- At a passage on the way (walk above): with the setting on, the game's own use of it, as
