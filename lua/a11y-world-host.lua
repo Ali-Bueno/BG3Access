@@ -406,6 +406,25 @@ function M.new()
             if noRange>0 then h.diagnostic("minimap-traders-without-range",{count=noRange}) end
         end
     end
+    -- Which side a character is on, by the server's relation (Osi.IsEnemy): the last answer's for
+    -- those the party sees; anyone else is asked about with the next request, each time their side
+    -- is wanted, so what was answered before stands only until the next answer. nil until the
+    -- first one.
+    local SIDES={enemies=true,allies=true,neutrals=true}
+    h.sides={}
+    local sideAsk={}
+    function h.side(id)
+        local seen=h.visible[id]
+        if SIDES[seen] then return seen end
+        if type(id)=="string" and id~="" then sideAsk[id]=true end
+        return h.sides[id]
+    end
+    function h.takeSideAsk()
+        local ids={}
+        for id in pairs(sideAsk) do ids[#ids+1]=id end
+        sideAsk={}
+        return #ids>0 and ids or nil
+    end
     -- Whether taking a thing, and using it (opening a container), is a crime, as the game itself
     -- decides it on the client (Ext.Navigation.IllegalInteraction, the checks behind the red name
     -- of its world tooltip and search list, and behind its context menu). Take is illegal on
@@ -486,6 +505,13 @@ function M.new()
         if type(snapshot.entities)~="table" or type(snapshot.tiles)~="table" then return false end
         local request=h.pending[snapshot.sequence]
         if not request or request.scene~=h.scene or h.time()-request.at>1.2 then return false end
+        -- The room's flag is the client's alone, so the server's people are asked here once more.
+        if _G.Shown then
+            for id,kind in pairs(snapshot.entities) do
+                if (kind=="enemies" or kind=="neutrals" or kind=="allies")
+                    and _G.Shown.hidden(soft(function() return Ext.Entity.Get(id) end)) then snapshot.entities[id]=nil end
+            end
+        end
         h.visible=snapshot.entities; h.lastSequence=snapshot.sequence; h.sightAt=h.time()
         local cut=type(snapshot.cut)=="table" and snapshot.cut or nil
         if (cut~=nil)~=(h.sightCut~=nil) then h.sightCut=cut; h.diagnostic("sight-list-cut",{cut=cut}) end
@@ -498,6 +524,7 @@ function M.new()
             for _,key in ipairs(snapshot.questSteps) do if type(key)=="string" then set[key]=true end end
             h.questSteps=set
         end
+        for sided,side in pairs(type(snapshot.sides)=="table" and snapshot.sides or {}) do h.sides[sided]=side end
         if type(snapshot.regions)=="table" then
             h.regions=h.regions or {}
             for id,level in pairs(snapshot.regions) do
@@ -742,7 +769,7 @@ function M.new()
         local scene=level.."/"..id
         if h.scene~=scene then
             local sameLevel=(h.level or h.scene and h.scene:match("^(.*)/[^/]*$"))==level
-            h.scene=scene; h.level=level; h.visible={}; h.states={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
+            h.scene=scene; h.level=level; h.visible={}; h.sides={}; h.states={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
             if not sameLevel then
                 h.playtest("level",{level=level})
                 if h.noteLevel then h.noteLevel(level) end
@@ -841,7 +868,7 @@ function M.new()
             local regions=due and h.regionAsk and #h.regionAsk>0 and h.regionAsk or nil
             if story or quests or regions then h.storyRequestedAt=now end
             Ext.Net.PostMessageToServer(M.channel,Ext.Json.Stringify({actor=id,sequence=h.sequence,story=story or nil,
-                quests=quests,regions=regions}))
+                quests=quests,regions=regions,sides=h.takeSideAsk()}))
         end
         if now-h.sightAt>1.2 then h.visible={} end
         part("sight request")

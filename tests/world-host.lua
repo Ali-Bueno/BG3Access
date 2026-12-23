@@ -137,16 +137,16 @@ local Server=module("a11y-world-server")
 local snapshot=Server.snapshot(player,65536,1)
 check(snapshot and snapshot.entities.upper=="enemies" and snapshot.entities.item=="visible","server maps observer sight GUIDs to actual visible entities and relations")
 check(not snapshot.entities.hidden and #snapshot.tiles==2,"server sends visible entities and tiles only")
--- An enemy who sneaks (the SNEAKING status) or is invisible is not seen by a sighted player:
--- the scanner must not give an ambush away (2026-11-30).
-Osi.HasActiveStatus=function(id,status) return id=="upper" and status=="SNEAKING" and 1 or 0 end
-local sneaky=Server.snapshot(player,65536,1)
-check(sneaky and not sneaky.entities.upper and sneaky.entities.item=="visible","a sneaking enemy is left out of sight")
-Osi.HasActiveStatus=nil
-Osi.IsInvisible=function(id) return id=="upper" and 1 or 0 end
-local unseen=Server.snapshot(player,65536,1)
-check(unseen and not unseen.entities.upper,"an invisible enemy is left out of sight")
-Osi.IsInvisible=nil
+-- Whom the game never shows (a11y-shown) the server does not send: the scanner must not give an
+-- ambush away (2026-11-30).
+_G.Shown=module("a11y-shown")
+for state,value in pairs({StatusContainer={Statuses={SNEAKING_HANDLE="SNEAKING"}},Invisibility={},Ambushing=true,OffStage=true}) do
+    upper[state]=value
+    local without=Server.snapshot(player,65536,1)
+    check(without and not without.entities.upper and without.entities.item=="visible","an enemy the game hides ("..state..") is left out of sight")
+    upper[state]=nil
+end
+check(Server.snapshot(player,65536,1).entities.upper=="enemies","and is back once the game shows them")
 -- What the party sees, not only the controlled character (2026-12-08): a companion's viewshed on
 -- the same level adds to the snapshot, one on another level does not, and the hiding rules hold
 -- for it all.
@@ -208,7 +208,28 @@ popup.props.IsOpen=true
 check(not h.context() and h.reason=="context menu open","open context popup blocks world navigation")
 popup.props.IsOpen=false
 check(not h.surface({0,0,0}),"terrain is unavailable before the game sight snapshot")
+-- The room the party has not uncovered is known on the client alone, which drops whoever stands in it.
+upper.SightHelper={InShroudedRoom=true}
+snapshot.entities.upper="enemies"; snapshot.entities.lootBody=snapshot.entities.lootBody or "corpses"
 check(h.accept(snapshot),"matching sight snapshot accepted")
+check(h.visible.upper==nil and h.visible.lootBody,"someone in a room not yet uncovered is not listed, a body is")
+upper.SightHelper={InShroudedRoom=false}; h.visible.upper="enemies"
+-- A side is the server's answer: for one the party sees, the last scan's; for anyone else asked
+-- with the next request, and nobody's guess until then.
+do
+    check(h.side("upper")=="enemies","one the party sees has the side of the last answer")
+    check(h.side("item")==nil and h.side("stranger")==nil,"an object, or one not answered for yet, has none")
+    local ids=h.takeSideAsk(); table.sort(ids)
+    check(table.concat(ids,",")=="item,stranger" and h.takeSideAsk()==nil,"those without one are asked about once")
+    local isEnemy=Osi.IsEnemy
+    Osi.IsEnemy=function(_,id) return id=="stranger" and 1 or 0 end
+    local answer=Server.snapshot(player,65536,1,nil,nil,nil,{"stranger","friendless"})
+    Osi.IsEnemy=isEnemy
+    check(answer.sides.stranger=="enemies" and answer.sides.friendless=="neutrals","the server answers by the game's own relation")
+    h.sides=answer.sides
+    check(h.side("stranger")=="enemies" and h.takeSideAsk()[1]=="stranger","the answer stands, and is asked for again while it is used")
+    h.sides={}
+end
 local scan=h.scan({0,0,0},10,actor)
 local seen={}; for _,entry in ipairs(scan) do seen[entry.id]=true end
 check(seen.item and seen.upper and not seen.hidden,"scan includes visible items and upper floor only")
