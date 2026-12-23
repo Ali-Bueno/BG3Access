@@ -329,12 +329,26 @@ function M.new(host)
     -- A reaction's price in words (ls:VMInterrupt Costs, ls:VMActionResource each): the
     -- controller row draws each cost as an icon, its count when over one and a spell slot's
     -- level, so it was heard as "Cost:, 1 of 13" (issue #45, 2026-12-13).
+    -- A slot's Name can be the game's template for it ("Stufe [1] [2]", a warlock's slot, heard
+    -- 2026-12-23): the resource's own name then, from its definition by TypeId ("Zauberplatz").
+    local function resourceName(cost)
+        local name = text(read(cost, "Name"))
+        if not (name and name:find("%[%d+%]")) then return name end
+        local kind, found = tostring(read(cost, "TypeId") or ""):match("([%w_]+)$"), nil
+        pcall(function()
+            for _, id in ipairs(Ext.StaticData.GetAll("ActionResource")) do
+                local def = Ext.StaticData.Get(id, "ActionResource")
+                if def.Name == kind then found = Ext.Loca.GetTranslatedString(def.DisplayName.Handle.Handle); break end
+            end
+        end)
+        return found ~= "" and found or nil
+    end
     local function reactionCost(dc)
         if read(dc, "Costs") == nil then return nil end
         local parts, costs = {}, list(dc, "Costs")
         for _, cost in ipairs(costs) do
             if read(cost, "IsHidden") ~= true then
-                local name = text(read(cost, "Name"))
+                local name = resourceName(cost)
                 if name then
                     local count, level = tonumber(read(cost, "MaxValue")), tonumber(read(cost, "Level"))
                     if level and level > 0 then
