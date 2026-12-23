@@ -1017,7 +1017,9 @@ do
     local marks={mark(OLLY,{41,1,10}),mark(GRAT,{40,1,10})}
     local getAll=Ext.Entity.GetAllEntitiesWithComponent
     Ext.Entity.GetAllEntitiesWithComponent=function(kind)
-        if kind=="ShownTraderMapMarkerGuid" then
+        -- As the game's client answered on 2026-12-23: no list for the GUID, all marks for the place.
+        if kind=="ShownTraderMapMarkerGuid" then return {} end
+        if kind=="ShownTraderMapMarkerTranslate" then
             if not marks then error("no such component: "..kind) end
             return marks
         end

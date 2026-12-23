@@ -2675,7 +2675,9 @@ function M.new()
         local matched,held,apart=0,0,nil
         if #traderMarks>0 then
             local marks={}
-            for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("ShownTraderMapMarkerGuid") end) or {}) do
+            -- Listed by their place: asked for by the GUID component, the client's extender gave
+            -- none of three marks that all had it (read live 2026-12-23).
+            for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("ShownTraderMapMarkerTranslate") end) or {}) do
                 local id=soft(function() return e.ShownTraderMapMarkerGuid.Trader end)
                 local p=vec(soft(function() return e.ShownTraderMapMarkerTranslate.Translate end))
                 if type(id)=="string" and #id==36 and p then marks[#marks+1]={id=id,position=p} end
