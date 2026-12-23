@@ -158,6 +158,14 @@ function M.new(host,keys,audio,combat,field)
     local function length(value)
         return string.format("%.1f %s",n.config.units=="feet" and value/0.3048 or value,E(n.config.units))
     end
+    -- What is left of the movement once the way is walked; what there is now only where the way is
+    -- longer: "Remaining movement 9" after a way of 5 was heard as what stays (2026-12-23).
+    local function movementPart(route)
+        local left=n.actor.movement
+        if not left then return "" end
+        if route.cost<=left+0.05 then return ", "..F("CombatMoveAfter","%s left after",length(math.max(0,left-route.cost))) end
+        return ", "..T("RemainingMovement", "Remaining movement")..", "..length(left)
+    end
     -- The hazard a route meets (host.hazardOnRoute), said after the route: the one it ends in,
     -- else the first it crosses and how far on; "" for a clean route.
     local function hazardPart(hazard)
@@ -2260,7 +2268,7 @@ function M.new(host,keys,audio,combat,field)
                     local hazard=route and route.reached and host.hazardOnRoute and host.hazardOnRoute(route.nodes,n.actor.position)
                     speak(route and route.reached and (T("PathLength", "Path length")..", "..length(route.length or route.cost)
                         ..(route.length and route.cost>route.length+0.05 and ", "..F("PathCosts","costs %s",length(route.cost)) or "")
-                        ..(n.actor.movement and ", "..T("RemainingMovement", "Remaining movement")..", "..length(n.actor.movement) or "")
+                        ..movementPart(route)
                         ..hazardPart(hazard)) or T("NoPathToCursor", "No path to cursor"),
                         not n.lastMoveStepped)
                 end

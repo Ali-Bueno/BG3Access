@@ -593,7 +593,7 @@ again. So the stick is the pad's first Backspace, the plan, and A its second, th
 The pad's cursor follows that selector on our turn (the camera's look-at point), so the stick
 plays the wall tones and sonar as W, A, S, D do. The camera is read every 0.2 s, so the cursor
 counts as moving until it has stood still for 0.45 s; then the keyboard's resting line is said
-once, "Path length, Remaining movement", in place of the game's cursor text; resting on the
+once, "Path length", what it costs where that differs and what is left after, in place of the game's cursor text; resting on the
 character itself asks for no path, as there is nowhere to walk (the game finds no route to the
 ground it stands on, which was said as "No path to cursor", 2026-12-04). Readying an action
 or picking a target makes the game jump its selector onto the creature; as the keyboard's cursor
