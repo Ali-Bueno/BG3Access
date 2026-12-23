@@ -412,6 +412,7 @@
   <content contentuid="BG3AccessPassiveFeature" version="1">passive feature</content>
   <content contentuid="BG3AccessPasswordBox" version="1">password box</content>
   <content contentuid="BG3AccessPathLength" version="1">Path length</content>
+  <content contentuid="BG3AccessPathCosts" version="1">costs [1]</content>
   <content contentuid="BG3AccessPcs" version="1"> pcs</content>
   <content contentuid="BG3AccessPercent" version="1"> percent</content>
   <content contentuid="BG3AccessPingReviewTarget" version="1">Ping review target</content>

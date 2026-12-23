@@ -148,9 +148,15 @@ along eight directions. Height remains part of surface sampling, object distance
 speech and route endpoint validation. A horizontal match on another floor is
 never treated as a successful path. Coordinate path queries use a 0.25 m proximity
 setting instead of the entity query's 3.5 m interaction stand-off, and the result
-must still be complete and end within 0.6 m in full 3D. Spoken path length is geometric length;
-remaining movement comes from the game's resource value. The controller applies
-actual difficult-terrain, jump and action costs.
+must still be complete and end within 0.6 m in full 3D. Out of a fight the
+path length is geometric. In a fight it is the distance the game counts on its
+own path nodes, where a climb up a ladder counts nothing, and what it costs is
+that distance times the character's `ActionResourceConsumeMultiplier` boosts on
+Movement (a web doubles it, light encumbrance adds half); the cost is said when
+it differs from the length. This is what the game's move preview ends a way by.
+Like that preview it knows only the boosts the character has now: walking into a
+web from outside costs more than either says. Remaining movement comes from the
+game's resource value; the controller applies jump and action costs.
 
 The copied WotR WAVs provide category sonar, route-result pings, compass feedback,
 four directional wall loops and slope sounds. Wall tones report navigation or

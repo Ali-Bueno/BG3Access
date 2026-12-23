@@ -725,6 +725,23 @@ check(path.CanUsePortals==true,"out of a fight route queries go through passages
 player.CombatParticipant={CombatHandle={}}
 h.path({0,0,0},{0,0,2},player)
 check(path.CanUsePortals==false,"in a fight route queries keep passages out, even from a pooled request")
+do  -- The way to the phase spider's ledge (live 2026-12-23), with the game's own distances: the climb
+    -- up the ladder counts nothing, a web doubles the whole way, encumbrance multiplies on top.
+    local before,static=path.Nodes,Ext.StaticData
+    path.Nodes={{Position={0,0,1},Distance=0},{Position={0,0,1.7},Distance=0.7,Portal=ladderEntity},{Position={0,8.5,1.7},Distance=0.7},{Position={0,8.5,2},Distance=1}}
+    path.Nodes[4].Position={0,0,2}
+    local r=h.path({0,0,0},{0,0,2},player)
+    check(math.abs(r.cost-1)<0.001 and math.abs(r.marks[3]-0.7)<0.001,"a climb up a ladder costs no movement, as the game counts it")
+    Ext.StaticData={Get=function(id) return {Name=id=="move" and "Movement" or "ActionPoint"} end}
+    local function boost(id,by,level) return {ActionResourceConsumeMultiplierBoost={ResourceUUID=id,Level=level or 0,Multiplier=by}} end
+    player.BoostsContainer={Boosts={{Type="ActionResource",Boosts={{}}},{Type="ActionResourceConsumeMultiplier",Boosts={boost("action",0),boost("move",2),boost("move",1.5),boost("move",9,1)}}}}
+    r=h.path({0,0,0},{0,0,2},player)
+    check(math.abs(r.cost-3)<0.001 and math.abs(r.length-1)<0.001 and math.abs(r.marks[2]-2.1)<0.001,
+        "every factor on movement counts, no other resource's and no other level's: "..tostring(r.cost))
+    player.CombatParticipant=nil
+    check(h.path({0,0,0},{0,0,2},player).length==nil,"out of a fight a route keeps its plain length")
+    player.CombatParticipant={CombatHandle={}}; player.BoostsContainer=nil; path.Nodes=before; Ext.StaticData=static
+end
 player.CombatParticipant=nil
 -- A passage (live 2026-12-13, the wooden hatch: its node at the hatch, the next one on the far
 -- side 1045 m off in the level's coordinates): no ladder, not walked, and the legs stop at it.

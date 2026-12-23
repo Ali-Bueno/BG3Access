@@ -1619,14 +1619,23 @@ do
     check(sel.nav.status().cursor[3]==4 and paths==0,"in a fight the cursor follows the selector, quiet while it moves")
     sel.tick(0.2); sel.tick(0.3)
     said=sel.spoken[#sel.spoken] or ""
-    check(said=="Path length, 4.0 metres, Remaining movement, 9.0 metres","the path is said when the selector rests: "..said)
+    check(said=="Path length, 4.0 metres, 5.0 metres left after","the path is said when the selector rests: "..said)
     sel.tick(0.5); check(sel.spoken[#sel.spoken]==said and #sel.spoken==before+1,"and only once")
     -- A resting place in fire is said with the path, where it can still change the choice.
     sel.host.hazardOnRoute=function() return {name="Fire",at=4,ends=true} end
     fighter({0,0,6},true); sel.tick(0.2); fighter({0,0,6}); sel.tick(0.2); sel.tick(0.3)
     said=sel.spoken[#sel.spoken] or ""
-    check(said=="Path length, 4.0 metres, Remaining movement, 9.0 metres, ends in Fire","a resting place in fire says so: "..said)
+    check(said=="Path length, 4.0 metres, 5.0 metres left after, ends in Fire","a resting place in fire says so: "..said)
     sel.host.hazardOnRoute=nil
+    -- In a web the way costs double: what it costs is said beside its length.
+    do
+        local before=sel.host.path
+        sel.host.path=function() return {reached=true,cost=8,length=4,destination={0,0,8}} end
+        fighter({0,0,8},true); sel.tick(0.2); fighter({0,0,8}); sel.tick(0.2); sel.tick(0.3)
+        said=sel.spoken[#sel.spoken] or ""
+        check(said=="Path length, 4.0 metres, costs 8.0 metres, 1.0 metres left after","a way that costs more than its length says both: "..said)
+        sel.host.path=before
+    end
     -- With an action readied that is used at the ground (Jump), a resting place is where it
     -- goes: no walking route, and the combat module answers for the point.
     local rested={}

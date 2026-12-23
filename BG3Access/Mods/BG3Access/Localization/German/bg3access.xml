@@ -412,6 +412,7 @@
   <content contentuid="BG3AccessPassiveFeature" version="1">passives Merkmal</content>
   <content contentuid="BG3AccessPasswordBox" version="1">Passwortfeld</content>
   <content contentuid="BG3AccessPathLength" version="1">Weglänge</content>
+  <content contentuid="BG3AccessPathCosts" version="1">kostet [1]</content>
   <content contentuid="BG3AccessPcs" version="1"> Stück</content>
   <content contentuid="BG3AccessPercent" version="1"> Prozent</content>
   <content contentuid="BG3AccessPingReviewTarget" version="1">Gewähltes Objekt anpingen</content>

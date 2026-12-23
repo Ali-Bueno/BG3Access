@@ -412,6 +412,7 @@
   <content contentuid="BG3AccessPassiveFeature" version="1">właściwość pasywna</content>
   <content contentuid="BG3AccessPasswordBox" version="1">pole hasła</content>
   <content contentuid="BG3AccessPathLength" version="1">Długość drogi</content>
+  <content contentuid="BG3AccessPathCosts" version="1">kosztuje [1]</content>
   <content contentuid="BG3AccessPcs" version="1"> szt.</content>
   <content contentuid="BG3AccessPercent" version="1"> procent</content>
   <content contentuid="BG3AccessPingReviewTarget" version="1">Sygnał dźwiękowy wybranego obiektu</content>

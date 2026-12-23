@@ -412,6 +412,7 @@
   <content contentuid="BG3AccessPassiveFeature" version="1">пассивное умение</content>
   <content contentuid="BG3AccessPasswordBox" version="1">поле пароля</content>
   <content contentuid="BG3AccessPathLength" version="1">Длина пути</content>
+  <content contentuid="BG3AccessPathCosts" version="1">стоит [1]</content>
   <content contentuid="BG3AccessPcs" version="1"> шт.</content>
   <content contentuid="BG3AccessPercent" version="1"> процентов</content>
   <content contentuid="BG3AccessPingReviewTarget" version="1">Звуковой сигнал выбранного объекта</content>
