@@ -401,6 +401,17 @@ check(f.combat.action("move", ctx) == false, "second Backspace on the same spot 
 ctx.route = function() return { reached = true, cost = 12 } end
 check(f.combat.action("move", ctx) and f.last() == "Too far, 12 m, 9 m left", "too far is said and not walked: " .. f.last())
 
+-- The cut follows what the game counts (route.marks): a ladder of 8.5 m counts nothing, so this
+-- turn's movement ends on the ledge above it, not halfway up.
+do
+    local g, at = fixture(), nil
+    g.tick(1); g.state.inCombat = true; g.state.acting = { "Tav" }; g.state.myTurn = true; g.tick()
+    g.combat.action("move", { cursor = { 0, 8.5, 20 }, from = { 0, 0, 0 },
+        route = function() return { reached = true, cost = 19, marks = { 1, 1, 19 }, nodes = { { 0, 0, 1 }, { 0, 8.5, 2 }, { 0, 8.5, 20 } } } end,
+        ground = function(p) at = p; return p end })
+    check(at and at[2] == 8.5 and math.abs(at[3] - 9.7) < 0.01, "a part of the way goes on past a ladder: " .. g.last())
+end
+
 -- Beyond this turn: walk as far as the movement goes along the game's route, keep the goal.
 local walked = {}
 local far = { cursor = { 0, 0, 12 }, from = { 0, 0, 0 }, name = "Transponder",

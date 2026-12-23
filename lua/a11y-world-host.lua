@@ -912,6 +912,28 @@ function M.new()
         end
         return nil
     end
+    -- What the game multiplies a character's movement by: the product of all its
+    -- ActionResourceConsumeMultiplier boosts on Movement (difficult terrain 2, light encumbrance
+    -- 1.5), as the game's own function does it (0x141100760, read 2026-12-23). A web gives the
+    -- boost through its status, so who is immune to it has none. The game's move preview ends a
+    -- way at the movement left divided by this (3.73 m of 7.45 for a character in a web).
+    local movementId
+    function h.movementFactor(entity)
+        local factor=1
+        soft(function()
+            for _,entry in ipairs(entity.BoostsContainer.Boosts) do
+                if tostring(entry.Type)=="ActionResourceConsumeMultiplier" then
+                    for _,boost in ipairs(entry.Boosts) do
+                        local b=boost.ActionResourceConsumeMultiplierBoost
+                        local id=tostring(b.ResourceUUID)
+                        if not movementId and Ext.StaticData.Get(id,"ActionResource").Name=="Movement" then movementId=id end
+                        if id==movementId and b.Level==0 then factor=factor*b.Multiplier end
+                    end
+                end
+            end
+        end)
+        return factor
+    end
     -- near: reach a point that is not itself walkable ground (a quest marker above a pod)
     -- within this many metres, in full 3D. horizon: the search's SearchHorizon when not the
     -- game's default 32000 (see h.reach).
@@ -1005,9 +1027,18 @@ function M.new()
                 if not crossings[i-1] then cost=cost+distance(last,p) end
                 last=p
             end
-            -- Keep geometric distance separate from authoritative movement cost;
-            -- the game controller owns difficult-terrain, jump and action costs.
-            return {reached=reached==true,cost=cost,nodes=nodes,destination=endpoint,straight=#all<=2 and reached==true,
+            -- In a fight the way costs what the game counts: its own distance on the nodes, which
+            -- leaves a climb up a ladder out (the phase spider's ledge: 6.8 m, 16.2 through the
+            -- air, "Too far" with 9 m left, 2026-12-23), times the character's factor. marks is
+            -- the cost up to each node; length the way without the factor.
+            local marks,length
+            if fighting and #all>0 and tonumber(path.Nodes[#all].Distance) then
+                local factor=h.movementFactor(entity)
+                marks={}
+                for i=1,cut do marks[i]=path.Nodes[i].Distance*factor end
+                length=path.Nodes[#all].Distance; cost=length*factor
+            end
+            return {reached=reached==true,cost=cost,length=length,marks=marks,nodes=nodes,destination=endpoint,straight=#all<=2 and reached==true,
                 ladders=ladders,passages=#passages>0 and passages or nil,errorCause=tonumber(tostring(path.ErrorCause))}
         end)
         Ext.Level.ReleasePath(path)

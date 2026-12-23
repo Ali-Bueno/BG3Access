@@ -2258,7 +2258,8 @@ function M.new(host,keys,audio,combat,field)
                     -- the walk there ends in or crosses follows, where it can still change the
                     -- choice (WH40KRTAccess's path preview).
                     local hazard=route and route.reached and host.hazardOnRoute and host.hazardOnRoute(route.nodes,n.actor.position)
-                    speak(route and route.reached and (T("PathLength", "Path length")..", "..length(route.cost)
+                    speak(route and route.reached and (T("PathLength", "Path length")..", "..length(route.length or route.cost)
+                        ..(route.length and route.cost>route.length+0.05 and ", "..F("PathCosts","costs %s",length(route.cost)) or "")
                         ..(n.actor.movement and ", "..T("RemainingMovement", "Remaining movement")..", "..length(n.actor.movement) or "")
                         ..hazardPart(hazard)) or T("NoPathToCursor", "No path to cursor"),
                         not n.lastMoveStepped)

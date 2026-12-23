@@ -1443,6 +1443,15 @@ do
     said=sel.spoken[#sel.spoken] or ""
     check(said=="Path length, 4.0 metres, Remaining movement, 9.0 metres, ends in Fire","a resting place in fire says so: "..said)
     sel.host.hazardOnRoute=nil
+    -- In a web the way costs double: what it costs is said beside its length.
+    do
+        local before=sel.host.path
+        sel.host.path=function() return {reached=true,cost=8,length=4,destination={0,0,8}} end
+        fighter({0,0,8},true); sel.tick(0.2); fighter({0,0,8}); sel.tick(0.2); sel.tick(0.3)
+        said=sel.spoken[#sel.spoken] or ""
+        check(said=="Path length, 4.0 metres, costs 8.0 metres, Remaining movement, 9.0 metres","a way that costs more than its length says both: "..said)
+        sel.host.path=before
+    end
     -- With an action readied that is used at the ground (Jump), a resting place is where it
     -- goes: no walking route, and the combat module answers for the point.
     local rested={}

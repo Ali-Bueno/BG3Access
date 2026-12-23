@@ -618,13 +618,14 @@ function M.new(host)
     -- margin is kept, and the cut point is put on walkable ground (ctx.ground).
     local MARGIN = 0.3
     local function gap(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2) end
-    -- The point `budget` metres along the route from `from`.
-    local function along(nodes, from, budget)
+    -- The point `budget` metres of movement along the route from `from`; marks is what the game
+    -- counts up to each node (h.path), without them the metres between the nodes.
+    local function along(nodes, from, budget, marks)
         local last = from
         local walked = 0
         for i = 1, #nodes do
             local p = nodes[i]
-            local d = gap(last, p)
+            local d = marks and marks[i] and math.max(0, marks[i] - walked) or gap(last, p)
             if walked + d >= budget then
                 local t = d > 0 and (budget - walked) / d or 0
                 return { last[1] + (p[1] - last[1]) * t, last[2] + (p[2] - last[2]) * t, last[3] + (p[3] - last[3]) * t }
@@ -642,7 +643,7 @@ function M.new(host)
             if budget < 0.5 then return nil end
             -- ctx.ground answers with the game's own route there and its length, which must
             -- still fit in what is left.
-            local point, cost = ctx.ground(along(route.nodes, ctx.from, budget))
+            local point, cost = ctx.ground(along(route.nodes, ctx.from, budget, route.marks))
             if point and (not cost or cost <= left - 0.1) then return point, cost or budget end
         end
     end

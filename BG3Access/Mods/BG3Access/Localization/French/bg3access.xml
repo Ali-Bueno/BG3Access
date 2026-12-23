@@ -411,6 +411,7 @@
   <content contentuid="BG3AccessPassiveFeature" version="1">aptitude passive</content>
   <content contentuid="BG3AccessPasswordBox" version="1">champ de mot de passe</content>
   <content contentuid="BG3AccessPathLength" version="1">Longueur du chemin</content>
+  <content contentuid="BG3AccessPathCosts" version="1">coûte [1]</content>
   <content contentuid="BG3AccessPcs" version="1"> unités</content>
   <content contentuid="BG3AccessPercent" version="1"> pour cent</content>
   <content contentuid="BG3AccessPingReviewTarget" version="1">Signal sonore sur la cible sélectionnée</content>
