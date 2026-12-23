@@ -192,6 +192,10 @@ function M.new()
         end
         return order, sides
     end
+    -- Whether a combatant is named in the fight, in the order and as their turn comes: the game's
+    -- overlay decides who is in the order it shows (order, from overlay()); one it leaves out only
+    -- if the game shows them in the world.
+    local function named(e, order) return order[uuidOf(e) or ""] ~= nil or shown(e) end
     local function active(e) return soft(function() return e.TurnBased.IsActiveCombatTurn end) == true end
     -- Enemy or not, by the game's portrait tint when the turn order shows the creature. A combat
     -- team of its own is not hostility: the grove's tieflings, Zevlor and Wyll fight beside the
@@ -274,9 +278,9 @@ function M.new()
         s.partyTurn = #inTurn > 0
         s.myTurn = s.partyTurn and prop(vm, "IsCurrentTurn") == true
         if not s.partyTurn then
-            local _, sides = overlay()
+            local order, sides = overlay()
             for _, e in ipairs(fighters) do
-                if active(e) then
+                if active(e) and named(e, order) then
                     s.acting[#s.acting + 1] = entityName(e)
                     if isEnemy(e, sides) then s.actingEnemy = true end
                     -- One of ours acts, but the HUD's list of the party in turn is still empty:
@@ -295,10 +299,8 @@ function M.new()
         if not fighters then return out end
         local order, sides = overlay()
         for _, e in ipairs(fighters) do
-            -- The game's overlay decides who is in the order it shows; one it leaves out is named
-            -- only if the game shows them in the world.
+            if not named(e, order) then goto continue end
             local place = order[uuidOf(e) or ""]
-            if not place and not shown(e) then goto continue end
             local initiative = tonumber(soft(function() return e.CombatParticipant.InitiativeRoll end)) or 0
             out[#out + 1] = { name = entityName(e), order = place, initiative = initiative,
                 current = active(e), health = health(e), enemy = isEnemy(e, sides), entity = e }

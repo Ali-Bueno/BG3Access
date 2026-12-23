@@ -760,6 +760,9 @@ cannot disagree about it. One the server has not answered for yet is asked about
 until then; the combat team, which decided here until 2026-12-23, is no hostility. A relation the layer
 does not know is logged once as a warning, as is whether the value reaches Lua as that word at all.
 
+Whoever the game hides (`a11y-shown.lua`) and its overlay leaves out is not in the turn order, and
+their turn passes without a word, where it was "Hidden foe's turn" (review of #28, 2026-12-23).
+
 ## Order
 
 1. Persistent aim override and preview read-back. Done (Lua, `a11y-combat-host.lua`).

@@ -994,6 +994,26 @@ do
     relations.bandit = "enemies"
     local enemies = {}
     for _, who in ipairs(combatHost.enemies()) do enemies[#enemies + 1] = who.name end
+    -- The turn said by itself follows the same rule (review of #28): each acts in turn, read by the
+    -- real host and spoken by the reader.
+    local turns = fixture({ state = combatHost.state })
+    local lurker = fight.CombatState.Participants[#fight.CombatState.Participants]
+    local function turnOf(e)
+        e.TurnBased.IsActiveCombatTurn = true
+        local before = #turns.queued
+        turns.tick()
+        local state = combatHost.state()
+        e.TurnBased.IsActiveCombatTurn = nil
+        return turns.queued[before + 1], state
+    end
+    turns.tick()
+    local lurkerSaid, lurkerState = turnOf(lurker)
+    local goblinSaid = turnOf(entities.goblin)
+    local banditSaid = turnOf(entities.bandit)
+    lurker.Ambushing = nil
+    local foundSaid = turnOf(lurker)
+    lurker.PartyMember, lurker.Invisibility = {}, {}
+    local _, ourState = turnOf(lurker)
     _G.Shown = nil
     _G.Ext, _G.Nav, _G.WorldUI = saved.Ext, saved.Nav, nil
     check(#order == 6 and order[1].name == "late" and order[1].order == 1,
@@ -1005,6 +1025,12 @@ do
     check(enemy.tiefling == false, "with no tint the server's relation decides")
     check(enemy.bandit == false and enemy.late == false, "with neither yet, nobody is called an enemy for a team of their own")
     check(enemy.lurker == nil, "one the game hides and its overlay does not list is not in the order")
+    check(lurkerSaid == nil and #lurkerState.acting == 0 and not lurkerState.actingEnemy,
+        "nor is their turn said, or that an enemy acts: " .. tostring(lurkerSaid))
+    check(goblinSaid == "goblin's turn, enemy", "a sneaking one with a portrait in the overlay is: " .. tostring(goblinSaid))
+    check(banditSaid == "bandit's turn, enemy", "and one in plain sight the overlay leaves out: " .. tostring(banditSaid))
+    check(foundSaid == "lurker's turn", "once the game shows them, their turn is said: " .. tostring(foundSaid))
+    check(ourState.acting[1] == "lurker", "one of ours is never held back, invisible or not")
     check(table.concat(enemies, ",") == "bandit",
         "the enemies asked for reach are those the game shows, by the server's answer once it is there: " .. table.concat(enemies, ","))
 end
