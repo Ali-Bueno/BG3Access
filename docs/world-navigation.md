@@ -1379,6 +1379,20 @@ when they begin and end. The party's
 own markers came last (2026-12-10): without them a member no one else could see dropped out of
 the allies, lenar 11 m down in the phase spiders' pit while the others stood at its edge.
 
+Whom the game hides is decided in one place for the whole layer since 2026-12-23, `a11y-shown`:
+that filter of the marker system (ambushing, a hit proxy, invisible, sneaking, in a room not
+uncovered), with off stage added, never for the party. Before, the server's sight asked Osiris for
+two of these and the fight's lists asked for none, so the turn order and the enemies who can reach
+a spot could name a hidden one. The server asks it for what it sends, the client again for what it
+receives, because the room's flag (`ecl::trigger::SightHelperComponent`, the extender's
+`SightHelper.InShroudedRoom`) exists on the client only; the turn order names one the game hides
+only when the game's own overlay lists them. The dead are left to their callers: a body has no
+marker but lies in plain sight.
+
+A character's side is asked of the game in the same way (`h.side`): the server's relation
+(`Osi.IsEnemy`, `Osi.IsAlly`) from the last scan, or for someone the party does not see, asked with
+the next request. Nobody is called an enemy for being in another combat team.
+
 ## Who is around, in groups (2026-12-10)
 
 Stepping through the enemies with period, each with its ping, places them one at a time. By
