@@ -184,10 +184,11 @@ local function fillGaps(value, words, statsId)
     -- An empty value takes the space before it along: "erleidet der Angreifer, und".
     return (words:gsub("( ?)%[(%d+)%]", function(space, n)
         local okItem, param = pcall(function() return params[tonumber(n)] end)
-        if not (okItem and param) then return nil end
-        local said = read(param, "Text")
-        if type(said) ~= "string" then return nil end
-        said = text(said)
+        -- The interface may hold no value at all: "Hat [2] temporäre Trefferpunkte erhalten" was
+        -- heard for Armour of Agathys in 2026-12-23's fight. Its stats entry answers then too.
+        local said = okItem and param and read(param, "Text") or nil
+        if type(said) ~= "string" and statsId == nil then return nil end
+        said = type(said) == "string" and text(said) or nil
         if not said and pad and pad.paramWord then
             fromStats = fromStats or statsParams(statsId)
             local okWord, word = pcall(pad.paramWord, fromStats[tonumber(n)])

@@ -514,6 +514,15 @@ do
     for _, l in ipairs(poisoned and poisoned.lines or {}) do said[#said + 1] = l.text end
     check(table.concat(said, " "):find("The attacker takes 10 cold damage, and this ends.", 1, true),
         "an empty value is filled from the status's stats entry, one it cannot word drawn as nothing: " .. table.concat(said, " "))
+    -- The same with no values in the interface at all (heard as "[2]", 2026-12-23).
+    local d = wyll.props.StatusEffects[2].props.Description.props
+    local kept = d.Params
+    d.Params = nil
+    poisoned, said = Host.tooltip(snapshot.context, find(snapshot, "Poisoned").key), {}
+    for _, l in ipairs(poisoned and poisoned.lines or {}) do said[#said + 1] = l.text end
+    d.Params = kept
+    check(table.concat(said, " "):find("The attacker takes 10 cold damage, and this ends.", 1, true),
+        "without values the stats entry fills the gaps too: " .. table.concat(said, " "))
 end
 -- With no press and no move the line is read whole once a second, not on every scan.
 do
