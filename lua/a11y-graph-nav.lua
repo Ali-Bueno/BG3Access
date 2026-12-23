@@ -24,6 +24,8 @@ local TWIN_GRACE = 1500
 -- landing on another entry is said (Escape from a spell's variants stays on the action bar,
 -- review of #16, 2026-12-22), and an entry still unavailable afterwards is said then.
 local LEAVE_QUIET = 1000
+local SKILLS_OPEN_WAIT = 500
+local SKILLS_OPEN_KEYS = { "ESCAPE" }
 
 -- The pad on a followed screen, through the extender's PadInput chords and the buttons of
 -- a11y-world-keys.lua (P). Back + Y opens the tooltip reader where the game's cursor is, as
@@ -393,6 +395,7 @@ function M.new(host, K, T, P)
             if host.blackbox then host.blackbox("detach", { screen = n.snapshot and n.snapshot.key, reason = reason }) end
         end
         clearTooltips()
+        n.skillsOpening = nil
         host.release()
         releasePad()
         -- A search belongs to its screen: one left standing would keep Escape and Backspace.
@@ -475,7 +478,9 @@ function M.new(host, K, T, P)
             and host.time() - before.at <= TWIN_GRACE or false
         if changed then
             clearTooltips()
-            host.release()
+            if not n.skillsOpening or n.skillsOpening.scope ~= snapshot.respecSkillsScope then
+                host.release()
+            end
             n.waitingFocus = nil
             n.waitingTooltip = nil
             n.assigning = nil
@@ -583,7 +588,10 @@ function M.new(host, K, T, P)
             -- every buy, a reaction's event after choosing one. shortTitle stands in then; a
             -- new titleScope (another event, another reason the map refuses travel) is said whole.
             local again = previous ~= nil and previous.key == snapshot.key and n.titleScope == snapshot.titleScope
-            if snapshot.shortTitle and again then title = snapshot.shortTitle end
+            if snapshot.shortTitleScope and previous and previous.shortTitleScope == snapshot.shortTitleScope
+                and snapshot.shortTitle then
+                title = snapshot.shortTitle ~= previous.shortTitle and snapshot.shortTitle or nil
+            elseif snapshot.shortTitle and again then title = snapshot.shortTitle end
             n.titleScope = snapshot.titleScope
             if swap then
                 trace("twin screen=" .. snapshot.key .. " follow=" .. tostring(snapshot.follow == true)
@@ -1081,10 +1089,21 @@ function M.new(host, K, T, P)
             n.waitingTooltip = nil
             -- Consume the rest of this burst before entering a handler that can
             -- replace the UI. The next tick resolves fresh controls and state.
-            host.release()
             n.serial = n.serial + 1
+            local scope = n.snapshot.respecSkillsScope
+            if scope and action == "activate" and before == "ability/editSkillsButton" then
+                -- Discard the old key burst but keep Escape during the change to Skills.
+                local context = n.snapshot.context .. "/skills-opening/" .. n.serial
+                if host.publish(context, SKILLS_OPEN_KEYS) then
+                    n.skillsOpening = { context = context, scope = scope, deadline = host.time() + SKILLS_OPEN_WAIT }
+                else host.release() end
+            else host.release() end
             if action == "activate" and entry.stop == "tabs" and before == entry.key then n.pendingFocus = before end
             local dispatched = host.perform(n.snapshot.context, before, action, direction, shift)
+            if n.skillsOpening and not dispatched then
+                n.skillsOpening = nil
+                publish()
+            end
             trace("action=" .. action .. " screen=" .. n.snapshot.key .. " key=" .. before
                 .. " dispatched=" .. tostring(dispatched))
             if dispatched and action == "activate" and before == n.snapshot.back then
@@ -1271,6 +1290,26 @@ function M.new(host, K, T, P)
                 attach(snapshot)
             end
             if not n.active then return end
+            local opening = n.skillsOpening
+            if opening then
+                local sameRespec = n.snapshot.respecSkillsScope == opening.scope
+                local hasSkills = sameRespec and n.snapshot.modal
+                -- A press can arrive while the new panel is being read and focused.
+                if not key and hasSkills then context, key = host.poll() end
+                if not sameRespec or hasSkills or host.time() >= opening.deadline then n.skillsOpening = nil end
+                if key == "ESCAPE" and context == opening.context and sameRespec then
+                    trace("Escape during Respec Skills opening: " .. tostring(hasSkills and n.snapshot.back or "unavailable"))
+                    if hasSkills and n.snapshot.back then
+                        if operate(key, false, false) then return end
+                    else
+                        host.speak(host.translate("Unavailableba691ba0", "unavailable"), true)
+                    end
+                end
+                if n.skillsOpening then
+                    if not host.publish(opening.context, SKILLS_OPEN_KEYS) then detach("input policy unavailable") end
+                    return
+                end
+            end
             if key and context == n.context then
                 if operate(tostring(key), shift, ctrl, letter) then return end
             end
