@@ -905,6 +905,7 @@
   <content contentuid="BG3AccessCombatRadialPage" version="1">страница [1] из [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">осталось [1]</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">осталось [1] из [2]</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">уровень [1], осталось [2] из [3]</content>
   <content contentuid="BG3AccessCombatFilterOn" version="1">фильтр включён</content>
   <content contentuid="BG3AccessCombatReaction" version="1">реакция</content>
   <content contentuid="BG3AccessCombatReady" version="1">доступно</content>
@@ -1149,6 +1150,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">спутник</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">выбран для группы</content>
   <content contentuid="BG3AccessPartyGroup" version="1">связанная группа [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">ходов: [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Скрывать задания без цели</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">движется</content>
   <content contentuid="BG3AccessLiftHere" version="1">платформа здесь</content>

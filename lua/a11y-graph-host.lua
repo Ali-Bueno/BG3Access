@@ -31,6 +31,7 @@ local reactionPresent -- defined with the adapters below
 local function reactionWidget(name) return _G.ReactionGraph and _G.ReactionGraph.WIDGETS[name] or false end
 -- Trade, camp, map and the other model-read panels (a11y-graph-panels.lua).
 local panelFor -- defined with the adapters below
+local combatAdapterFor -- defined with the adapters below; the party line reads its resource rows
 local tutorialPresent -- defined with the adapters below
 local worldMenuClosed -- defined with the adapters below
 local journalWidget -- needs read, defined with it below
@@ -155,6 +156,59 @@ local function text(value)
         return translated
     end
     return value
+end
+-- A context string (ls.VMContextTransString, a feature's NameCTS) keeps its words on Text
+-- with gaps the game fills as it draws them: "Zauberplätze der Stufe [4] freigeschaltet",
+-- drawn "Stufe 1". The binary names the gaps "[%i]" and the values Params, a collection of
+-- ls.VMContextTransStringParam; gap n is the nth, its words on Text (logged in game
+-- 2026-12-12: four parameters, the fourth "1"). A gap it cannot fill stays as it is. Used by
+-- the character pages and the party line's effects (a status Description, 2026-12-21).
+-- A status's text (its Description, 2026-12-21) has values the interface leaves empty: Armour
+-- of Agathys's damage is a Params entry of Type Damage, DamageType Cold, with an empty Text,
+-- drawn by the game from the status's stats entry (ARMOR_OF_AGATHYS_2: DescriptionParams
+-- "DealDamage(10,Cold);10"). An empty value is filled from that entry, gap n from its nth part,
+-- through the words the spell facts use (Pad.paramWord); one it cannot word is drawn as
+-- nothing, never said as "[1]". statsId: the stats entry the text belongs to; without one (the
+-- character pages) a gap not filled stays as it is.
+local function statsParams(statsId)
+    if statsId == nil or not (Ext.Stats and Ext.Stats.Get) then return {} end
+    local ok, raw = pcall(function() return Ext.Stats.Get(tostring(statsId)).DescriptionParams end)
+    local out = {}
+    if ok and type(raw) == "string" then for part in raw:gmatch("[^;]+") do out[#out + 1] = part end end
+    return out
+end
+local function fillGaps(value, words, statsId)
+    if not words:find("%[%d+%]") then return words end
+    local params, fromStats = read(value, "Params"), nil
+    local pad = _G.Pad
+    -- An empty value takes the space before it along: "erleidet der Angreifer, und".
+    return (words:gsub("( ?)%[(%d+)%]", function(space, n)
+        local okItem, param = pcall(function() return params[tonumber(n)] end)
+        -- The interface may hold no value at all: "Hat [2] temporäre Trefferpunkte erhalten" was
+        -- heard for Armour of Agathys in 2026-12-23's fight. Its stats entry answers then too.
+        local said = okItem and param and read(param, "Text") or nil
+        if type(said) ~= "string" and statsId == nil then return nil end
+        said = type(said) == "string" and text(said) or nil
+        if not said and pad and pad.paramWord then
+            fromStats = fromStats or statsParams(statsId)
+            local okWord, word = pcall(pad.paramWord, fromStats[tonumber(n)])
+            said = okWord and text(word) or nil
+        end
+        if said then return space .. said end
+        return statsId ~= nil and "" or nil
+    end))
+end
+local function contextText(value, statsId)
+    local s = text(value)
+    if s then return s end
+    if type(value) == "userdata" or type(value) == "table" then
+        local ok, str = pcall(read, value, "Str")
+        if ok and text(str) then return text(str) end
+        -- A translated string object (a feature's NameCTS) keeps its words on Text.
+        local okText, words = pcall(read, value, "Text")
+        words = okText and text(words)
+        if words then return fillGaps(value, words, statsId) end
+    end
 end
 -- A character's name from its interface model (ls:Character). The origin companions' Name is
 -- a ResStr_ reference that no lookup translates (heard 2026-12-04: the party line said "14/14"
@@ -310,6 +364,9 @@ local EVENT_BUTTON = {
     UIShowInfo = "RightStickPress", UICompareItems = "RightStickPress", UIMarkWares = "RightStickPress",
     UIMutePlayer = "RightStickPress", UIEnterCode = "RightStickPress", UITradeBalance = "RightStickPress",
     UITogglePhotoModeSecondary = "RightStickPress",
+    -- The party line's grouping prompts (controller_1.json: GroupingSelect c:x, GroupingSplit
+    -- and GroupingConfirm c:y).
+    GroupingSelect = "X", GroupingSplit = "Y", GroupingConfirm = "Y",
 }
 local STICK_PRESS = {
     LeftStickPress = { key = "PadLeftStickPress", fallback = "Left stick press" },
@@ -714,6 +771,8 @@ panelFor = function(name, widget)
             renderedText = renderedText, documentLines = documentLines, api = api, label = label,
             buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
             sentences = H.sentences, time = function() return H.time() end,
+            resourceLines = function(previews) return combatAdapterFor().resourceLines(previews) end,
+            contextText = contextText,
             translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
     end
@@ -725,7 +784,7 @@ panelFor = function(name, widget)
     return panel
 end
 reactionPresent = function(widget) return reactionAdapterFor().present(widget) end
-local function combatAdapterFor()
+combatAdapterFor = function()
     if not combatAdapter then
         combatAdapter = _G.CombatGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, walk = walk,
             time = function() return H.time() end, trace = function(line) H.trace(line) end,
@@ -820,7 +879,7 @@ worldMenuClosed = function() if inventoryAdapter then inventoryAdapter.worldMenu
 local function characterAdapterFor()
     if not characterAdapter then
         if not _G.CharacterGraph then return nil end
-        characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, renderedText = renderedText, walk = walk,
+        characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, contextText = contextText, renderedText = renderedText, walk = walk,
             class = class, children = children, translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
             record = record, stat = glossaryEnv.stat, handleText = handleText,

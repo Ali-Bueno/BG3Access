@@ -1018,16 +1018,14 @@ function M.new(ui)
         local hp, max = tonumber(health and read(health, "Value")), tonumber(health and read(health, "Max"))
         local downed = read(who, "DownedInfo")
         if stats and read(stats, "IsAlive") == false then parts[#parts + 1] = ui.translate("PartyDead", "dead")
-        elseif (downed and read(downed, "Active") == true) or hp == 0 then
-            -- No 0 and no word of ours: the game's own status below names the state, as on the
-            -- scanner (2026-12-10).
+        elseif downed and read(downed, "Active") == true then
+            -- The game's word for it, no 0: up and down pass the effects by, and a companion who
+            -- is down was only a name there (review of #15, 2026-12-22).
+            parts[#parts + 1] = ui.translate("h371b7c23g65beg45f4g8680gbcd03907e57f", "Downed")
+        elseif hp == 0 then
+            for _, status in ipairs(list(who, "StatusEffects")) do parts[#parts + 1] = text(read(status, "Name")) end
         elseif hp and max then parts[#parts + 1] = ui.format("CombatHealth", "%s of %s health", number(hp), number(max)) end
-        -- Its effects after its health, as the portrait shows their icons (StatusEffects, each an
-        -- ls:VMStatus with its Name); the keyboard's R says the same for the steered character.
-        for _, status in ipairs(list(who, "StatusEffects")) do
-            local name = text(read(status, "Name"))
-            if name then parts[#parts + 1] = name end
-        end
+        -- Its effects follow as rows of their own below it (statusRows).
         local kind = tostring(read(who, "CharacterType") or "")
         if kind:find("Summon", 1, true) then parts[#parts + 1] = ui.translate("PartySummon", "summon")
         elseif kind:find("Follower", 1, true) then parts[#parts + 1] = ui.translate("PartyFollower", "follower") end
@@ -1045,6 +1043,129 @@ function M.new(ui)
         end
         return table.concat(parts, ", ")
     end
+    -- Each character is a row of its own (the player's wish, 2026-12-21): up and down walk the
+    -- characters, summons and followers among them, and left and right that character's
+    -- resources, then its effects. The resources are the keyboard action bar's for the one in
+    -- control (CurrentPlayer.UIData.ActionResourcesCostPreview, that character's only) and its
+    -- own Stats.ActionResources for every other (VMActionResource, as ActionResources_c.xaml
+    -- binds them). An effect is as the portrait shows its icon (StatusEffects, each an
+    -- ls:VMStatus: Name, Description, Duration in turns, shown when above 0, Examine_c.xaml),
+    -- its description on Back.
+    local function statusRows(add, who, memberKey)
+        for _, status in ipairs(list(who, "StatusEffects")) do
+            local name = text(read(status, "Name"))
+            if name then
+                local turns = tonumber((read(status, "Duration")))
+                local label = name
+                if turns and turns > 0 then label = label .. ", " .. ui.format("PartyStatusTurns", "turns: %s", number(turns)) end
+                -- Its text has gaps the game fills as it draws it ("[1]", the context string's Params,
+                -- an empty one from the status's stats entry).
+                -- Keyed by its name, not its place: an effect that ends moves the others up.
+                add({ key = "status/" .. memberKey .. "/" .. name, label = label, stop = "party", role = "Text",
+                        pointKey = memberKey, row = memberKey },
+                    { passive = true, description = function() return ui.contextText(read(status, "Description"), read(status, "StatusId")) end })
+            end
+        end
+    end
+    local function resourceRows(add, resources, memberKey)
+        for _, line in ipairs(ui.resourceLines(resources)) do
+            add({ key = "resource/" .. memberKey .. "/" .. line.key, label = line.label, stop = "party", role = "Text",
+                pointKey = memberKey, row = memberKey }, { passive = true })
+        end
+    end
+    -- The page's buttons on a character the game's cursor is not on (a11y-graph-nav padUseKey):
+    -- what the game's own prompt runs for that button with the portrait under its cursor
+    -- (PreloadedPlayerPortraits_c.xaml, ButtonHintsLeft and the bindings beside it), run with
+    -- the character reached, and refused where the game's triggers would hide or switch off that
+    -- prompt for this character. The game shows or hides the prompts by the portrait its own
+    -- cursor is on, so they are not asked; their rules are read for the one reached.
+    -- A, ButtonSelect: HideCharacterSelectCommand. Off for all with PlayerPortraitsRoot's Tag
+    --   False; a camp member outside the party (CampNonPartyMember: no party group, no owner) is
+    --   shown instead, one handed a reward checks it: those are refused.
+    -- X, GroupingButton (GroupingSelect): CharacterToGroupSelectionCommand, LinkFollowerCommand on
+    -- a summon. Y, GroupingSplitButton (GroupingSplit): SeparateCharacterCommand,
+    --   UnlinkFollowerCommand on a summon; while characters are chosen, ConfirmGroupingButton
+    --   (GroupingConfirm, Y) instead: GroupCharactersCommand. Hidden with the Tag False, with one
+    --   character assigned, in turn-based mode or a fight, on a follower, and for a camp member
+    --   outside the party.
+    -- Right bumper, LevelUpBinding (UITabNext): StartLevelUp, then the line closes and selects the
+    --   character, as its triggers do. Off in a dialogue or while a reward is handed out, for a
+    --   character with no level to take (Stats.Level.LevelUpAvailable), in a fight, downed or
+    --   dead, and while the interface takes no interaction (UIData.AllowInteraction).
+    -- Left stick press, InterruptsBinding (UISort): ShowInterrupts, then the line closes and
+    --   selects the character, as its triggers do. Only for an avatar or a companion with
+    --   reactions; off in a dialogue or while a reward is handed out.
+    -- The right stick's card belongs to the game's own portrait: refused (Back reads a row's).
+    -- A held X or Y (the whole party, all summons) is the game's: the capture sees only presses.
+    local PARTY_BUTTONS = { "A", "X", "Y", "RIGHTSHOULDER", "LEFTSTICK", "RIGHTSTICK" }
+    local function partyActions(model, who, found, member)
+        local player = model and read(model, "CurrentPlayer")
+        local function run(name, argument, noArgument)
+            local command = model and read(model, name)
+            if not command then return false end
+            return (pcall(function()
+                if noArgument then command:Execute() else command:Execute(argument) end
+            end))
+        end
+        -- A named event of the page's (CustomEvent): the command takes the name boxed, which Execute
+        -- from Lua cannot give it ("expected a light C++ object, got string": the reactions of
+        -- anyone but the game's own portrait were "unavailable", 2026-12-23).
+        local function event(name)
+            local graph = ui.api and ui.api()
+            return model ~= nil and graph ~= nil and graph.RunCustomEvent ~= nil and graph.RunCustomEvent(model, name) == true
+        end
+        local function on(object, name, value) return object ~= nil and read(object, name) == value end
+        -- An enum as the game gives it, compared by its name, never by == with a string.
+        local function mode(object, wanted)
+            return object ~= nil and tostring(read(object, "CharacterMode") or ""):find(wanted, 1, true) ~= nil
+        end
+        return function(button)
+            local tag = found.root and read(found.root, "Tag")
+            local off = tag == false or tostring(tag) == "False"
+            local properties = read(who, "PlayerCharacterProperties")
+            local kind = tostring(read(who, "CharacterType") or "")
+            local summon = kind:find("Summon", 1, true) ~= nil
+            if button == "A" then
+                if off or not member or on(properties, "IsReceivingReward", true) then return false end
+                return run("HideCharacterSelectCommand", who)
+            end
+            if button == "X" or button == "Y" then
+                -- Collections are counted by the file's list helper: read raises on one.
+                if button == "Y" and #list(model, "GroupingSelection") > 0 then
+                    return run("GroupCharactersCommand", nil, true)
+                end
+                local assigned = #list(player, "AssignedCharacters")
+                if off or not member or assigned <= 1 or mode(who, "InFTB") or mode(who, "InCombat")
+                    or kind:find("Follower", 1, true) then return false end
+                if button == "X" then return run(summon and "LinkFollowerCommand" or "CharacterToGroupSelectionCommand", who) end
+                return run(summon and "UnlinkFollowerCommand" or "SeparateCharacterCommand", who)
+            end
+            if button == "RIGHTSHOULDER" then
+                local current = player and read(player, "SelectedCharacter")
+                local stats = read(who, "Stats")
+                if off or mode(current, "InDialogue")
+                    or on(current and read(current, "PlayerCharacterProperties"), "IsReceivingReward", true)
+                    or read(read(stats, "Level"), "LevelUpAvailable") ~= true or mode(who, "InCombat")
+                    or on(read(who, "DownedInfo"), "Active", true) or on(stats, "IsAlive", false)
+                    or on(read(player, "UIData"), "AllowInteraction", false) then return false end
+                if not run("StartLevelUp", who) then return false end
+                event("ClosePlayerPortraits")
+                run("HideCharacterSelectCommand", who)
+                return true
+            end
+            if button == "LEFTSTICK" then
+                local current = player and read(player, "SelectedCharacter")
+                if not (kind:find("Avatar", 1, true) or kind:find("Companion", 1, true))
+                    or #list(properties, "Interrupts") == 0 or mode(current, "InDialogue")
+                    or on(current and read(current, "PlayerCharacterProperties"), "IsReceivingReward", true) then return false end
+                if not event("ShowInterrupts") then return false end
+                event("ClosePlayerPortraits")
+                run("HideCharacterSelectCommand", who)
+                return true
+            end
+            return false
+        end
+    end
     function party.inspect(widget)
         local root = widget.object
         local model = read(root, "DataContext")
@@ -1061,7 +1182,7 @@ function M.new(ui)
                 for _, who in ipairs(list(group, "Characters")) do groupOf[tostring(who)] = groups end
             end
         end
-        local lastGroup, seen = 1, {}
+        local lastGroup, seen, found, members = 1, {}, {}, {}
         local ok, failure = pcall(walk, root, function(o)
             local id = read(o, "Name")
             if id == "CharacterCore" then
@@ -1069,15 +1190,31 @@ function M.new(ui)
                 local label = who and not seen[tostring(who)] and memberLabel(who)
                 if label then
                     seen[tostring(who)] = true
-                    lastGroup = groupOf[tostring(who)] or lastGroup
-                    local stop = "group/" .. lastGroup
-                    if groups > 1 then snapshot.stopTitles[stop] = ui.format("PartyGroup", "linked group %s", lastGroup) end
-                    add({ key = "member/" .. tostring(who), label = label, stop = stop,
-                        selected = current ~= nil and tostring(who) == tostring(current) or nil },
-                        { passive = true, control = o, model = who, tooltipControl = o })
+                    -- One list for the d-pad: a linked group is named on its first character.
+                    local group = groupOf[tostring(who)] or lastGroup
+                    if groups > 1 and (group ~= lastGroup or not seen.any) then
+                        label = ui.format("PartyGroup", "linked group %s", group) .. ", " .. label
+                    end
+                    lastGroup, seen.any = group, true
+                    local key = "member/" .. tostring(who)
+                    local isCurrent = current ~= nil and tostring(who) == tostring(current)
+                    -- A summon or follower sits beside the portrait before it (Followers,
+                    -- PreloadedPlayerPortraits_c.xaml): the game's cursor goes there sideways.
+                    local kind = tostring(read(who, "CharacterType") or "")
+                    local beside = (kind:find("Summon", 1, true) or kind:find("Follower", 1, true)) and seen.owner or nil
+                    if not beside then seen.owner = key end
+                    -- Its row is one character's: the page's buttons anywhere on it act on this one.
+                    local row = { key = key, label = label, stop = "party", selected = isCurrent or nil, pointKey = key, row = key }
+                    members[#members + 1] = row
+                    add(row, { passive = true, control = o, model = who, tooltipControl = o,
+                        use = partyActions(model, who, found, groups == 0 or groupOf[tostring(who)] ~= nil or beside ~= nil) })
+                    resourceRows(add, isCurrent and list(read(player, "UIData"), "ActionResourcesCostPreview")
+                        or list(read(who, "Stats"), "ActionResources"), key)
+                    statusRows(add, who, key)
                 end
                 return true
             end
+            if id == "PlayerPortraitsRoot" then found.root = o end
             if id == "ButtonHintsLeft" then
                 pcall(walk, o, function(b)
                     local name = read(b, "Name")
@@ -1092,9 +1229,20 @@ function M.new(ui)
         -- Past the walk's limit the portraits may be cut short: no screen rather than a part of one.
         if not ok then return nil, "party line not readable: " .. tostring(failure) end
         if #snapshot.entries == 0 then return nil, "party line opening" end
+        -- A character says its place among the characters; the kernel would number it in its own
+        -- row ("1 of 7"), and a character with nothing beside it among the bare ones.
+        if #members > 1 then
+            for i, row in ipairs(members) do row.position = { index = i, count = #members } end
+        end
         local _, bindings = finish(tostring(root))
         -- One screen while it is up: a portrait that changes (health, grouping) is said as a row.
         snapshot.context = token("PartyLine") .. token(root) .. token("follow")
+        snapshot.padBrowse, snapshot.padPoint, snapshot.padRows = "party", true, true
+        snapshot.padUseButtons = PARTY_BUTTONS
+        -- Read whole on a press, a move of the game's cursor and once a second (the host's refresh
+        -- rule), not ten times a second: a read of four characters with their resources and
+        -- effects took 25 ms, up to 217 (logs of 2026-12-21).
+        snapshot.settled = true
         return snapshot, bindings
     end
     P.party = party

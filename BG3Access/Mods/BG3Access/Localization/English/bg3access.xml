@@ -905,6 +905,7 @@
   <content contentuid="BG3AccessCombatRadialPage" version="1">page [1] of [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">[1] left</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">[1] of [2] left</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">level [1], [2] of [3] left</content>
   <content contentuid="BG3AccessCombatFilterOn" version="1">filter on</content>
   <content contentuid="BG3AccessCombatReaction" version="1">reaction</content>
   <content contentuid="BG3AccessCombatReady" version="1">ready</content>
@@ -1149,6 +1150,7 @@
   <content contentuid="BG3AccessPartyFollower" version="1">follower</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">chosen for grouping</content>
   <content contentuid="BG3AccessPartyGroup" version="1">linked group [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">turns: [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Hide quests without a target</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">moving</content>
   <content contentuid="BG3AccessLiftHere" version="1">platform here</content>
