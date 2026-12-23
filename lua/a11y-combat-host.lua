@@ -1117,6 +1117,13 @@ function M.new()
         end
         local p = { task = task ~= nil, canExecute = prop(task, "CanExecute"), lethal = prop(task, "LethalOutcome") == true,
             aoo = prop(task, "AoOWarning") == true, info = info }
+        -- Which action the game refuses, for the reason it does not name (h.lacking).
+        if p.canExecute == false and #info == 0 then
+            p.spell = soft(function()
+                local spell = select(3, selected()).ClientCharacter.InputController.PreviewTask.Spell.Prototype
+                return spell and tostring(spell) ~= "" and tostring(spell) or nil
+            end)
+        end
         if prop(hit, "ShowDescription") == true then
             p.hit = tonumber(prop(hit, "TotalHitChance"))
             p.advantages, p.disadvantages = strings(hit, "Advantages"), strings(hit, "Disadvantages")
@@ -1124,6 +1131,12 @@ function M.new()
             p.modifiers = strings(hit, "Modifiers")
         end
         return p
+    end
+
+    -- What the selected character lacks for an action, said ("needs action"), or nil (a11y-reasons).
+    function h.lacking(spell)
+        local _, _, me = selected()
+        return spell and me and _G.Reasons and _G.Reasons.needs(me, spell, h.format) or nil
     end
 
     -- The hover override. The game rebuilds the hover from the physical pointer in the

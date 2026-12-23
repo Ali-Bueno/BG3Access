@@ -147,7 +147,10 @@ function M.new(ui)
                 missing[#missing + 1] = plain(read(cost, "Name")) or enum(read(cost, "TypeId")) or "?"
             end
         end
-        return #missing > 0 and F("CombatNeeds", "needs %s", table.concat(missing, ", ")) or nil
+        if #missing > 0 then return F("CombatNeeds", "needs %s", table.concat(missing, ", ")) end
+        -- The list is wrong about movement (9 of 3 with 2.4 m left): the shared answer (a11y-reasons).
+        local id = read(content, "PrototypeID")
+        return _G.Reasons and id and _G.Reasons.needs(_G.Nav.me(), tostring(id), F) or nil
     end
 
     -- One slot phrase for the bar, the radial and the fly-out. The radial once said a shorter

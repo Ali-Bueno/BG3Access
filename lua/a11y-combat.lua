@@ -90,7 +90,14 @@ function M.new(host)
     local function reasonText(p)
         local reasons, prompt = {}, prompts()
         for _, line in ipairs(p.info or {}) do if not prompt[line] then reasons[#reasons + 1] = line end end
-        return #reasons > 0 and table.concat(reasons, ", ") or T("CombatCannotUseHere", "cannot be used here")
+        if #reasons > 0 then return table.concat(reasons, ", ") end
+        -- The game names no reason for a used-up action: what lacks for it (a11y-reasons, by the host).
+        return host.lacking and host.lacking(p.spell) or T("CombatCannotUseHere", "cannot be used here")
+    end
+    -- A walk the game did not take: no movement left, or only that it was not taken.
+    function c.walkRefused()
+        local left = c.fighting and c.state and c.state.resources and c.state.resources.movement
+        return left and _G.Reasons and _G.Reasons.walk(left, F) or T("MovementUnavailable", "Movement unavailable")
     end
     -- A press the game refuses says only why: the hit chance after it belongs to the aim, and
     -- after a refusal it was heard as if the action had been taken after all (2026-12-10,
@@ -621,7 +628,11 @@ function M.new(host)
             end
         end
         local far = beyond and (pending.sawNo or not (p and p.canExecute == true))
-        if p and p.canExecute == false and not far then say(refusalText(p)); return end
+        if p and p.canExecute == false and not far then
+            -- With nothing readied the game's task may be no spell at all: the attack is what was asked.
+            p.spell = p.spell or _G.Reasons and _G.Reasons.ATTACK
+            say(refusalText(p)); return
+        end
         if far and left <= 0.5 then
             say(F("CombatMoveTooFar", "Too far, %s, %s left", metres(route.cost), metres(left))); return
         end
@@ -717,7 +728,7 @@ function M.new(host)
         if not point or not ctx.walkTo then
             return false, F("CombatMoveTooFar", "Too far, %s, %s left", metres(route.cost), metres(left or 0))
         end
-        if not ctx.walkTo(point) then return false, T("MovementUnavailable", "Movement unavailable") end
+        if not ctx.walkTo(point) then return false, c.walkRefused() end
         return true, F("CombatMovingToward", "Moving %s toward %s, %s still to go", metres(budget),
             name or T("CombatGoal", "the goal"), metres(math.max(0, route.cost - budget)))
     end
@@ -1718,7 +1729,7 @@ function M.new(host)
                 say(F("CombatWalkingTo", "Walking to %s", w.name))
             elseif now - w.at > WALK_TRY then
                 c.walkThere = nil
-                say(T("MovementUnavailable", "Movement unavailable"))
+                say(c.walkRefused())
             else w.next = now + WALK_STEP end
         elseif w then c.walkThere = nil end
         if c.walk and c.walk.at then

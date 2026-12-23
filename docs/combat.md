@@ -832,6 +832,12 @@ Code: `a11y-combat.lua` (pure, tested in `tests/combat.lua`), `a11y-combat-host.
 reads, commands, the aim override), `a11y-graph-combat.lua` (the Tab screen); world
 navigation hands it each announced creature and first refusal of each key.
 
+A refusal says the game's own words first (the preview's Info lines). Often it has none, as for
+an attack with the action used up; then `a11y-reasons.lua` holds what the action costs (the stats'
+UseCosts) against what the character has (ActionResources) and names what lacks: "needs action".
+The aim, Enter on an enemy, the action bar and a refused walk all ask there; a new reason goes
+there too.
+
 ## The game's action bar, as a sighted player sees it (live 2026-11-20)
 
 Mapped read-only with `probes/probe-hotbar.lua` (`PH.run()` tree, `PH.tips()` tooltips), out of
