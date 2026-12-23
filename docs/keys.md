@@ -81,6 +81,10 @@ Main menu: Tab moves between the main buttons, the Larian account panel and the 
 Text fields (the character's name, a save's name, the key you press while rebinding in the
 game's own key settings) take all keys. Type normally; Tab leaves the field.
 
+Changing a key in the game's own key settings: Enter on the key, press the new key or
+combination and let go. The new key is said with Apply, Clear and Cancel: Enter on Apply takes
+it, Escape cancels.
+
 ## Reading tooltips
 
 Space on almost anything opens its tooltip as a small page you can read line by line.

@@ -446,6 +446,42 @@ check(spoken[#spoken]:find("F5", 1, true) ~= nil, "keybinding reads the game's b
 local beforeBinding = calls
 step("RETURN"); step()
 check(calls == beforeBinding + 1 and not published, "binding request clicked once then releases all graph keys")
+-- The game's window for the new key waits for a click no key reaches (2026-12-23): the player is
+-- asked for the key, and once one was pressed and let go it is said with the window's buttons.
+do
+    local pressKey, gone
+    Ext.Events = Ext.Events or {}
+    local before = Ext.Events.KeyInput
+    Ext.Events.KeyInput = { Subscribe = function(_, fn) pressKey = fn; return 7 end, Unsubscribe = function(_, id) gone = id end }
+    local shown, applied, cancelled = node("TextBlock", { Text = "F5" }), 0, 0
+    local clear = node("ls.LSButton", { Name = "KeybindClearBtn", Content = "Entfernen", Command = true })
+    local cancel = node("ls.LSButton", { Name = "KeybindCancelBtn", Content = "Abbrechen", Command = true })
+    local apply = node("ls.LSButton", { Name = "KeybindApplyBtn", Content = "Anwenden", Command = true })
+    apply.onClick = function() applied = applied + 1; widgetModel.props.InputBindingVisible = false end
+    cancel.onClick = function() cancelled = cancelled + 1; widgetModel.props.InputBindingVisible = false end
+    settings.children[#settings.children + 1] = node("StackPanel", {}, { shown, node("TextBlock", { Text = "Schnellspeichern" }),
+        node("StackPanel", {}, { clear, cancel, apply }) })
+    settings.VisualChildrenCount = #settings.children
+    widgetModel.props.InputBindingVisible = false; step(); widgetModel.props.InputBindingVisible = true; step()
+    check(not published and spoken[#spoken]:find("Нажмите новую клавишу", 1, true), "the player is asked for the key: " .. spoken[#spoken])
+    pressKey({ Key = "RETURN", Pressed = false }); step()
+    check(not published, "letting go of the Enter that opened it is no key")
+    pressKey({ Key = "LCTRL", Pressed = true }); pressKey({ Key = "U", Pressed = true }); shown.props.Text = "Strg + U"
+    pressKey({ Key = "U", Pressed = false }); step()
+    check(not published, "a chord is not over while a key is held")
+    pressKey({ Key = "LCTRL", Pressed = false }); step()
+    check(published and n.status().focus == "button/KeybindApplyBtn", "then the window's buttons are a list, on Apply")
+    local all = table.concat(spoken, "\n", math.max(1, #spoken - 2))
+    check(all:find("Schnellspeichern, Strg + U", 1, true) and all:find("Anwenden", 1, true), "the new key is said with its action: " .. all)
+    step("RETURN"); step()
+    check(applied == 1 and cancelled == 0 and gone == 7, "Enter applies it, and the key events are let go")
+    widgetModel.props.InputBindingVisible = true; step()
+    check(not published, "the next one is asked for anew")
+    pressKey({ Key = "F6", Pressed = true }); pressKey({ Key = "F6", Pressed = false }); step()
+    step("ESCAPE"); step()
+    check(cancelled == 1 and applied == 1, "Escape there cancels")
+    Ext.Events.KeyInput = before
+end
 widgetModel.props.InputBindingVisible = false; step()
 check(n.active and n.status().focus:find("/binding/1", 1, true) ~= nil, "binding capture returns to same graph slot")
 step("DOWN")

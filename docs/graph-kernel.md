@@ -141,7 +141,9 @@ zone's `regionTitles` name when focus crosses into it. The navigator publishes t
 two keys through `SetInputContext`'s optional third argument (the keys owned with
 Ctrl held); `PollInput` returns Ctrl as a fourth value. Any other Ctrl chord, and
 any chord with Alt or the system key, still reaches BG3. Focused text fields
-and the actual key-binding capture overlay yield all graph ownership. The
+and the actual key-binding capture overlay yield all graph ownership; once a key was
+pressed there and let go, the overlay is a screen with the new key and the game's Apply,
+Clear and Cancel buttons, which it otherwise waits to have clicked. The
 keybindings page itself remains accessible, with a graph node for each binding
 button. Unrecognized interactive
 overlays also release it. The legacy reader's queued navigation/speech and focus
