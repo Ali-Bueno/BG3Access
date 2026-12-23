@@ -1378,11 +1378,14 @@ trader a marker once one of them holds the trader in view, and its queries take 
 death, invisibility, hostility to all players, the end of trading or the level's unload, never
 for distance. Listing such traders at any distance was tried for a day and taken back: a trader
 300 m off among the neutrals is noise in a room. So a trader the map marks is listed within the
-scan's range, as anyone is, and no longer cut to the sight range. The mark is an entity of its
-own, linked to the trader, and its `GameObject` names no character (four marks went without an
-id in every session that day, and no trader was ever offered by it); the trader is the character
-standing within 2 m of the mark, which the server keeps on the trader's place, the party left
-out. The mark carries the trader's name, and it names one the client holds without his own
+scan's range, as anyone is, and no longer cut to the sight range. The icon's `GameObject` names
+no character (four icons went without an id in every session that day, and no trader was ever
+offered by it). It is drawn from a mark, an entity of its own, onto which the server copies the
+trader's GUID and place (`esv::trade::TraderMapMarkersSystem`, 0x14351fc80;
+`eoc::trade::ShownTraderMapMarkerGuidComponent` and `...TranslateComponent`, both on the client).
+The scanner takes the trader from the mark at the icon's place. For two days it took whoever
+stood nearest the icon instead, which could be a passer-by. The icon carries the trader's name,
+and it names one the client holds without his own
 (all four traders, 190 to 340 m off, were said as "Neutral" that day). What the server has
 already sided keeps its side. The minimap is
 read with the quest markers, in one walk over the markers, once a second by the scan; a reading

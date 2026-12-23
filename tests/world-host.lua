@@ -856,73 +856,45 @@ local peopleNode=uiObject({DataContext=uiObject({CurrentPlayer=uiObject({WorldMa
 local people=h.readMinimapPeople(peopleNode)
 check(#people==5 and people[1].kind=="neutrals" and people[2].kind=="enemies" and people[3].trader and people[5].kind=="allies",
     "the minimap's people are read by entity with the marker's side, the party's own members as allies; markers without an entity are left out")
--- A trader's mark is an entity of its own and names no character (2026-12-20: four marks went
--- without an id in every session); the trader is the character standing at the mark, the party
--- left out, and a mark with no one at it gives no one.
+-- A trader's icon names no character (2026-12-20: four went without an id in every session); the
+-- mark it is drawn from, an entity of its own at the same place, holds the trader's GUID. Review
+-- of #18: a passer-by nearer the mark than the trader was taken for them and kept, and two marks
+-- close together gave one character twice.
 do
-    local stall=entity("bbbbbbbb-0000-0000-0000-000000000001",{40.5,1,10},{["ecl::Character"]=true})
-    local hero=entity("bbbbbbbb-0000-0000-0000-000000000002",{60,0,0},{["ecl::Character"]=true})
-    hero.ClientCharacter={Flags="Active|IsPlayer"}
+    local GRAT,OLLY,PASSER="bbbbbbbb-0000-0000-0000-000000000001","bbbbbbbb-0000-0000-0000-000000000002","bbbbbbbb-0000-0000-0000-000000000003"
+    entity(GRAT,{41.5,1,10},{["ecl::Character"]=true}); entity(PASSER,{40,1,10},{["ecl::Character"]=true})
+    local function mark(id,at) return {ShownTraderMapMarkerGuid={Trader=id},ShownTraderMapMarkerTranslate={Translate=at}} end
+    local marks={mark(OLLY,{41,1,10}),mark(GRAT,{40,1,10})}
     local getAll=Ext.Entity.GetAllEntitiesWithComponent
     Ext.Entity.GetAllEntitiesWithComponent=function(kind)
-        if kind=="ClientCharacter" then return {stall,hero} end
+        if kind=="ShownTraderMapMarkerGuid" then
+            if not marks then error("no such component: "..kind) end
+            return marks
+        end
         return getAll(kind)
     end
-    local marks=h.readMinimapPeople(uiObject({DataContext=uiObject({CurrentPlayer=uiObject({WorldMap=uiObject({Markers={
-        uiObject({Type="Trader",WorldPos={40,10},Height=1,Name="hgrat",GameObject=uiObject({})}),
-        uiObject({Type="Trader",WorldPos={60,0},Height=0,GameObject=uiObject({})}),
-        uiObject({Type="Trader",WorldPos={200,200},Height=0,GameObject=uiObject({})})}})})})}))
-    check(#marks==1 and marks[1].id=="bbbbbbbb-0000-0000-0000-000000000001" and marks[1].trader and marks[1].kind=="neutrals"
-        and marks[1].name=="Localized hgrat",
-        "a trader's mark gives the character standing at it, never a party member, and no one where no one stands: "..#marks)
-    Ext.Entity.GetAllEntitiesWithComponent=getAll
-    entities["bbbbbbbb-0000-0000-0000-000000000001"]=nil; entities["bbbbbbbb-0000-0000-0000-000000000002"]=nil
-end
--- The marks stay until the trader dies or the level unloads, so the walk over the client's
--- characters runs only when a mark has no matched trader at it: not again on the next reading,
--- again when the trader has walked off his mark, when a new mark appears, or after a while for a
--- mark no one stands at.
-do
-    local stall=entity("bbbbbbbb-0000-0000-0000-000000000003",{40.5,1,10},{["ecl::Character"]=true})
-    local smith=entity("bbbbbbbb-0000-0000-0000-000000000004",{80,0,80.5},{["ecl::Character"]=true})
-    local walks=0
-    local getAll=Ext.Entity.GetAllEntitiesWithComponent
-    Ext.Entity.GetAllEntitiesWithComponent=function(kind)
-        if kind=="ClientCharacter" then walks=walks+1; return {stall,smith} end
-        return getAll(kind)
-    end
-    local function read(list)
+    local function read(icons)
         local markers={}
-        for _,m in ipairs(list) do markers[#markers+1]=uiObject({Type="Trader",WorldPos=m,Height=m[3],GameObject=uiObject({})}) end
+        for _,m in ipairs(icons) do markers[#markers+1]=uiObject({Type="Trader",WorldPos={m[1],m[3]},Height=m[2],Name=m[4],GameObject=uiObject({})}) end
         local found={}
         for _,p in ipairs(h.readMinimapPeople(uiObject({DataContext=uiObject({CurrentPlayer=uiObject({WorldMap=uiObject({
-            Markers=markers})})})})) or {}) do found[#found+1]=p.id end
+            Markers=markers})})})})) or {}) do found[#found+1]=p.id..(p.trader and p.kind=="neutrals" and "" or "?")..(p.name and "="..p.name or "") end
         return table.concat(found,",")
     end
-    h.traderMarkCache=nil
-    local first=read({{40,10,1},{200,200,0}})
-    check(first=="bbbbbbbb-0000-0000-0000-000000000003" and walks==1,"the first reading walks the characters once: "..first..", "..walks)
-    local again=read({{40,10,1},{200,200,0}})
-    check(again==first and walks==1,"the next reading finds the same trader without walking again: "..again..", "..walks)
-    local added=read({{40,10,1},{200,200,0},{80,80,0}})
-    check(added=="bbbbbbbb-0000-0000-0000-000000000003,bbbbbbbb-0000-0000-0000-000000000004" and walks==2,
-        "a new mark walks again and finds its trader: "..added..", "..walks)
-    read({{40,10,1},{200,200,0},{80,80,0}})
-    check(walks==2,"and then not again: "..walks)
-    stall.Transform.Transform.Translate={45,1,10}
-    local away=read({{40,10,1},{200,200,0},{80,80,0}})
-    check(away=="bbbbbbbb-0000-0000-0000-000000000004" and walks==3,"a trader who walked off his mark walks again: "..away..", "..walks)
-    read({{40,10,1},{200,200,0},{80,80,0}})
-    check(walks==3,"a mark no one stands at is not walked again on the next reading: "..walks)
-    stall.Transform.Transform.Translate={199.5,0,200}
-    now=now+5000
-    local later=read({{40,10,1},{200,200,0},{80,80,0}})
-    check(later=="bbbbbbbb-0000-0000-0000-000000000003,bbbbbbbb-0000-0000-0000-000000000004" and walks==4,
-        "but after a while, as the client may come to hold the trader: "..later..", "..walks)
-    now=now-5000
+    local one=read({{40,1,10,"hgrat"}})
+    check(one==GRAT.."=Localized hgrat","the icon gives the trader its mark names, not the passer-by standing on it: "..one)
+    local both=read({{40,1,10},{41,1,10}})
+    check(both==GRAT,"a trader the client does not hold yet gives no one, not their neighbour a second time: "..both)
+    entity(OLLY,{41,1,10},{["ecl::Character"]=true})
+    both=read({{40,1,10},{41,1,10}})
+    check(both==GRAT..","..OLLY,"and two icons side by side each give their own once both are held: "..both)
+    local hidden=read({{41,1,10}})
+    check(hidden==OLLY,"a mark without an icon, kept from this player by the game, gives no one: "..hidden)
+    check(read({{200,0,200}})=="","an icon with no mark at its place gives no one")
+    marks=nil
+    check(read({{40,1,10}})=="","an extender without the marks' components gives no one")
     Ext.Entity.GetAllEntitiesWithComponent=getAll
-    entities["bbbbbbbb-0000-0000-0000-000000000003"]=nil; entities["bbbbbbbb-0000-0000-0000-000000000004"]=nil
-    h.traderMarkCache=nil
+    entities[GRAT]=nil; entities[OLLY]=nil; entities[PASSER]=nil
 end
 entity("aaaaaaaa-0000-0000-0000-000000000003",{3,0,0},{["ecl::Character"]=true})
 entity("aaaaaaaa-0000-0000-0000-000000000004",{80,0,0},{["ecl::Character"]=true})
