@@ -390,7 +390,7 @@ check(snapshot.follow and snapshot.key == "PartyLine" and snapshot.title == "Par
 local galeRow = find(snapshot, "linked group 1, Gale, 14 of 14 health")
 check(galeRow and snapshot.focusKey == galeRow.key and galeRow.selected,
     "the cursor is the portrait the game focuses, and the one in control is selected; a linked group is named on its first")
-check(find(snapshot, "Lae'zel") and find(snapshot, "Summoned Cat, 2 of 2 health, summon")
+check(find(snapshot, "Lae'zel, Downed") and find(snapshot, "Summoned Cat, 2 of 2 health, summon")
     and find(snapshot, "linked group 2, Wyll, 9 of 12 health, concentration, Hex"), "each portrait says its state, its effects not in it")
 -- Each character a row (2026-12-21): up and down walk the characters, the summon among them;
 -- left and right its resources, then its effects. The one in control has the action bar's.
@@ -403,7 +403,7 @@ for _, e in ipairs(snapshot.entries) do
 end
 for _, r in ipairs(rows) do order[#order + 1] = table.concat(r.labels, " > ") end
 check(table.concat(order, " | ") == "linked group 1, Gale, 14 of 14 health > Action, 1 of 1 left > Spell Slots, level 1, 2 of 3 left"
-    .. " | Lae'zel > Downed | Summoned Cat, 2 of 2 health, summon > Action, 0 of 1 left"
+    .. " | Lae'zel, Downed > Downed | Summoned Cat, 2 of 2 health, summon > Action, 0 of 1 left"
     .. " | linked group 2, Wyll, 9 of 12 health, concentration, Hex > Bless, turns: 3 > Poisoned",
     "one row per character, its resources and effects beside it: " .. table.concat(order, " | "))
 check(snapshot.padBrowse == "party" and snapshot.padPoint and snapshot.padRows, "the d-pad walks it, rows on left and right")
@@ -419,7 +419,7 @@ check(bless.pointKey == find(snapshot, "linked group 2, Wyll, 9 of 12 health, co
 -- A on another character than the game's (a11y-graph-nav padUseKey) runs the game's select
 -- with it, where ButtonSelect would be the game's A.
 do
-    local catKey, laeKey = find(snapshot, "Summoned Cat, 2 of 2 health, summon").key, find(snapshot, "Lae'zel").key
+    local catKey, laeKey = find(snapshot, "Summoned Cat, 2 of 2 health, summon").key, find(snapshot, "Lae'zel, Downed").key
     check(Host.perform(snapshot.context, catKey, "use", "A") and selected[#selected] == cat,
         "A on a summon selects it with the game's own command")
     check(Host.perform(snapshot.context, laeKey, "use", "A") and selected[#selected] == lae, "and a party member")
@@ -491,6 +491,15 @@ do
         "grouping a camp member outside the party: refused")
     lineModel.props.Data = saved
     player.props.AssignedCharacters = nil
+    -- The reactions page (left stick) opens for the character reached and selects it; one without
+    -- reactions, or a summon, has none to show.
+    before = #partyRan
+    check(not Host.perform(snapshot.context, laeKey, "use", "LEFTSTICK") and #partyRan == before, "no reactions: refused")
+    lae.props.PlayerCharacterProperties = node("ls.Properties", { Interrupts = collection({ {} }) })
+    lae.props.CharacterType = "Companion"
+    check(Host.perform(snapshot.context, laeKey, "use", "LEFTSTICK") and partyRan[before + 1][1] == "event"
+        and partyRan[before + 1][2] == "ShowInterrupts" and selected[#selected] == lae, "the left stick opens the reactions of the one reached")
+    lae.props.PlayerCharacterProperties, lae.props.CharacterType = nil, nil
     check(not Host.perform(snapshot.context, laeKey, "use", "RIGHTSTICK"), "the stick presses stay the game's portrait's: refused")
     check(snapshot.padUseButtons and #snapshot.padUseButtons == 6, "the page names the buttons it takes")
 end
@@ -505,6 +514,18 @@ do
     for _, l in ipairs(poisoned and poisoned.lines or {}) do said[#said + 1] = l.text end
     check(table.concat(said, " "):find("The attacker takes 10 cold damage, and this ends.", 1, true),
         "an empty value is filled from the status's stats entry, one it cannot word drawn as nothing: " .. table.concat(said, " "))
+end
+-- With no press and no move the line is read whole once a second, not on every scan.
+do
+    local clockWas, at = Host.time, 1000000
+    function Host.time() return at end
+    Host.snapshot(); at = at + 1500
+    local whole = Host.snapshot()
+    at = at + 500
+    check(Host.snapshot() == whole, "unpressed, the line's last read stands")
+    at = at + 600
+    check(Host.snapshot() ~= whole, "and is read again after a second")
+    Host.time = clockWas
 end
 check(find(snapshot, "Select").value == "A" and find(snapshot, "Back").value == "B" and find(snapshot, "Group")
     and not find(snapshot, "Listen"), "the prompts the game shows are listed with their buttons, hidden ones are not")

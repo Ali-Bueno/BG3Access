@@ -413,8 +413,9 @@ Dans les menus et les écrans du jeu :
   effet). Partout sur la ligne d'un personnage, les boutons de la page agissent sur lui, comme
   sur le portrait que vise un joueur voyant : A en prend le contrôle, X le choisit pour le
   groupe (une invocation : la lie), Y le sépare (avec des personnages choisis : confirme le
-  groupe), la gâchette haute droite lance sa montée de niveau. X et Y maintenus agissent sur le
-  personnage sous le curseur du jeu.
+  groupe), la gâchette haute droite lance sa montée de niveau, le stick gauche enfoncé ouvre ses
+  réactions. X et Y maintenus et la fiche du stick droit agissent sur le personnage sous le
+  curseur du jeu.
 
 Dans le monde, hors combat, le stick gauche fait marcher votre personnage. En combat, pendant
 votre tour, le stick gauche déplace le sélecteur au sol du jeu (le mod annonce le chemin et le

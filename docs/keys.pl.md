@@ -379,7 +379,8 @@ W menu i na ekranach gry:
   wiersza postaci przyciski strony działają na tę postać, jak na portret, na który wskazuje
   widzący gracz: A przejmuje nad nią sterowanie, X wybiera ją do grupy (przywołaną istotę:
   łączy), Y ją odłącza (gdy postacie są wybrane: zatwierdza grupę), prawy bumper zaczyna
-  awans na poziom. Przytrzymanie X i Y działa na postać pod kursorem gry.
+  awans na poziom, a wciśnięcie lewej gałki otwiera jej reakcje. Przytrzymanie X i Y oraz
+  karta prawej gałki działają na postać pod kursorem gry.
 
 W świecie poza walką lewa gałka prowadzi Twoją postać. W walce, w Twojej turze, lewa gałka
 przesuwa znacznik gry na ziemi (mod mówi o drodze i pozostałym ruchu), a A idzie tam.

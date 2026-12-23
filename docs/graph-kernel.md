@@ -1904,16 +1904,17 @@ the game's XAML names, and asserts that no key is taken and nothing is pressed.
   `LinkFollowerCommand`); Y, splitting off (`SeparateCharacterCommand`, `UnlinkFollowerCommand`)
   or, with characters chosen, confirming (`GroupCharactersCommand`); the right bumper, level up
   (`StartLevelUp`, then the line closes and selects the character, as its binding's triggers
-  do). The game's triggers show or hide those prompts by the portrait under its own cursor, so
+  do); the left stick pressed, the reactions (`ShowInterrupts`, then the same). The game's triggers show or hide those prompts by the portrait under its own cursor, so
   their rules are read for the character reached instead, and a press they would not allow is
   refused and said "unavailable": select off for all, a camp member outside the party (shown
   instead), one handed a reward, grouping in a fight or turn-based mode, with one character,
-  on a follower, a level up with no level to take. The stick presses (interrupts, the game's
-  card) stay with the game's own portrait and are refused there. The capture sees only
+  on a follower, a level up with no level to take, reactions of one who has none. The right
+  stick's card stays with the game's own portrait and is refused there. The capture sees only
   presses, so the held X and Y (the whole party, all summons) work on the game's own
   character only; there every button stays the game's. The game's
   focus moved by anything else takes the cursor along. A character says its place among the
   characters (`position`), where the kernel would number it within its own row.
+  The line is `settled`: read whole on a press, a move of the game's cursor and once a second.
   An effect's text (`Description`) is a context string whose gaps the game fills from its
   `Params`; the host's `contextText`, once the character pages' own, fills them for both.
 

@@ -869,9 +869,12 @@ function M.new(ui)
         local hp, max = tonumber(health and read(health, "Value")), tonumber(health and read(health, "Max"))
         local downed = read(who, "DownedInfo")
         if stats and read(stats, "IsAlive") == false then parts[#parts + 1] = ui.translate("PartyDead", "dead")
-        elseif (downed and read(downed, "Active") == true) or hp == 0 then
-            -- No 0 and no word of ours: the game's own status below names the state, as on the
-            -- scanner (2026-12-10).
+        elseif downed and read(downed, "Active") == true then
+            -- The game's word for it, no 0: up and down pass the effects by, and a companion who
+            -- is down was only a name there (review of #15, 2026-12-22).
+            parts[#parts + 1] = ui.translate("h371b7c23g65beg45f4g8680gbcd03907e57f", "Downed")
+        elseif hp == 0 then
+            for _, status in ipairs(list(who, "StatusEffects")) do parts[#parts + 1] = text(read(status, "Name")) end
         elseif hp and max then parts[#parts + 1] = ui.format("CombatHealth", "%s of %s health", number(hp), number(max)) end
         -- Its effects follow as rows of their own below it (statusRows).
         local kind = tostring(read(who, "CharacterType") or "")
@@ -940,7 +943,10 @@ function M.new(ui)
     --   character, as its triggers do. Off in a dialogue or while a reward is handed out, for a
     --   character with no level to take (Stats.Level.LevelUpAvailable), in a fight, downed or
     --   dead, and while the interface takes no interaction (UIData.AllowInteraction).
-    -- The stick presses (interrupts, the game's card) belong to the game's own portrait: refused.
+    -- Left stick press, InterruptsBinding (UISort): ShowInterrupts, then the line closes and
+    --   selects the character, as its triggers do. Only for an avatar or a companion with
+    --   reactions; off in a dialogue or while a reward is handed out.
+    -- The right stick's card belongs to the game's own portrait: refused (Back reads a row's).
     -- A held X or Y (the whole party, all summons) is the game's: the capture sees only presses.
     local PARTY_BUTTONS = { "A", "X", "Y", "RIGHTSHOULDER", "LEFTSTICK", "RIGHTSTICK" }
     local function partyActions(model, who, found, member)
@@ -987,6 +993,16 @@ function M.new(ui)
                     or on(read(who, "DownedInfo"), "Active", true) or on(stats, "IsAlive", false)
                     or on(read(player, "UIData"), "AllowInteraction", false) then return false end
                 if not run("StartLevelUp", who) then return false end
+                run("CustomEvent", "ClosePlayerPortraits")
+                run("HideCharacterSelectCommand", who)
+                return true
+            end
+            if button == "LEFTSTICK" then
+                local current = player and read(player, "SelectedCharacter")
+                if not (kind:find("Avatar", 1, true) or kind:find("Companion", 1, true))
+                    or #list(properties, "Interrupts") == 0 or mode(current, "InDialogue")
+                    or on(current and read(current, "PlayerCharacterProperties"), "IsReceivingReward", true) then return false end
+                if not run("CustomEvent", "ShowInterrupts") then return false end
                 run("CustomEvent", "ClosePlayerPortraits")
                 run("HideCharacterSelectCommand", who)
                 return true
@@ -1067,6 +1083,10 @@ function M.new(ui)
         snapshot.context = token("PartyLine") .. token(root) .. token("follow")
         snapshot.padBrowse, snapshot.padPoint, snapshot.padRows = "party", true, true
         snapshot.padUseButtons = PARTY_BUTTONS
+        -- Read whole on a press, a move of the game's cursor and once a second (the host's refresh
+        -- rule), not ten times a second: a read of four characters with their resources and
+        -- effects took 25 ms, up to 217 (logs of 2026-12-21).
+        snapshot.settled = true
         return snapshot, bindings
     end
     P.party = party

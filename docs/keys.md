@@ -364,8 +364,9 @@ On menus and game screens:
   effects with turns left (Back reads an effect's text). Anywhere on a character's row the
   page's buttons act on that character, as they act on the portrait a sighted player points
   at: A takes control of it, X chooses it for grouping (a summon: links it), Y splits it off
-  (with characters chosen: confirms the grouping), the right bumper starts its level up. Held
-  X and Y work on the character the game's own cursor is on.
+  (with characters chosen: confirms the grouping), the right bumper starts its level up,
+  the left stick pressed opens its reactions. Held X and Y and the right stick's card work on
+  the character the game's own cursor is on.
 
 In the world, out of a fight the left stick walks your character. In a fight, on your turn,
 the left stick moves the game's ground selector (the mod says the path and movement left) and
