@@ -83,6 +83,10 @@ Menu główne: Tab przechodzi między głównymi przyciskami, panelem konta Lari
 Pola tekstowe (imię postaci, nazwa zapisu, klawisz wciskany przy zmianie klawiszy w ustawieniach
 samej gry) przyjmują wszystkie klawisze. Pisz normalnie; Tab opuszcza pole.
 
+Zmiana klawisza w ustawieniach samej gry: Enter na klawiszu, potem wciśnij nowy klawisz lub
+kombinację i puść. Mod podaje nowy klawisz i trzy przyciski gry: Enter na pierwszym, na którym
+stoi kursor, przyjmuje go, drugi usuwa klawisz, Escape anuluje.
+
 ## Czytanie podpowiedzi
 
 Spacja na prawie wszystkim otwiera podpowiedź jako małą stronę, którą czyta się linia po linii.

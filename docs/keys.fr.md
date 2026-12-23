@@ -92,6 +92,11 @@ Les champs de texte (le nom du personnage, le nom d'une sauvegarde, la touche su
 appuyez quand vous réattribuez une touche dans les réglages de touches du jeu lui-même) prennent
 toutes les touches. Tapez normalement ; Tab quitte le champ.
 
+Changer une touche dans les réglages du jeu lui-même : Entrée sur la touche, puis appuyez sur la
+nouvelle touche ou combinaison et relâchez. Le mod annonce la nouvelle touche et les trois boutons
+du jeu : Entrée sur le premier, où se trouve le curseur, l'applique, le deuxième retire la touche,
+Échap annule.
+
 ## Lire les infobulles
 
 Espace sur presque tout ouvre son infobulle sous forme d'une petite page, à lire ligne par

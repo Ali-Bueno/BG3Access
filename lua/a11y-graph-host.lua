@@ -631,6 +631,69 @@ local function label(object)
     return #words > 0 and table.concat(words, ", ") or nil
 end
 
+-- The game's window for a new key (OptionTemplates.xaml, KeybindingOptionsTemplate): it takes the
+-- key and then waits for a click on Apply, Clear or Cancel, which no key reaches. Heard as "nothing
+-- happens" until Escape (2026-12-23). So the player is asked for the key, every key goes to the
+-- game until one was pressed and all are up again, and then the window is a screen: the new key and
+-- the game's three buttons. The key events only count keys; they come outside the client update.
+local newKey
+local function endNewKey()
+    if newKey and newKey.id then
+        local id = newKey.id; newKey.id = nil
+        pcall(function() Ext.Events.KeyInput:Unsubscribe(id) end)
+    end
+    newKey = nil
+end
+local function newKeyScreen(root, name)
+    if not newKey then
+        local state = { held = {}, pressed = false }
+        newKey = state
+        pcall(function()
+            state.id = Ext.Events.KeyInput:Subscribe(function(e)
+                local key = tostring(e.Key)
+                if e.Pressed == true then
+                    if e.Repeat ~= true then state.held[key] = true; state.pressed = true end
+                else state.held[key] = nil end
+            end)
+        end)
+        H.speak(H.translate("PressTheNewKeyOrChordEscapeCancels", "Press the new key or chord. Escape cancels."), true)
+    end
+    -- The key and the action are the two texts before the buttons; the key's is made by the game
+    -- from arguments, so it is read as drawn.
+    local before, controls = {}, {}
+    walk(root, function(child)
+        local kind, id = class(child), read(child, "Name")
+        if id == "KeybindClearBtn" or id == "KeybindApplyBtn" or id == "KeybindCancelBtn" then
+            controls[id] = child
+            return true
+        end
+        if kind == "TextBlock" and not next(controls) then before[1], before[2] = before[2], read(child, "Text") end
+    end, 6000, 64)
+    local key, action = text(before[1]), text(before[2])
+    if newKey.shown ~= tostring(key) then
+        newKey.shown = tostring(key)
+        H.trace("new key window: shows " .. newKey.shown .. " for " .. tostring(action))
+    end
+    if not (newKey.pressed and next(newKey.held) == nil and key and controls.KeybindApplyBtn) then
+        return nil, "keybinding capture"
+    end
+    if _G.Lang and _G.Lang.keyLabel then key = _G.Lang.keyLabel(key) end
+    local snapshot = { key = name .. "/new key", context = name .. ":" .. tostring(root) .. ":new key", settings = true,
+        entries = {}, title = (action and action .. ", " or "") .. key, back = "button/KeybindCancelBtn",
+        initialKey = "button/KeybindApplyBtn" }
+    local bindings = {}
+    for _, id in ipairs({ "KeybindApplyBtn", "KeybindClearBtn", "KeybindCancelBtn" }) do
+        local control = controls[id]
+        if control then
+            local entry = "button/" .. id
+            snapshot.entries[#snapshot.entries + 1] = { key = entry, label = label(control), stop = "options",
+                enabled = read(control, "IsEnabled") ~= false, role = "Button", activate = true }
+            bindings[entry] = { control = control }
+        end
+    end
+    return snapshot, bindings
+end
+
 local newGameAdapter, characterAdapter, dialogueAdapter, lootAdapter, tutorialAdapter, savesAdapter, journalAdapter
 local inventoryAdapter, combatAdapter, reactionAdapter
 local function reactionAdapterFor()
@@ -935,7 +998,8 @@ local function inspectUncached(widget)
     local tab = model and tostring(read(model, "ActiveOptionsID") or name) or name
     -- This overlay captures arbitrary keys, including our navigation keys. The
     -- rest of the keybindings page remains a normal graph screen.
-    if model and read(model, "InputBindingVisible") == true then return nil, "keybinding capture" end
+    if model and read(model, "InputBindingVisible") == true then return newKeyScreen(root, name) end
+    endNewKey()
     local scope = name .. ":" .. tostring(root) .. ":" .. tab
     local snapshot = { key = name .. "/" .. tab, context = scope, settings = settings,
         entries = {}, title = nil, back = nil }
