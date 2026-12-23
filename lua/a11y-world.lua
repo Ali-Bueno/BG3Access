@@ -5,7 +5,7 @@ local M={}
 local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
     primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
-    rememberSeen=true,marks=true,usePassages=true,autoJump=true,bindings={},radarSounds={},northUp=true,sayLit=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
+    rememberSeen=true,marks=true,usePassages=true,autoJump=true,bindings={},radarSounds={},northUp=true,sayLit=false,sayCreatureRace=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
 -- The quest helper, from what a sighted player sees to being led: see h.questHelp in
 -- a11y-world-host. "hints" is where the old "Story item hints" (on) stood. The ids are kept
 -- for saved configs; the player hears "guide" as "help" and "lead" as "guide" (Russian
@@ -397,6 +397,12 @@ function M.new(host,keys,audio,combat,field)
         if item.questRow then return describeQuest(item,index,count,prefix) end
         if host.recheck then host.recheck(item) end
         local text=item.name
+        if n.config.sayCreatureRace and item.visible and item.entity and characterKinds[item.kind] and host.creatureRace then
+            local race=host.creatureRace(item.entity)
+            if race and race~="" and race:lower()~=text:lower() then
+                text=F("ScannerNameWithRace","%s, %s",text,race)
+            end
+        end
         if not item.party and not item.placeRow and item.kind~=listed then text=text..", "..E(item.kind) end
         -- Seen before and out of sight now: its place is where it was last seen.
         if item.remembered then text=text..", "..T("SeenEarlier", "seen earlier") end
@@ -1267,6 +1273,7 @@ function M.new(host,keys,audio,combat,field)
         {key="sonarRange",label="Sonar range",delta=1,min=2,max=50},
         {key="wallRange",label="Wall tone range",delta=0.3048,min=1,max=12},
         {key="range",label="Scanner range",delta=5,min=5,max=100},
+        {key="sayCreatureRace",label="Speak species with names",boolean=true},
         {key="padChords",label="Pad chords",boolean=true},
         {key="padLayout",label="Pad layout",values={"dpad","chords"}},
         {key="hideLooted",label="Hide searched empty containers and bodies",boolean=true},
