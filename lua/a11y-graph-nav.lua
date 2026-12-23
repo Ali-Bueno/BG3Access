@@ -20,7 +20,9 @@ local TWIN_GRACE = 1500
 -- A screen its back entry closes (Escape on the inventory's Close) is still read for a few frames
 -- while the game takes it down, its controls turned off: the entry under the cursor going
 -- unavailable was said, "unavailable" alone, after every close (heard 2026-12-21, seen in logs
--- since 2026-12-08). Its changes are not said for this long, or until another screen is up.
+-- since 2026-12-08). That alone is held back for this long, or until another screen is up: a
+-- landing on another entry is said (Escape from a spell's variants stays on the action bar,
+-- review of #16, 2026-12-22), and an entry still unavailable afterwards is said then.
 local LEAVE_QUIET = 1000
 
 -- The pad on a followed screen, through the extender's PadInput chords and the buttons of
@@ -536,8 +538,16 @@ function M.new(host, K, T, P)
             n.lastKey, n.lastText = key, currentText
         elseif snapshot.quietUpdates then
             n.lastKey, n.lastText = key, currentText
-        elseif n.leaving and n.leaving.context == snapshot.context and host.time() < n.leaving.deadline then
-            -- The screen being closed (LEAVE_QUIET): nothing said of it as it goes.
+        elseif n.leaving and n.leaving.context == snapshot.context and host.time() < n.leaving.deadline
+            and oldKey == key and entryFor(key).enabled == false then
+            -- The screen being closed (LEAVE_QUIET): its entry turning unavailable is not said as
+            -- it goes. What was last said stays the measure, so past the wait it is compared again.
+            n.leaving.unsaid = true
+        elseif n.leaving and n.leaving.unsaid and oldKey == key and n.lastText ~= currentText
+            and entryFor(key).enabled == false then
+            -- Still up after the wait: the game did not close it, and its state is said after all.
+            n.leaving = nil
+            host.speak(host.translate("Unavailableba691ba0", "unavailable"), true)
             n.lastKey, n.lastText = key, currentText
         elseif oldKey == key and n.lastText ~= currentText and oldEntry
             and oldEntry.label == entryFor(key).label and oldEntry.role == entryFor(key).role then
