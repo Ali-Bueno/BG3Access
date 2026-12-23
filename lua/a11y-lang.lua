@@ -292,7 +292,7 @@ end
 M.LANDMARKS = {
     es = nouns([[puerta compuerta reja verja trampilla escalera entrada salida pasadizo cofre arca ruina
         cripta tumba torre palanca escondite hoguera fogata campamento pozo santuario]],
-        "portón portones baúl baúles barril barriles altar altares botón botones portal portales"),
+        "portón portones baúl baúles arcón arcones barril barriles altar altares botón botones portal portales"),
     pt = nouns([[porta grade escada escadaria entrada saída baú arca ruína cripta túmulo torre
         alavanca esconderijo fogueira acampamento poço santuário]],
         "portão portões alçapão alçapões passagem passagens barril barris altar altares botão botões portal portais"),
@@ -520,10 +520,31 @@ function M.keyboardLayout()
     return "qwerty"
 end
 
+-- Name printed signs even when the screen reader skips punctuation.
+M.SIGN_WORDS = {
+    ["´"] = { "KeySignAcute", "acute accent" },
+    ["-"] = { "KeySignHyphen", "hyphen" },
+    ["`"] = { "KeySignGrave", "grave accent" },
+    ["+"] = { "KeySignPlus", "plus" },
+    ["'"] = { "KeySignApostrophe", "apostrophe" },
+    ["¡"] = { "KeySignInvertedExclamation", "inverted exclamation mark" },
+    ["{"] = { "KeySignLeftBrace", "left brace" },
+    ["}"] = { "KeySignRightBrace", "right brace" },
+    ["¿"] = { "KeySignInvertedQuestion", "inverted question mark" },
+    ["~"] = { "KeySignTilde", "tilde" },
+    [";"] = { "KeySignSemicolon", "semicolon" },
+    ["["] = { "KeySignLeftBracket", "left bracket" },
+    ["]"] = { "KeySignRightBracket", "right bracket" },
+}
+local function signWord(sign)
+    local word = M.SIGN_WORDS[sign]
+    return word and M.t(word[1], word[2]) or sign
+end
+
 -- One of the mod's key names (a11y-world-keys: "Z", "SEMICOLON") as printed on the keyboard.
 function M.keyName(name)
     local layout = M.LAYOUTS[M.keyboardLayout()]
-    return layout and layout.names[name] or name
+    return signWord(layout and layout.names[name] or name)
 end
 
 -- A key to name in a sentence: as printed where the layout prints another sign there, else the
@@ -539,7 +560,8 @@ function M.keyLabel(label)
     local layout = M.LAYOUTS[M.keyboardLayout()]
     if type(label) ~= "string" or not layout then return label end
     return (label:gsub("[^%s%+]+", function(part)
-        return #part == 1 and layout.printed[part:upper()] or part
+        local printed = #part == 1 and layout.printed[part:upper()]
+        return printed and signWord(printed) or part
     end))
 end
 

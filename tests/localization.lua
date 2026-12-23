@@ -141,6 +141,9 @@ local function checkKeys(ping, inspect, slash, backslash)
     check(language.keyLabel("Shift+;") == "Shift+" .. ping and language.keyLabel("'") == inspect
         and language.keyLabel("Ctrl + /") == "Ctrl + " .. slash, locale .. " rendered game bindings")
     check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == backslash, locale .. " key left of Enter")
+    for key, sign in pairs(language.LAYOUTS[language.keyboardLayout()].names) do
+        check(sign == "Ç" or sign == "Ñ" or language.keyName(key) ~= sign, locale .. " speaks " .. key)
+    end
     language.layout = "qwerty"
     check(keys.label(keys.chord("SEMICOLON")) == "SEMICOLON" and language.keyLabel("Shift+;") == "Shift+;",
         locale .. " explicit QWERTY setting takes precedence")
@@ -150,7 +153,7 @@ for _, case in ipairs({
     { locale = "Spanish", code = "es", one = "1 línea", many = "2 líneas", tip = "Sin descripción emergente",
         crate = "Caja de madera", city = "Puerta de la Ciudad",
         yes = { "Puerta de madera", "Un cofre cerrado", "Las ruinas", "Botón oculto", "Portones",
-            "Reja", "Verjas", "BAÚL", "Baúles", "Arca", "Fogata", "Puerta de Puerta de Baldur" },
+            "Reja", "Verjas", "Arcón", "ARCONES", "BAÚL", "Baúles", "Arca", "Fogata", "Puerta de Puerta de Baldur" },
         no = { "Puertaventana", "Portador", "Tumbado", "Cajamar", "Caja de música", "Caja de yesca",
             "Mapa de Puerta de Baldur", "PUERTA DE BALDUR", "Puerta-estandarte" } },
     { locale = "BrazilianPortuguese", code = "pt", one = "1 linha", many = "2 linhas", tip = "Sem dica",
@@ -164,7 +167,7 @@ for _, case in ipairs({
         h1346bdb4gce64g42f6g8234ga7058e7ae9a0 = case.crate,
         h060d7977g2ae3g4308g9cd8g2c390a7e0c3d = case.city,
     })
-    if case.code == "es" then checkKeys("Ñ", "´", "-", "Ç") else checkKeys("Ç", "~", ";", "]") end
+    if case.code == "es" then checkKeys("Ñ", "acento agudo", "guion", "Ç") else checkKeys("Ç", "til", "ponto e vírgula", "fecha colchetes") end
     check(language.lang == case.code and language.t("NoTooltip") == case.tip, case.locale .. " native lookup")
     check(language.plural(1, "Line", "line") == case.one and language.plural(2, "Line", "line") == case.many,
         case.locale .. " line counts")
@@ -192,7 +195,7 @@ for _, case in ipairs({
         Ext.Utils.GetGlobalSwitches = function() return { Language = "LatinSpanish" } end
         check(language.detect() == "es" and select(3, language.loadOverrides()) == "Spanish",
             "Latin Spanish shares Spanish grammar and can reload the source before staging")
-        checkKeys("Ñ", "{", "-", "}")
+        checkKeys("Ñ", "abrir llave", "guion", "cerrar llave")
     end
     Ext.IO = savedIO; Ext.Loca.UpdateTranslatedString = nil
 end
