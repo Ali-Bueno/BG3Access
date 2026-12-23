@@ -958,6 +958,13 @@ function M.new(ui)
                 if noArgument then command:Execute() else command:Execute(argument) end
             end))
         end
+        -- A named event of the page's (CustomEvent): the command takes the name boxed, which Execute
+        -- from Lua cannot give it ("expected a light C++ object, got string": the reactions of
+        -- anyone but the game's own portrait were "unavailable", 2026-12-23).
+        local function event(name)
+            local graph = ui.api and ui.api()
+            return model ~= nil and graph ~= nil and graph.RunCustomEvent ~= nil and graph.RunCustomEvent(model, name) == true
+        end
         local function on(object, name, value) return object ~= nil and read(object, name) == value end
         -- An enum as the game gives it, compared by its name, never by == with a string.
         local function mode(object, wanted)
@@ -993,7 +1000,7 @@ function M.new(ui)
                     or on(read(who, "DownedInfo"), "Active", true) or on(stats, "IsAlive", false)
                     or on(read(player, "UIData"), "AllowInteraction", false) then return false end
                 if not run("StartLevelUp", who) then return false end
-                run("CustomEvent", "ClosePlayerPortraits")
+                event("ClosePlayerPortraits")
                 run("HideCharacterSelectCommand", who)
                 return true
             end
@@ -1002,8 +1009,8 @@ function M.new(ui)
                 if not (kind:find("Avatar", 1, true) or kind:find("Companion", 1, true))
                     or #list(properties, "Interrupts") == 0 or mode(current, "InDialogue")
                     or on(current and read(current, "PlayerCharacterProperties"), "IsReceivingReward", true) then return false end
-                if not run("CustomEvent", "ShowInterrupts") then return false end
-                run("CustomEvent", "ClosePlayerPortraits")
+                if not event("ShowInterrupts") then return false end
+                event("ClosePlayerPortraits")
                 run("HideCharacterSelectCommand", who)
                 return true
             end

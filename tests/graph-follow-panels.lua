@@ -361,7 +361,16 @@ local function collection(items)
         if type(k) ~= "number" then error("bad argument #2 to '__index' (number expected, got string)") end
     end })
 end
-local function partyCommand(name) return { Execute = function(_, who) partyRan[#partyRan + 1] = { name, who } end } end
+-- As the game's: an object or nothing, a string raises.
+local function partyCommand(name) return { Execute = function(_, who)
+    if type(who) == "string" then error("Param 2: expected a light C++ object, got string") end
+    partyRan[#partyRan + 1] = { name, who }
+end } end
+function Ext.Graph.RunCustomEvent(owner, name)
+    if not owner.props.CustomEvent then return false end
+    partyRan[#partyRan + 1] = { "event", name }
+    return true
+end
 local lineModel = node("ls.DCPartyLine", { HideCharacterSelectCommand = selectCommand,
     CharacterToGroupSelectionCommand = partyCommand("group"), LinkFollowerCommand = partyCommand("link"),
     SeparateCharacterCommand = partyCommand("split"), UnlinkFollowerCommand = partyCommand("unlink"),

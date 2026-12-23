@@ -78,7 +78,7 @@ native speech and the legacy readers continue to run.
 ## First host integration: 2026-09-26
 
 The runtime adds `Ext.Graph.GetRoot`, `Read`, `Children`, `Activate`,
-`SetControlValue`, `ScrollItemIntoView`, `FocusControl`, `SelectTab`, `IsAvailable`, `CanOwnInput`,
+`SetControlValue`, `ScrollItemIntoView`, `FocusControl`, `SelectTab`, `RunCustomEvent`, `IsAvailable`, `CanOwnInput`,
 `SetInputContext`, `ResetInput`, `IsKeyboardMode`, and `PollInput`.
 UI operations require SE's client update callback. They cannot be
 called directly from an SDL key handler or an arbitrary console evaluation.
