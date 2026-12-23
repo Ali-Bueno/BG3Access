@@ -11,7 +11,7 @@
 -- keep one x:Name (ModBrowserSplashScreen, ModioSignIn). The trade, camp, reward, pickpocket,
 -- split and examine twins belong to the loot and inventory adapters, which read them as grids.
 local M = {}
-M.CONTROLLER = { Trade_c = true, MakeCamp = "MakeCampHolder", RewardPanel_c = true, SplitItem_c = 9, Examine_c = 5, JournalMap_c = true, Combine_c = true, LearnSpells_c = true, TadpolePowersTree_c = true,
+M.CONTROLLER = { Trade_c = true, Donate_c = true, MakeCamp = "MakeCampHolder", RewardPanel_c = true, SplitItem_c = 9, Examine_c = 5, JournalMap_c = true, Combine_c = true, LearnSpells_c = true, TadpolePowersTree_c = true,
     Insert_c = true, Sort_c = true, ExamineSurfaces_c = true, PinnedTooltips_c = true, PartyLineActive_c = true,
     ModBrowserHome_c = true, ModBrowserInstalled_c = true, ModBrowser_c = true, AccountManagement_c = true,
     ModBrowserSplashScreen = "ModioPrivacyBtn", ModioSignIn = "rootPanel",
@@ -19,7 +19,7 @@ M.CONTROLLER = { Trade_c = true, MakeCamp = "MakeCampHolder", RewardPanel_c = tr
     -- (the keyboard Eula names a Title too, seen live 2026-12-12).
     Eula = "CurrentUser", GammaCalibration_c = true, HDRCalibration_c = true }
 -- The followed screens that change only when the player acts (a11y-graph-host settledScreen).
-M.SETTLED = { Trade_c = true, Combine_c = true }
+M.SETTLED = { Trade_c = true, Donate_c = true, Combine_c = true }
 
 function M.new(ui)
     local read, walk, class, text = ui.read, ui.walk, ui.class, ui.text
@@ -479,6 +479,155 @@ function M.new(ui)
         return finish(tostring(model) .. tostring(barter))
     end
     P.trade = trade
+
+    -- Donate.xaml (x:Name Donate, ContextName Donate), data context ls DCDonate: the magic items a
+    -- companion can be fed (Gale's hunger), titled "Consumable Items", with a Donate button.
+    --   DonateSourceInventories[]   one per party member: OwnerObject, and TradeInventories merged,
+    --                               filtered by the tab and NonDonatedItemsPredicate and sorted
+    --                               by the page itself. The filter is a predicate the layer cannot
+    --                               run, so the cells the page shows are the rows, as on Trade_c.
+    --   rootElement                 a member's StackPanel (DataContext that member); its ListBox
+    --                               Inventory holds ListBoxItems whose DataContext is the slot.
+    --   DonateBtn                   DonateItemsCommand with Inventory's SelectedItems.
+    --   CloseBtn                    CustomEvent CloseWidget.
+    -- Enter feeds an item as the pad's A does: DonateItemsCommand with the item, which is what
+    -- Donate_c hands it (its focused cell's DataContext). The keyboard page's own way, a selection
+    -- and then Donate, is not taken: the page clears every list the mouse is not over as soon as a
+    -- selection changes, so a selection made by the layer would be undone at once; DonateBtn,
+    -- off without one, is left out. Escape presses Close: the game's keyboard state for this page
+    -- (Keyboard.xaml, state Donate) takes no Escape, as Trade's does, so the page could be left
+    -- only with the mouse (heard 2026-12-20: no way back to the game).
+    -- Donate_c.xaml, the pad's twin, is followed: as on Trade_c, each member is an Expander
+    -- SingleInventoryRoot with an ExpanderButton header (CharacterName), each SlotRoot cell the
+    -- page shows is a row, its DataContext the item or nothing, and DonateButton (UIAccept) and
+    -- CloseButton (UICancel) are prompts.
+    local DONATE_TITLE = "h5a5655c8geaa1g4455g8534g7a7ac2f7815d"
+    -- What Enter gave is said once the game has taken it: the item leaves the page (the page hides
+    -- what was donated). Heard 2026-12-20: after Enter only the title came again, with no word that
+    -- Gale had eaten anything. An item still there after DONATE_LIMIT ms was refused, and that is
+    -- said instead. donating: row key -> { label, since }; notice: the sentence said with the title,
+    -- kept while the page's rows stay as they were when it was said.
+    local DONATE_LIMIT, donating, notice, notices = 1000, {}, nil, 0
+    local donate = { WIDGETS = { Donate = true },
+        present = function(widget) return read(widget.object, "Name") == "Donate" or twin(widget.object) end }
+    function donate.inspect(widget)
+        local root = widget.object
+        local model = read(root, "DataContext")
+        if not model then return nil, "donate model unavailable" end
+        local follow = twin(root)
+        -- Another opening of the page starts with nothing waiting and nothing to say.
+        if donating.model ~= tostring(model) then donating, notice = { model = tostring(model) }, nil end
+        local snapshot, add, finish = builder("Donate", ui.translate(DONATE_TITLE, "Consumable Items"))
+        snapshot.stopTitles.actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions")
+        local empty = ui.translate("LootEmpty", "Empty")
+        local areas, order, close, present = {}, {}, nil, {}
+        local function cellRow(area, object, item)
+            area.cells = area.cells + 1
+            if item ~= nil and type(item) ~= "string" then
+                area.items = area.items + 1
+                local label, _, description = itemRow(item)
+                local key = area.stop .. "/" .. tostring(read(item, "EntityUUID") or area.cells)
+                if follow then
+                    add({ key = key, label = label, stop = area.stop, parent = area.header },
+                        { passive = true, control = object, model = item, description = description })
+                else
+                    present[key] = true
+                    local donated = run(model, "DonateItemsCommand", item)
+                    add({ key = key, label = label, stop = area.stop, activate = true }, { run = function()
+                        if not donated() then return false end
+                        donating[key] = { label = label, since = ui.time and tonumber(ui.time()) or nil }
+                        return true
+                    end, description = description, findTooltip = tipFinder(object) })
+                end
+            elseif follow then
+                -- Keyed by the cell itself, as on Trade_c: the grid lists its focused cell last.
+                add({ key = area.stop .. "/empty/" .. tostring(object), label = empty, stop = area.stop, role = "Text",
+                    parent = area.header }, { passive = true, control = object })
+            end
+        end
+        walk(root, function(o, _, parent)
+            local area = parent and areas[tostring(parent)]
+            local id = read(o, "Name")
+            if id == "rootElement" or id == "SingleInventoryRoot" then
+                local member = read(o, "DataContext")
+                local owner = member and read(member, "OwnerObject")
+                area = { stop = "party/" .. (#order + 1), cells = 0, items = 0 }
+                order[#order + 1] = area
+                snapshot.stopTitles[area.stop] = (owner and ui.characterName(owner)) or ui.translate("Party", "Party")
+                if id == "SingleInventoryRoot" then area.expander = o end
+            end
+            if area then areas[tostring(o)] = area end
+            if follow and area and area.expander and id == "ExpanderButton" then
+                area.header = area.stop .. "/header"
+                add({ key = area.header, label = snapshot.stopTitles[area.stop], stop = area.stop, expandable = true,
+                    expanded = read(area.expander, "IsExpanded") ~= false }, { passive = true, control = o })
+                return true
+            end
+            if follow and id == "SlotRoot" then
+                if area then cellRow(area, o, read(o, "DataContext")) end
+                return true
+            end
+            if not follow and area and class(o):find("ListBoxItem", 1, true) then
+                local slot = read(o, "DataContext")
+                cellRow(area, o, slot and read(slot, "Object"))
+                return true
+            end
+            if not class(o):find("Button", 1, true) then return end
+            if follow and read(o, "BoundEvent") ~= nil then
+                prompt(add, o, "button/" .. tostring(id or read(o, "BoundEvent")), "actions")
+            elseif id == "CloseBtn" then
+                close = o
+            end
+            return true
+        end, 20000, 128)
+        -- The page opens a moment before its lists are built, as the trade page does.
+        if #order == 0 then return nil, "donate page not built yet" end
+        if not follow then
+            for _, area in ipairs(order) do
+                if area.items == 0 then
+                    add({ key = area.stop .. "/empty", label = empty, stop = area.stop, role = "Text" },
+                        { passive = true, control = root })
+                end
+            end
+        end
+        if not follow then
+            -- Every item that left, or stayed past the limit, since the last read is said, given
+            -- first, each kind in the labels' order: two given before one read were said as one,
+            -- which one by chance (review of #12, 2026-12-21).
+            local now, given, refused = ui.time and tonumber(ui.time()) or nil, {}, {}
+            for key, wait in pairs(donating) do
+                if key == "model" then
+                elseif not present[key] then
+                    given[#given + 1], donating[key] = wait.label, nil
+                elseif now and wait.since and now - wait.since >= DONATE_LIMIT then
+                    refused[#refused + 1], donating[key] = wait.label, nil
+                end
+            end
+            table.sort(given); table.sort(refused)
+            local lines = {}
+            for _, label in ipairs(given) do lines[#lines + 1] = ui.format("DonateGiven", "Given: %s", label) end
+            for _, label in ipairs(refused) do lines[#lines + 1] = ui.format("DonateRefused", "Not given: %s", label) end
+            if #lines > 0 then notices = notices + 1; notice = { text = ui.sentences(lines), id = notices } end
+        end
+        -- The last notice's number stays in the context until the next one: taken out once the
+        -- notice was over, the unchanged page read as a new screen and its title was said again
+        -- (review of #12, 2026-12-21).
+        local found, bindings = finish(tostring(model) .. ":" .. notices)
+        if notice and not follow then
+            -- Said with the title as the changed page is read; a later read of the same rows keeps it.
+            if notice.context == nil then notice.context = found.context end
+            if notice.context == found.context then found.title = ui.sentences({ notice.text, found.title })
+            else notice = nil end
+        end
+        if follow then
+            -- One screen while it is up: a move or an item eaten changes rows, not the screen.
+            found.context = table.concat({ "Donate_c", tostring(root), tostring(model) }, ":")
+        elseif close then
+            found.back, bindings["button/CloseBtn"] = "button/CloseBtn", { control = close }
+        end
+        return found, bindings
+    end
+    P.donate = donate
 
     -- MakeCamp.xaml (ContextName MakeCamp): the supplies a long rest uses.
     --   SuppliesView        LSListBox, SelectionMode Multiple, ItemsSource
@@ -1359,7 +1508,7 @@ function M.new(ui)
     end
     for _, spec in ipairs(GENERIC) do P[spec.name] = genericPanel(spec) end
 
-    P.ALL = { trade, camp, map, reward, party }
+    P.ALL = { trade, donate, camp, map, reward, party }
     for _, spec in ipairs(GENERIC) do P.ALL[#P.ALL + 1] = P[spec.name] end
     -- Several pages can share a ContextName (ModBrowserHome); with the widget at hand the one
     -- whose page it is wins.
