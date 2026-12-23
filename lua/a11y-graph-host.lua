@@ -959,9 +959,10 @@ local function inspectUncached(widget)
     if lootWidget(widget) then
         if not lootAdapter then
             lootAdapter = _G.LootGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, sentences = H.sentences, read = read, text = text, walk = walk, class = class,
-                label = label, renderedText = renderedText,
+                label = label, renderedText = renderedText, api = api,
                 translate = function(key, fallback) return H.translate(key, fallback) end,
-                format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
+                format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
+                speak = function(line) H.speak(line, true) end })
         end
         return lootAdapter.inspect(widget)
     end

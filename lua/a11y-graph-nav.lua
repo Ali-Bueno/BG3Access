@@ -463,6 +463,8 @@ function M.new(host, K, T, P)
                     -- The keyboard twin is built fresh: put the game's hover back on the cursor.
                     if not snapshot.follow then host.perform(snapshot.context, key, "focus") end
                 end
+            elseif rebuilt and snapshot.quietRebuild then
+                n.lastKey, n.lastText = key, currentText
             elseif rebuilt then
                 -- Said only where the cursor now stands somewhere new: on the pad the game moved
                 -- it (the bonus list opened or closed); on either device a bonus it rests on went
