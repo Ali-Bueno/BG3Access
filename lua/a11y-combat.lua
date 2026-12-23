@@ -215,6 +215,8 @@ function M.new(host)
         end
         c.aim = { id = item.id, entity = item.entity, name = item.name }
         host.aim(item.entity)
+        -- The game aims at the creature now, no longer at the point the cursor rested on.
+        c.aimedSpot = nil
         c.pending = { id = item.id, at = host.time() }
         if c.area and host.watchArea then host.watchArea(nil) end
         c.area, c.areaAim = nil, nil

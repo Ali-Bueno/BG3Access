@@ -804,6 +804,40 @@ do
     check(#j.used == used and j.last() == "Not enough space",
         "Enter on a cone beyond its reach after the rest says the game's refusal at once: " .. j.last())
 end
+-- The cursor rested at a point, then the scanner aimed the game at a creature within a metre of
+-- it: Enter back at the point is a new aim there, and the creature's answer is not taken for it
+-- (review of #6, 2026-12-22: a legal point was refused, a refused one clicked).
+do
+    local j
+    j = fixture({ areaKind = function(spell) return spell == "Target_Shatter" and "area" or nil end,
+        caught = function() return {}, 0 end,
+        aimArea = function() return true end,
+        watchArea = function() return true end,
+        pointPreviewMatches = function(point)
+            local t = j.target
+            local near = math.sqrt((t[1] - point[1]) ^ 2 + (t[3] - point[3]) ^ 2) <= 1
+            return near, not near and "elsewhere" or nil, { t[1], t[2], t[3] }
+        end })
+    local function frames(n) for _ = 1, n do j.tick(0.05) end end
+    j.tick(1)
+    j.state.inCombat = true; j.state.acting = { "Tav" }; j.state.myTurn = true; j.tick()
+    j.armed = { key = "Target_Shatter/0", name = "Shatter", spell = "Target_Shatter" }; j.tick()
+    local point = { 4, 0, 4 }
+    j.target, j.preview = { 4, 0, 4 }, { canExecute = true, info = {} }
+    j.combat.restAt(point); frames(2)
+    j.combat.review({ id = "g", entity = "g", name = "Goblin", kind = "enemies", position = { 4.6, 0, 4 } })
+    j.target, j.preview = { 4.6, 0, 4 }, { canExecute = false, info = { "Not enough space" } }
+    frames(2)
+    local used, said = #j.used, #j.spoken
+    j.combat.action("interactCursor", { cursor = point }); frames(3)
+    for i = said + 1, #j.spoken do
+        check(j.spoken[i] ~= "Not enough space", "the creature's refusal is not the point's: " .. j.spoken[i])
+    end
+    check(#j.used == used, "nothing is clicked before the game has answered for the point")
+    j.target, j.preview = { 4, 0, 4 }, { canExecute = true, info = {} }
+    frames(2)
+    check(#j.used == used + 1, "the legal point is used once the game's preview is there: " .. j.last())
+end
 -- The walk's own jump (c.useAtPoint, a11y-world autoJump): readied from the bar, aimed at the
 -- landing, used there once the game's preview for that point allows it, unsaid as an aim; a
 -- point the game refuses is cancelled and its reason handed back. Not in a fight.
