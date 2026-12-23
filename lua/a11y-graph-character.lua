@@ -659,10 +659,46 @@ function M.new(host)
         return padSnapshot(root, model, (PAD_SCREENS[rootName] or "CharacterCreation") .. "/" .. tabKey .. "/" .. subpage
             .. (picker and "/picker" or ""), picker and picker.title or table.concat(parts, ", "), rows)
     end
+    local function inspectMirror(root)
+        local close, panel
+        walk(root, function(object, _, parent)
+            if read(object, "Name") == "appearancePanel" then
+                panel = object
+                return true
+            end
+            if class(object) == "ls.LSButton" and parent and read(parent, "Name") == "widgetBase" then
+                -- CharacterChangeAppearance.xaml puts its unnamed X directly in widgetBase.
+                -- Confirm is inside its own StackPanel.
+                close = close == nil and object or false
+                return true
+            end
+        end, 4096, 48)
+        if not close then return nil, "magic mirror close button unavailable" end
+
+        local pickerConfirm
+        local confirmLabel = text("h5ec59419gbcbag4572gbf24g259ad7f261f2")
+        if panel and confirmLabel then
+            walk(panel, function(object)
+                if class(object) == "ls.LSToggleButton" and words(object)[1] == confirmLabel then
+                    pickerConfirm = object
+                    return true
+                end
+            end, 8000, 64)
+        end
+        local control = pickerConfirm or close
+        local key = pickerConfirm and "button/PickerConfirm" or "button/Close"
+        local label = pickerConfirm and confirmLabel or host.translate(ACTION_LABELS.CloseLevelUpButton, "Close")
+        local screen = pickerConfirm and "CharacterChangeAppearance/picker" or "CharacterChangeAppearance"
+        return { key = screen, context = screen .. ":" .. tostring(root), back = key,
+            entries = { { key = key, label = label, activate = true, stop = "actions" } } },
+            { [key] = { control = control } }
+    end
     local function inspect(widget)
         local root, model = widget.object, read(widget.object, "DataContext")
         -- A controller twin shares the keyboard page's ContextName; only its x:Name tells it apart.
-        if M.CONTROLLER[tostring(read(root, "Name") or "")] then return padInspect(widget) end
+        local rootName = tostring(read(root, "Name") or "")
+        if M.CONTROLLER[rootName] then return padInspect(widget) end
+        if rootName == "CharacterChangeAppearance" then return inspectMirror(root) end
         -- CharacterLevelUp_c shares the ContextName; the keyboard page has x:Name CharacterLevelUp.
         local levelUp = widget.name == "CharacterLevelUp" and read(root, "Name") == "CharacterLevelUp"
         if widget.name ~= "CharacterCreation" and not levelUp then return nil, "character creation controller template" end
