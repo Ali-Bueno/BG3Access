@@ -682,7 +682,7 @@ end
 local function inventoryAdapterFor()
     if not inventoryAdapter then
         inventoryAdapter = _G.InventoryGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, walk = walk, class = class, label = label,
-            renderedText = renderedText, api = api, time = function() return H.time() end,
+            renderedText = renderedText, characterName = characterName, api = api, time = function() return H.time() end,
             recordGap = function(what, example) pcall(H.recordGap, what, example) end,
             translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
@@ -1868,7 +1868,7 @@ function H.tooltip(context, key, target)
     elseif binding.document then page = source.capture(origin, H.translate("Description", "Description"), nil, true)
     elseif binding.tooltipControl and read(binding.tooltipControl, "ToolTip") then
         origin, originKind = binding.tooltipControl, "control"
-        page, reason = source.control(origin, title)
+        page, reason = source.control(origin, title, binding.itemCard)
     elseif preview then page = source.capture(preview, title) end
     if not target and not page and not reason and binding.model then
         local blocks = {}
