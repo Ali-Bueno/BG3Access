@@ -1193,6 +1193,7 @@ function M.new(host)
         if respec then
             -- The same respec stays open while its tabs and Skills panel change.
             snapshot.shortTitleScope = screenInstance
+            snapshot.respecSkillsScope = screenInstance
             if not snapshot.modal then snapshot.shortTitle = selectedSubtabTitle or activeTabTitle or "" end
         end
         if next(spellLists) then
