@@ -2725,7 +2725,17 @@ function M.new()
     -- navigation settings. Kept per level in A11y/seen-<level>.json and A11y/marks-<level>.json
     -- and shown only where the game's map is explored in this save, so another playthrough of
     -- the same level does not inherit them.
-    local REMEMBER={doors=true,containers=true,objects=true,items=true,exits=true,traps=true,corpses=true}
+    -- People too since 2026-12-19: one memory for people, bodies and
+    -- objects. A person is kept while within PERSON_MOVED m of where they were seen (h.scan); the
+    -- memory already rewrites a row that shifted 0.5 m in sight, so PERSON_MOVED leaves room for a
+    -- person going about their spot. Sized from the game's own behaviour scripts (Anubis, read
+    -- 2026-12-20): the goblin camp's trader Grat walks at random between four points beside his
+    -- stall, 6.8 m apart at most, and was forgotten at 2 m while still at his stall; most
+    -- engine wanders (Wander(range, ...)) keep to 2 to 5 m. Those wandering 10 to 20 m still drop.
+    local PERSON_KINDS={enemies=true,allies=true,neutrals=true}
+    local PERSON_MOVED=7
+    local REMEMBER={doors=true,containers=true,objects=true,items=true,exits=true,traps=true,corpses=true,
+        enemies=true,allies=true,neutrals=true}
     local function store(prefix)
         local level=roomLevel(); local key=prefix.."/"..level
         h.stores=h.stores or {}
@@ -3720,8 +3730,9 @@ function M.new()
         local function kept(kind) return REMEMBER[kind] and (everything or kind=="doors" or kind=="exits") end
         if memory then
             -- What is in sight now is what will be remembered: name, kind, place, story mark.
+            -- The party is not: the game shows every member's portrait and minimap mark.
             for _,item in ipairs(out) do
-                if kept(item.kind) and item.entity then
+                if kept(item.kind) and item.entity and not item.party then
                     local old=memory.rows[item.id]
                     if not old or old.name~=item.name or old.kind~=item.kind or type(old.position)~="table"
                         or distance(old.position,item.position)>0.5
@@ -3747,13 +3758,28 @@ function M.new()
                     -- save loaded from before puts the object back where it lay, "seen earlier" again.
                     local gone=entity~=nil and (component(entity,"Invisibility")~=nil
                         or soft(function() return entity.InventoryMember.Inventory end)~=nil)
+                    -- A remembered person the client no longer holds is passed over, not
+                    -- forgotten: a summon that expired would otherwise stay "seen earlier" for
+                    -- good, and one only out of the client's range comes back once loaded.
+                    if entity==nil and PERSON_KINDS[row.kind] then gone=true end
                     local item=entity and not gone and record(entity,id,"visible")
+                    -- A remembered person (the player's rule, 2026-12-19) stays "seen earlier" while
+                    -- they are where they were seen, as a sighted player keeps someone they passed
+                    -- in mind; never forgotten after a time. One who moved more than PERSON_MOVED m or
+                    -- died is a memory of a time that is gone: forgotten, until seen again. Said
+                    -- from the memory, never re-read live: their health and statuses now are not
+                    -- seen, and their side is the one they had when seen. Nor held as the live
+                    -- creature: out of sight they are no target to aim at, attack or ask the
+                    -- sight of, and the game's target names the one in sight, not the memory.
+                    if PERSON_KINDS[row.kind] then
+                        if item and item.kind~="corpses" and distance(item.position,row.position)<=PERSON_MOVED then
+                            item={id=id,name=row.name,kind=row.kind,position=copy(row.position),visible=true}
+                        else item=nil end
                     -- A remembered body that is a living creature again (a save loaded from before
                     -- the fight, 2026-12-05: five enemies remembered as bodies were listed with
                     -- their live place and health, "seen earlier", though out of sight) is a memory
-                    -- of a time that is gone: forgotten, never re-read live. Creatures are only
-                    -- listed while in sight.
-                    if item and not REMEMBER[item.kind] then item=nil end
+                    -- of a time that is gone: forgotten, never re-read live.
+                    elseif item and (PERSON_KINDS[item.kind] or not REMEMBER[item.kind]) then item=nil end
                     if entity and not item and not gone then memory.rows[id]=nil; memory.dirty=true
                     elseif not gone then
                         item=item or {id=id,name=row.name,kind=row.kind,position=copy(row.position),visible=true,
